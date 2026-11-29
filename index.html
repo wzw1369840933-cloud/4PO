@@ -5502,6 +5502,9 @@ function render(){
     hint = '搭牌：点击一张手牌放入街牌区，然后获得搭到的牌';
   } else if (phase === 'claim' && pendingClaim){
     hint = '请选择要执行的动作';
+    if (pendingClaim.type === 'tsumo' && pendingClaim.seat === 0 && players[0] && players[0].voidChampion){
+      hint = '虚空冠军：点「自摸」和牌；或双击一张手牌放弃和牌并打出（会进入振听）';
+    }
   } else if (phase === 'discarding'){
     if (players[currentSeat].isHuman){
       hint = drawFromStreet ? '本回合出牌：双击一张手牌放入街牌区（可拖拽排序）' : '轮到你了：单击选中、双击打出（可拖拽排序）';
@@ -6029,14 +6032,7 @@ function renderActions(){
       // 从他人街牌区摸上来的和牌算荣和（放铳），用「和」按钮；只有自己摸到的才叫自摸
       const isRon = c.tsumoDiscarder != null;
       addPick(isRon ? '和' : '自摸', isRon ? 'win' : 'tsumo', () => humanClaim('win'));
-      if (players[0] && players[0].voidChampion){
-        add('过（改打一张）', '', () => {
-          declineTsumoWin();
-          log('虚空冠军放弃和牌，进入振听；请双击选择要打出的牌。', true);
-          render();
-        });
-      }
-      // 不放「过」按钮：玩家直接把手牌打出去就是放弃和牌
+      // 不放「过」按钮：玩家直接双击手牌打出去就是放弃和牌
     } else if (c.type === 'da'){
       add('搭', 'primary', () => humanClaim('da'));
       add('过（放弃）', '', () => humanClaim('pass'));
