@@ -145,6 +145,8 @@
   .pt-self-btn:hover { background: rgba(184,134,11,.24); }
   .pt-self-btn.on { background: #b8860b; color: #fff; border-color: #8a5a00; }
   .pt-void-btn.on { background: #a31d1d; border-color: #ff6b5e; color: #fff; animation: ptVoidPulse 1.1s ease-in-out infinite; }
+  .pt-openhand-row { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; flex-wrap: wrap; }
+  .pt-openhand-btn.on { background: #b8860b; color: #fff; border-color: #8a5a00; }
   @keyframes ptVoidPulse {
     0%, 100% { box-shadow: 0 0 4px rgba(255,60,60,.5); }
     50% { box-shadow: 0 0 16px rgba(255,0,0,.95); }
@@ -1173,6 +1175,50 @@
     0%, 100% { filter: drop-shadow(0 0 4px rgba(255,255,255,.75)) drop-shadow(0 0 10px rgba(255,30,30,.7)); }
     50% { filter: drop-shadow(0 0 8px rgba(255,255,255,1)) drop-shadow(0 0 30px rgba(255,0,0,1)); }
   }
+  /* 明牌按钮：手牌区上方；三种颜色分别对应四种时机 */
+  #openhand-btn {
+    position: absolute; left: 50%; bottom: 160px; transform: translateX(-50%);
+    width: 101px; height: 101px; padding: 0; border: none; z-index: 75; cursor: pointer;
+    background: center/contain no-repeat;
+  }
+  #openhand-btn.red { background-image: url('items/bottom/GAME/明牌_红_换牌与虚空冠军_普通.svg'); filter: drop-shadow(0 0 10px rgba(255,50,50,.8)); }
+  #openhand-btn.red:hover { background-image: url('items/bottom/GAME/明牌_红_换牌与虚空冠军_悬停.svg'); filter: drop-shadow(0 0 16px rgba(255,30,30,1)); }
+  #openhand-btn.blue { background-image: url('items/bottom/GAME/明牌_蓝_首次鸣牌_普通.svg'); filter: drop-shadow(0 0 10px rgba(80,160,255,.8)); }
+  #openhand-btn.blue:hover { background-image: url('items/bottom/GAME/明牌_蓝_首次鸣牌_悬停.svg'); filter: drop-shadow(0 0 16px rgba(60,150,255,1)); }
+  #openhand-btn.yellow { background-image: url('items/bottom/GAME/明牌_黄_首次报听_普通.svg'); filter: drop-shadow(0 0 10px rgba(255,210,70,.85)); }
+  #openhand-btn.yellow:hover { background-image: url('items/bottom/GAME/明牌_黄_首次报听_悬停.svg'); filter: drop-shadow(0 0 16px rgba(255,210,50,1)); }
+  #openhand-btn.hidden { display: none; }
+  #openhand-countdown {
+    position: absolute; left: 50%; bottom: 266px; transform: translateX(-50%);
+    z-index: 76; min-width: 32px; text-align: center;
+    color: #ffe6a7; background: rgba(0,0,0,.65); border: 1px solid rgba(233,196,106,.7);
+    border-radius: 8px; padding: 2px 8px; font-size: 15px; font-weight: 800;
+  }
+  #openhand-countdown.hidden { display: none; }
+  #p-self.open-hand-red .hand-row { animation: openHandRed 1.3s ease-in-out infinite; border-radius: 10px; outline: 3px solid rgba(255,60,60,.8); outline-offset: 4px; }
+  #p-self.open-hand-blue .hand-row { animation: openHandBlue 1.3s ease-in-out infinite; border-radius: 10px; outline: 3px solid rgba(70,150,255,.8); outline-offset: 4px; }
+  #p-self.open-hand-yellow .hand-row { animation: openHandYellow 1.3s ease-in-out infinite; border-radius: 10px; outline: 3px solid rgba(255,210,60,.85); outline-offset: 4px; }
+  #p-self.open-hand-red .p-head::after,
+  #p-self.open-hand-blue .p-head::after,
+  #p-self.open-hand-yellow .p-head::after {
+    font-size: 12px; font-weight: 800; margin-left: 8px; padding: 1px 6px;
+    border-radius: 999px; background: rgba(0,0,0,.55);
+  }
+  #p-self.open-hand-red .p-head::after { content: '明牌 +200%'; color: #ff7b6e; }
+  #p-self.open-hand-blue .p-head::after { content: '明牌 +150%'; color: #7fc0ff; }
+  #p-self.open-hand-yellow .p-head::after { content: '明牌 +150%'; color: #ffd84d; }
+  @keyframes openHandRed {
+    0%, 100% { box-shadow: 0 0 10px 2px rgba(255,60,60,.65); }
+    50% { box-shadow: 0 0 30px 7px rgba(255,0,0,1); }
+  }
+  @keyframes openHandBlue {
+    0%, 100% { box-shadow: 0 0 10px 2px rgba(70,150,255,.65); }
+    50% { box-shadow: 0 0 30px 7px rgba(30,120,255,1); }
+  }
+  @keyframes openHandYellow {
+    0%, 100% { box-shadow: 0 0 10px 2px rgba(255,210,60,.65); }
+    50% { box-shadow: 0 0 30px 7px rgba(255,200,0,1); }
+  }
   #draw-btns button {
     padding: 9px 18px; font-size: 15px; border-radius: 9px; cursor: pointer;
     border: 1px solid #ccc; background: #2a2a2a; color: #eee; font-weight: 600;
@@ -1602,6 +1648,8 @@
       <div id="swap-countdown">30</div>
     </div>
     <button id="void-btn" class="hidden" title="虚空冠军：门清听牌时报听；本回合打出后仍听牌则发动"></button>
+    <button id="openhand-btn" class="hidden" title="明牌：本局手牌完全公开，获得对应百分比加成"></button>
+    <div id="openhand-countdown" class="hidden"></div>
     <button id="ready-btn" class="hidden" title="听：报听 / 弃听（仅你的回合可切换；双击已报听玩家的手牌可查验）"></button>
     <div id="win-modal" class="hidden"></div>
   </div>
@@ -1706,6 +1754,15 @@
             </div>
             <button id="pt-self-btn" class="pt-self-btn">自力更生：关</button>
             <button id="pt-void-btn" class="pt-self-btn pt-void-btn">虚空冠军：关</button>
+            <div class="pt-openhand-row">
+              <select id="pt-openhand-case" class="pt-dora-select">
+                <option value="swap">配牌+200%</option>
+                <option value="meld">鸣牌+150%</option>
+                <option value="ready">报听+150%</option>
+                <option value="void">虚空+200%</option>
+              </select>
+              <button id="pt-openhand-btn" class="pt-self-btn pt-openhand-btn">明牌：关</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1739,7 +1796,7 @@
             <details class="acc acc-sub" open>
               <summary>百分比加成得分</summary>
               <div class="acc-body">
-                <p class="acc-lead">按「和牌得分 × 百分比」计入，可叠加。目前来源：王牌、阴阳宝牌、自摸、自力更生、虚空冠军。</p>
+                <p class="acc-lead">按「和牌得分 × 百分比」计入，可叠加。目前来源：王牌、宝牌、自摸、自力更生、虚空冠军、明牌。</p>
                 <details class="acc acc-sub2">
                   <summary>王牌 +25%~200%</summary>
                   <div class="acc-body">
@@ -1778,6 +1835,18 @@
                     <p>鸣牌区没有牌、手牌可以听牌时，听牌按钮左边会出现<b>虚空冠军报听按钮</b>。</p>
                     <p>点击后，本回合打出牌且仍然听牌，就进入虚空冠军状态：<b>不能取消、不能鸣牌/搭、不能改手牌</b>，自动摸牌并打出；牌堆摸完时按逆时针顺序从其他家街牌区摸，最后摸自己的街牌区。</p>
                     <p>虚空冠军状态下和牌，百分比加成 <b>+50%</b>。</p>
+                  </div>
+                </details>
+                <details class="acc acc-sub2">
+                  <summary>明牌 +150%~200%</summary>
+                  <div class="acc-body">
+                    <p>手牌完全公开，手牌边缘出现对应颜色脉冲光；四种时机各一次：</p>
+                    <ul>
+                      <li><b>配牌结束</b>：换牌结束后的 7 秒内点击，<b>+200%</b>，然后庄家摸第一张。</li>
+                      <li><b>首次鸣牌</b>：本局第一次鸣牌后点击，打出后公开，<b>+150%</b>。</li>
+                      <li><b>首次报听</b>：本局第一次报听后点击，打出后公开，<b>+150%</b>。</li>
+                      <li><b>虚空冠军</b>：点击虚空冠军按钮后点击明牌，进入虚空冠军状态时公开，<b>+200%</b>。</li>
+                    </ul>
                   </div>
                 </details>
               </div>
@@ -1919,8 +1988,8 @@
 
         <h3>计分</h3>
         <p><b>总得分 = 结算得分{ [（和牌得分 + 百分比加成得分） - 同色和牌惩罚 - 整数同色惩罚] ÷ 同色约数惩罚 } + 他人同色惩罚。</b></p>
-        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（现在整数加成为 0）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军，按和牌得分计算。</p>
-        <p><b>自摸</b>：自摸和牌 +25%。<b>自力更生</b>：和牌张来自自己街牌区 +25%（拿自己的街牌算自摸，可与自摸叠加）。<b>虚空冠军</b>：虚空状态和牌 +50%。</p>
+        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（现在整数加成为 0）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
+        <p><b>自摸</b>：自摸和牌 +25%。<b>自力更生</b>：和牌张来自自己街牌区 +25%（拿自己的街牌算自摸，可与自摸叠加）。<b>虚空冠军</b>：虚空状态和牌 +50%。<b>明牌</b>：手牌公开，配牌结束/虚空冠军 +200%，首次鸣牌/首次报听 +150%。</p>
         <p><b>同色和牌惩罚</b>：和牌张为同色张时，直接 <b>-25%</b>。</p>
         <p><b>自己同色惩罚</b>（按同色牌型 / 同色杠数量，杠优先；乘除档全部累乘/累除）：</p>
         <ul>
@@ -2535,6 +2604,10 @@ let dealerTenureHands = 1;    // 当前庄家在本圈内第几次坐庄（含�
 let handStartSnapshot = null; // 本局开始时的快照（重新开始本局用）
 // 开局换牌（调）状态
 let swapEnabled = true;
+let openHandEnabled = true;
+let openHandOffer = null;
+let openHandTimerId = null;
+let openHandDeadline = 0;
 let swapActive = false;
 let swapHumanDone = false;
 let swapSelected = new Set();
@@ -2586,7 +2659,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false };
+  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -2657,6 +2730,9 @@ function buildDeckWithoutStreet(streets){
 // opts: { dealer, streets } —— 不传时保持旧行为（庄家 0、街牌区为空），方便测试
 function startGame(opts){
   opts = opts || {};
+  openHandOffer = null;
+  clearOpenHandTimer();
+  openHandDeadline = 0;
   resetSwapState();
   let carry = (opts.streets || [[],[],[],[]]).map(st => (st || []).slice());
   const need = START_TILES * PLAYER_COUNT + 1;
@@ -3056,6 +3132,7 @@ const SCORE_COMPONENT_LABELS = {
   tsumoPct: '自摸百分比',
   selfReliancePct: '自力更生百分比',
   voidChampionPct: '虚空冠军百分比',
+  openHandPct: '明牌百分比',
   percentPct: '百分比合计',
   percentBonusScore: '百分比加成得分',
   prePenaltyScore: '惩罚前得分',
@@ -3101,13 +3178,14 @@ function calcSettlementScore(input){
   const tsumoPct = Number(input.tsumoPct) || 0;
   const selfReliancePct = Number(input.selfReliancePct) || 0;
   const voidChampionPct = Number(input.voidChampionPct) || 0;
+  const openHandPct = Number(input.openHandPct) || 0;
   const sameColorWin = !!input.sameColorWin;
   const selfGroups = input.selfGroups || { patternCount:0, kongCount:0 };
   const otherGroups = input.otherGroups || null;
 
   const patternScore = Math.round(baseScore * (1 + patternPct / 100)) + patternPoints;
   const handScore = patternScore + integerBonusScore;
-  const percentPct = jokerPct + doraPct + tsumoPct + selfReliancePct + voidChampionPct;
+  const percentPct = jokerPct + doraPct + tsumoPct + selfReliancePct + voidChampionPct + openHandPct;
   const percentBonusScore = Math.round(handScore * percentPct / 100);
   const prePenaltyScore = handScore + percentBonusScore;
   const sameColorWinPenalty = sameColorWin ? Math.round(prePenaltyScore * 25 / 100) : 0;
@@ -3167,7 +3245,7 @@ function calcSettlementScore(input){
     baseScore,
     patternPct, patternPoints, patternScore,
     integerBonusScore, handScore,
-    jokerPct, doraPct, tsumoPct, selfReliancePct, voidChampionPct, percentPct, percentBonusScore, prePenaltyScore,
+    jokerPct, doraPct, tsumoPct, selfReliancePct, voidChampionPct, openHandPct, percentPct, percentBonusScore, prePenaltyScore,
     sameColorWinPenaltyPct: sameColorWin ? 25 : 0,
     sameColorWinPenalty,
     sameColorGroupCount: selfGroups.patternCount || 0,
@@ -3345,15 +3423,97 @@ function checkSwapComplete(){
   if (!swapActive) return;
   if (swapDone.every(Boolean)) finishSwapPhase();
 }
-function finishSwapPhase(){
-  if (!swapActive) return;
-  swapActive = false;
-  stopSwapTimer();
-  for (const t of swapAiTimers) clearTimeout(t);
-  swapAiTimers = [];
-  swapSelected.clear();
-  const bar = document.getElementById('swap-bar');
-  if (bar) bar.classList.add('hidden');
+function clearOpenHandTimer(){
+  if (openHandTimerId != null){ clearInterval(openHandTimerId); openHandTimerId = null; }
+}
+function tickOpenHandTimer(){
+  if (!openHandOffer || !openHandOffer.timed){ clearOpenHandTimer(); return; }
+  const left = Math.max(0, Math.ceil((openHandDeadline - Date.now()) / 1000));
+  const el = document.getElementById('openhand-countdown');
+  if (el) el.textContent = String(left);
+  if (left <= 0){
+    const wasSwap = openHandOffer.case === 'swap';
+    openHandOffer = null;
+    clearOpenHandTimer();
+    render();
+    if (wasSwap) finishSwapStart();
+  }
+}
+function applyOpenHand(p, pct, color, label){
+  if (!p || p.openHand) return;
+  p.openHand = true;
+  p.openHandPct = pct;
+  p.openHandColor = color;
+  p.openHandPending = null;
+  log(p.name + ' 明牌（' + label + '）：本局手牌完全公开，百分比加成 +' + pct + '%。', true);
+  render();
+}
+function activateOpenHand(){
+  const o = openHandOffer;
+  if (!o) return;
+  const p = players[0];
+  if (!p) return;
+  if (o.case === 'swap'){
+    applyOpenHand(p, o.pct, o.color, '配牌结束');
+    openHandOffer = null;
+    clearOpenHandTimer();
+    render();
+    finishSwapStart();
+    return;
+  }
+  p.openHandPending = { case:o.case, pct:o.pct, color:o.color };
+  openHandOffer = null;
+  clearOpenHandTimer();
+  log('已选择明牌，打出牌后手牌完全公开（+' + o.pct + '%）。', true);
+  render();
+}
+function maybeOfferOpenHandMeld(p){
+  if (!openHandEnabled || !p || !p.isHuman || p.openHand || p.openHandMeldOffered) return;
+  if (p.melds.length < 1) return;
+  p.openHandMeldOffered = true;
+  offerOpenHand('meld', false);
+}
+function offerOpenHand(caseName, timed){  if (!openHandEnabled) return false;
+  const p = players[0];
+  if (!p || !p.isHuman || p.openHand || p.openHandPending || openHandOffer) return false;
+  const meta = {
+    swap:  { color:'red',    pct:200 },
+    meld:  { color:'blue',   pct:150 },
+    ready: { color:'yellow', pct:150 },
+    void:  { color:'red',    pct:200 },
+  }[caseName];
+  if (!meta) return false;
+  openHandOffer = { case:caseName, color:meta.color, pct:meta.pct, timed:!!timed, deadline: timed ? Date.now() + 7000 : 0 };
+  openHandDeadline = openHandOffer.deadline;
+  if (timed){
+    clearOpenHandTimer();
+    openHandTimerId = setInterval(tickOpenHandTimer, 250);
+    const el = document.getElementById('openhand-countdown');
+    if (el) el.textContent = '7';
+    log('配牌结束：7 秒内可点击「明牌」，手牌完全公开并获得 +200%。', true);
+  } else {
+    log('可点击「明牌」：本局手牌完全公开，获得 +' + meta.pct + '%。', true);
+  }
+  render();
+  return true;
+}
+function resolveOpenHandOnDiscard(p){
+  if (!p || !p.isHuman) return;
+  if (openHandOffer && openHandOffer.case !== 'swap'){
+    openHandOffer = null;
+    clearOpenHandTimer();
+  }
+  if (!p.openHandPending) return;
+  const pend = p.openHandPending;
+  if (pend.case === 'void' && !p.voidChampion){
+    p.openHandPending = null;
+    log('明牌未生效：没有进入虚空冠军状态。', true);
+    return;
+  }
+  applyOpenHand(p, pend.pct, pend.color, pend.case === 'meld' ? '首次鸣牌' : pend.case === 'ready' ? '首次报听' : pend.case === 'void' ? '虚空冠军' : '配牌结束');
+}
+
+function finishSwapStart(){
   log('开局换牌结束，' + players[dealerSeat].name + ' 摸第 14 张，开始游戏。', true);
   phase = 'discarding';
   currentSeat = dealerSeat;
@@ -3364,14 +3524,36 @@ function finishSwapPhase(){
     afterStateChange();
   }
 }
+function finishSwapPhase(){
+  if (!swapActive) return;
+  swapActive = false;
+  stopSwapTimer();
+  for (const t of swapAiTimers) clearTimeout(t);
+  swapAiTimers = [];
+  swapSelected.clear();
+  const bar = document.getElementById('swap-bar');
+  if (bar) bar.classList.add('hidden');
+  if (openHandEnabled && players[0] && !players[0].openHand && !players[0].openHandPending){
+    phase = 'openhand-swap';
+    currentSeat = dealerSeat;
+    offerOpenHand('swap', true);
+    return;
+  }
+  finishSwapStart();
+}
 
 // ---------------- 报听 / 查验 ----------------
 function toggleReady(){
   if (!(phase === 'discarding' && currentSeat === 0 && !daGivePending && players[0] && players[0].isHuman)) return;
   const p = players[0];
   if (p.voidChampion || p.voidPending) return;
+  const wasOn = !!p.riichi;
   p.riichi = !p.riichi;
   log(p.name + (p.riichi ? ' 报听。' : ' 弃听。'), true);
+  if (!wasOn && p.riichi && !p.openHandReadyOffered){
+    p.openHandReadyOffered = true;
+    offerOpenHand('ready', false);
+  }
   render();
 }
 function declareVoidChampion(){
@@ -3382,6 +3564,10 @@ function declareVoidChampion(){
   if (tenpaiTiles(p.hand, 0).length === 0){ log('虚空冠军需要手牌处于听牌。', true); return; }
   p.voidPending = true;
   log('你 报听·虚空冠军：本回合打出后仍听牌即可发动。', true);
+  if (!p.openHandVoidOffered){
+    p.openHandVoidOffered = true;
+    offerOpenHand('void', false);
+  }
   render();
 }
 function maybeActivateVoidChampion(p){
@@ -3926,6 +4112,7 @@ function playerDiscard(seat, tileId){
   p.repairAllowed = false;   // 已经出牌，本回合不能再复原
   removeTile(p.hand, tileId);
   if (p.voidPending) maybeActivateVoidChampion(p);
+  resolveOpenHandOnDiscard(p);
   if (seat === 0) applySortToSelf();   // 打出后自动按当前理牌方式（花/数/型）整理手牌
   if (drawFromStreet || p.daInPenalty){
     // 本回合出牌改为放入自己街牌区（也视为打出牌；搭惩罚时自动进街牌区）
@@ -4125,6 +4312,7 @@ function doPong(seat, tile, discarderSeat, usedTiles){
   removeTiles(p.hand, used.map(t => t.id));
   const meldTiles = [tile, ...used];
   p.melds.push({ type:'pong', tiles:meldTiles, sub: hasSubstitution(meldTiles) });
+  if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
   log(p.name + ' 碰了 ' + meldTiles.map(tileText).join(''), true);
   if (hasSubstitution(meldTiles)){ drawFromStreet = true; bannedStreetKey = tileKey(tile); } // 同色替换：出牌改为放入街牌区，且同牌禁置
@@ -4142,6 +4330,7 @@ function doChi(seat, tile, discarderSeat, usedTiles){
   removeTiles(p.hand, used.map(t => t.id));
   const meldTiles = [tile, ...used].sort((a,b)=>a.rank-b.rank);
   p.melds.push({ type:'chi', tiles:meldTiles, sub: hasSubstitution(meldTiles) });
+  if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
   log(p.name + ' 吃了 ' + meldTiles.map(tileText).join(''), true);
   if (hasSubstitution(meldTiles)){ drawFromStreet = true; bannedStreetKey = tileKey(tile); } // 同色替换：出牌改为放入街牌区，且同牌禁置
@@ -4159,6 +4348,7 @@ function doKong(seat, tile, discarderSeat, usedTiles){
   removeTiles(p.hand, used.map(t => t.id));
   const meldTiles = [tile, ...used];
   p.melds.push({ type:'kong', tiles:meldTiles, sub: hasSubstitution(meldTiles), how:'minkan' });
+  if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
   log(p.name + ' 明杠了 ' + tileText(tile), true);
   if (hasSubstitution(meldTiles)){ drawFromStreet = true; bannedStreetKey = tileKey(tile); } // 同色替换：出牌改为放入街牌区，且同牌禁置
@@ -4176,6 +4366,7 @@ function doAnkan(seat){
   const usedTiles = group.tiles;
   removeTiles(p.hand, usedTiles.map(t=>t.id));
   p.melds.push({ type:'kong', tiles:usedTiles, sub: group.sub, how:'ankan' });
+  if (p.isHuman) maybeOfferOpenHandMeld(p);
   log(p.name + (group.sub ? ' 同色暗杠了 ' : ' 暗杠了 ') + tileText(usedTiles[0]), true);
   if (group.sub){ drawFromStreet = true; bannedStreetKey = usedTiles[0].suit + '-' + usedTiles[0].rank; }
   pendingClaim = null; pendingDiscard = null;
@@ -4440,6 +4631,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet){
     tsumoPct: isTsumo ? 25 : 0,
     selfReliancePct: ownStreet ? 25 : 0,
     voidChampionPct: p.voidChampion ? 50 : 0,
+    openHandPct: p.openHandPct || 0,
     sameColorWin,
     selfGroups,
     otherGroups,
@@ -4453,6 +4645,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet){
                  + (isTsumo ? '自摸加成 +25%，' : '')
                  + (ownStreet ? '自力更生 +25%，' : '')
                  + (p.voidChampion ? '虚空冠军 +50%，' : '')
+                 + (p.openHand ? '明牌 +' + p.openHandPct + '%，' : '')
                  + (patternHits.length && (patternSum.pct || patternSum.points) ? ('牌型加成 ' + (patternSum.pct ? '+' + patternSum.pct + '%' : '') + (patternSum.points ? (patternSum.pct ? ' +' : '+') + patternSum.points + '分' : '') + '（' + patternNames + '），') : '');
   log('🎉 ' + p.name + ' ' + winName + ' 和牌！' + tileTxt + bonusTxt + '得分 ' + signedScoreText(score), true);
   if (sameColorWin || selfGroups.total || (otherGroups && otherGroups.total)){
@@ -4510,6 +4703,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet){
     tsumoPct: settlement.tsumoPct,
     selfReliancePct: settlement.selfReliancePct,
     voidChampionPct: settlement.voidChampionPct,
+    openHandPct: settlement.openHandPct,
     percentPct: settlement.percentPct,
     fromOwnStreet: ownStreet,
     patternPct: patternSum.pct,
@@ -5366,6 +5560,33 @@ function render(){
     }
   }
 
+  const openHandBtn = document.getElementById('openhand-btn');
+  const openHandCd = document.getElementById('openhand-countdown');
+  if (openHandBtn && openHandCd){
+    if (openHandOffer){
+      openHandBtn.classList.remove('hidden', 'red', 'blue', 'yellow');
+      openHandBtn.classList.add(openHandOffer.color);
+      openHandBtn.title = '明牌：手牌完全公开，+' + openHandOffer.pct + '%';
+      if (openHandOffer.timed){
+        openHandCd.classList.remove('hidden');
+        const left = Math.max(0, Math.ceil((openHandDeadline - Date.now()) / 1000));
+        openHandCd.textContent = String(left);
+      } else {
+        openHandCd.classList.add('hidden');
+      }
+    } else {
+      openHandBtn.classList.add('hidden');
+      openHandCd.classList.add('hidden');
+    }
+  }
+  const selfArea = document.getElementById('p-self');
+  if (selfArea){
+    selfArea.classList.remove('open-hand-red', 'open-hand-blue', 'open-hand-yellow');
+    if (players[0] && players[0].openHand){
+      selfArea.classList.add('open-hand-' + (players[0].openHandColor || 'red'));
+    }
+  }
+
   renderActions();
   renderWinModal();
 }
@@ -5492,6 +5713,12 @@ function renderWinModal(){
       vb.className = 'win-joker-bonus';
       vb.textContent = '虚空冠军加成 +' + info.voidChampionPct + '%';
       panel.appendChild(vb);
+    }
+    if (info.openHandPct > 0){
+      const ob = document.createElement('div');
+      ob.className = 'win-joker-bonus';
+      ob.textContent = '明牌加成 +' + info.openHandPct + '%';
+      panel.appendChild(ob);
     }
     if (info.patterns && info.patterns.length && (info.patternPct || info.patternPoints)){
       const pb = document.createElement('div');
@@ -5962,6 +6189,7 @@ document.getElementById('restart').addEventListener('click', () => {
 document.getElementById('swap-btn').addEventListener('click', () => confirmSwap());
 document.getElementById('ready-btn').addEventListener('click', () => toggleReady());
 document.getElementById('void-btn').addEventListener('click', () => declareVoidChampion());
+document.getElementById('openhand-btn').addEventListener('click', () => activateOpenHand());
 document.getElementById('rules-btn').addEventListener('click', () => {
   renderKongDemos();
   document.getElementById('rules-overlay').classList.remove('hidden');
@@ -6187,7 +6415,7 @@ let patternPaletteBuilt = false;
 let ptTypes = [], ptPaletteEls = {}, ptCounts = {};
 let ptHand = [], ptMelds = [], ptMeldOptions = [], ptTileSeq = 500000, ptClickTimer = null;
 let ptLastHandTileId = null, ptLastWinCtx = null, ptLastWinTsumo = false;
-let ptDoraYang = 0, ptDoraYin = 0, ptHandYang = 0, ptHandYin = 0, ptDoraBuilt = false, ptSelfReliance = false, ptVoidChampion = false;
+let ptDoraYang = 0, ptDoraYin = 0, ptHandYang = 0, ptHandYin = 0, ptDoraBuilt = false, ptSelfReliance = false, ptVoidChampion = false, ptOpenHandOn = false, ptOpenHandPct = 200;
 function ptKey(suit, rank){ return suit + '-' + rank; }
 function ptTileWrap(t, opts){
   const wrap = document.createElement('div');
@@ -6277,6 +6505,19 @@ function updatePtVoidUI(){
   btn.textContent = '虚空冠军：' + (ptVoidChampion ? '开' : '关');
   btn.classList.toggle('on', ptVoidChampion);
 }
+const PT_OPENHAND_PCT = { swap:200, meld:150, ready:150, void:200 };
+function updatePtOpenHandUI(){
+  const btn = document.getElementById('pt-openhand-btn');
+  if (!btn) return;
+  btn.textContent = '明牌：' + (ptOpenHandOn ? '开（+' + ptOpenHandPct + '%）' : '关');
+  btn.classList.toggle('on', ptOpenHandOn);
+}
+function onPtOpenHandCaseChange(){
+  const sel = document.getElementById('pt-openhand-case');
+  ptOpenHandPct = PT_OPENHAND_PCT[sel ? sel.value : 'swap'] || 200;
+  updatePtOpenHandUI();
+  if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
+}
 function buildPtDoraControls(){
   if (ptDoraBuilt) return;
   ptDoraBuilt = true;
@@ -6322,9 +6563,22 @@ function buildPtDoraControls(){
     updatePtVoidUI();
     if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
   });
+  const openHandSel = document.getElementById('pt-openhand-case');
+  if (openHandSel) openHandSel.addEventListener('change', onPtOpenHandCaseChange);
+  const openHandBtn = document.getElementById('pt-openhand-btn');
+  if (openHandBtn) openHandBtn.addEventListener('click', () => {
+    ptOpenHandOn = !ptOpenHandOn;
+    if (ptOpenHandOn){
+      const sel = document.getElementById('pt-openhand-case');
+      ptOpenHandPct = PT_OPENHAND_PCT[sel ? sel.value : 'swap'] || 200;
+    }
+    updatePtOpenHandUI();
+    if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
+  });
   updatePtDoraUI();
   updatePtSelfUI();
   updatePtVoidUI();
+  updatePtOpenHandUI();
 }
 
 function openPatternTest(){
@@ -6623,6 +6877,7 @@ function calcPtWinScore(tsumo, ctx){
     tsumoPct: tsumo ? 25 : 0,
     selfReliancePct: (tsumo && ptSelfReliance) ? 25 : 0,
     voidChampionPct: ptVoidChampion ? 50 : 0,
+    openHandPct: ptOpenHandOn ? ptOpenHandPct : 0,
     sameColorWin,
     selfGroups,
     otherGroups: null,
@@ -6675,6 +6930,9 @@ function renderPtWinScore(tsumo, ctx){
   const dVoid = document.createElement('div');
   dVoid.className = 'pt-score-detail';
   if (r.voidChampionPct) dVoid.textContent = '虚空冠军加成 +' + r.voidChampionPct + '%';
+  const dOpen = document.createElement('div');
+  dOpen.className = 'pt-score-detail';
+  if (r.openHandPct) dOpen.textContent = '明牌加成 +' + r.openHandPct + '%';
   const d2 = document.createElement('div');
   d2.className = 'pt-score-detail';
   const parts = [];
@@ -6695,6 +6953,7 @@ function renderPtWinScore(tsumo, ctx){
   if (r.tsumoPct) host.appendChild(dTsumo);
   if (r.selfReliancePct) host.appendChild(dSelf);
   if (r.voidChampionPct) host.appendChild(dVoid);
+  if (r.openHandPct) host.appendChild(dOpen);
   host.appendChild(d2);
   host.appendChild(d3);
 }
@@ -6760,11 +7019,16 @@ function ptReset(){
   ptDoraYang = 0; ptDoraYin = 0; ptHandYang = 0; ptHandYin = 0;
   ptSelfReliance = false;
   ptVoidChampion = false;
+  ptOpenHandOn = false;
+  ptOpenHandPct = 200;
+  const openHandSel = document.getElementById('pt-openhand-case');
+  if (openHandSel) openHandSel.value = 'swap';
   const doraPanel = document.getElementById('pt-dora-panel');
   if (doraPanel){ doraPanel.classList.add('hidden'); doraPanel.style.display = 'none'; }
   updatePtDoraUI();
   updatePtSelfUI();
   updatePtVoidUI();
+  updatePtOpenHandUI();
   ptCounts = {};
   for (const t of ptTypes) ptCounts[ptKey(t.suit, t.rank)] = 4;
   ptCloseMeldWindow();
@@ -6838,6 +7102,9 @@ window.__game = {
   getWinInfo(){ return winInfo; },
   getSwap(){ return { active: swapActive, humanDone: swapHumanDone, remaining: swapRemaining, selected: [...swapSelected], done: swapDone.slice() }; },
   setSwapEnabled(v){ swapEnabled = !!v; },
+  setOpenHandEnabled(v){ openHandEnabled = !!v; },
+  activateOpenHand, offerOpenHand, resolveOpenHandOnDiscard,
+  getOpenHand(){ return { offer: openHandOffer ? { ...openHandOffer } : null, enabled: openHandEnabled }; },
   setDoraEnabled(v){ doraEnabled = !!v; },
   setDora(list){ doraEnabled = true; doraState = { tiles: (list || []).map(x => ({ tile: x.tile, yang: !!x.yang, faceUp: x.faceUp !== undefined ? !!x.faceUp : !!x.yang })), additions: 0, revealed: false }; },
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
