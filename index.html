@@ -1986,6 +1986,12 @@
           <li>AI 也会在自己听牌时报听；诈听被查验同样受罚。</li>
         </ul>
 
+        <h3>明牌</h3>
+        <p>手牌完全公开，边缘按颜色脉冲。四个时机各一次：<b>配牌结束 +200%</b>（限时 7 秒）、<b>首次鸣牌 +150%</b>、<b>首次报听 +150%</b>、<b>虚空冠军 +200%</b>。</p>
+
+        <h3>虚空冠军</h3>
+        <p>门清听牌可报听；本回合打出后仍听牌即进入。之后<b>不能取消、不能鸣牌/搭、不能改手牌</b>，自动摸打；牌堆空时逆时针摸其他家街牌区，最后摸自己街牌区。和牌 <b>+50%</b>；和牌张可选择和或过，<b>过则进入振听</b>。</p>
+
         <h3>计分</h3>
         <p><b>总得分 = 结算得分{ [（和牌得分 + 百分比加成得分） - 同色和牌惩罚 - 整数同色惩罚] ÷ 同色约数惩罚 } + 他人同色惩罚。</b></p>
         <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（现在整数加成为 0）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
@@ -3614,7 +3620,10 @@ function voidChampionTurn(){
     p.lastWallDraw = tile.id;
     sortHands();
     if (canWin(p.hand, p.melds.length, false, true)){
-      declareWin(seat, null, true, tile, false);
+      phase = 'claim';
+      drawnTileId = tile.id;
+      pendingClaim = { seat, type:'tsumo', winTile:tile, fromOwnStreet:false };
+      render();
       return;
     }
     voidAutoDiscard(seat, tile);
@@ -3629,7 +3638,10 @@ function voidChampionTurn(){
   p.lastWallDraw = null;
   sortHands();
   if (canWin(p.hand, p.melds.length, false, true)){
-    declareWin(seat, fromOwn ? null : src, fromOwn, tile, fromOwn);
+    phase = 'claim';
+    drawnTileId = null;
+    pendingClaim = { seat, type:'tsumo', tsumoDiscarder:fromOwn ? null : src, winTile:tile, fromOwnStreet:fromOwn };
+    render();
     return;
   }
   voidAutoDiscard(seat, tile);
@@ -4157,7 +4169,7 @@ function resolveClaims(discarderSeat, tile, allowDa){
   // 荣和：可多名玩家同时和（简化：AI 全部荣和；人类若可和则给「和/过」选择）
   const winners = entries.filter(e => e.opt.type === 'win');
   if (winners.length > 0){
-    const hw = winners.find(e => players[e.seat].isHuman && !players[e.seat].voidChampion);
+    const hw = winners.find(e => players[e.seat].isHuman);
     if (hw){
       phase = 'claim';
       pendingClaim = { seat: hw.seat, tile, discarderSeat, options: [{ type:'win', rank:0 }], multiWin: winners.map(w => w.seat) };
@@ -6017,6 +6029,13 @@ function renderActions(){
       // 从他人街牌区摸上来的和牌算荣和（放铳），用「和」按钮；只有自己摸到的才叫自摸
       const isRon = c.tsumoDiscarder != null;
       addPick(isRon ? '和' : '自摸', isRon ? 'win' : 'tsumo', () => humanClaim('win'));
+      if (players[0] && players[0].voidChampion){
+        add('过（改打一张）', '', () => {
+          declineTsumoWin();
+          log('虚空冠军放弃和牌，进入振听；请双击选择要打出的牌。', true);
+          render();
+        });
+      }
       // 不放「过」按钮：玩家直接把手牌打出去就是放弃和牌
     } else if (c.type === 'da'){
       add('搭', 'primary', () => humanClaim('da'));
@@ -6024,10 +6043,12 @@ function renderActions(){
     }
     // 其余鸣牌选项（和/杠/碰/吃）在 #claim-select 窗口里选择
   } else if (phase === 'discarding' && currentSeat === 0){
-    // 自己回合可选的暗杠 / 补杠
+    // 自己回合可选的暗杠 / 补杠（虚空冠军不能鸣牌）
     const me = players[0];
-    if (findQuad(me.hand)) addPick('暗杠', 'ankan', () => doAnkan(0));
-    if (hasKakan(me)) addPick('补杠', 'kakan', () => doKakan(0));
+    if (!me.voidChampion){
+      if (findQuad(me.hand)) addPick('暗杠', 'ankan', () => doAnkan(0));
+      if (hasKakan(me)) addPick('补杠', 'kakan', () => doKakan(0));
+    }
   }
   renderClaimSelect();
   renderStreetSelect();
