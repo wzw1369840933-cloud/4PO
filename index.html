@@ -547,6 +547,10 @@
   .acc-body p { margin: 4px 0; }
   .acc-sub { margin: 6px 0 0; border-color: rgba(233,196,106,.25); background: rgba(255,255,255,.03); }
   .acc-sub2 { margin: 6px 0 0; border-color: rgba(233,196,106,.2); background: rgba(0,0,0,.08); }
+  .acc-tianyun > summary,
+  .acc-tianyun .acc > summary { color: #F07860; }
+  .acc-tianyun > summary::before,
+  .acc-tianyun .acc > summary::before { color: #F07860; }
   .acc-lead { color: #9fc9b1; }
   #win-pattern-list .win-pattern-empty { color: #9fc9b1; font-size: 14px; text-align: center; padding: 18px 0; }
   .win-pattern-item {
@@ -1792,7 +1796,7 @@
         <details class="acc" open>
           <summary>加成得分</summary>
           <div class="acc-body">
-            <p class="acc-lead">加成得分 = 整数加成得分（暂未加入）+ 百分比加成得分。</p>
+            <p class="acc-lead">加成得分 = 整数加成得分（天运）+ 百分比加成得分。</p>
             <details class="acc acc-sub" open>
               <summary>百分比加成得分</summary>
               <div class="acc-body">
@@ -1847,6 +1851,18 @@
                       <li><b>首次报听</b>：本局第一次报听后点击，打出后公开，<b>+150%</b>。</li>
                       <li><b>虚空冠军</b>：点击虚空冠军按钮后点击明牌，进入虚空冠军状态时公开，<b>+200%</b>。</li>
                     </ul>
+                  </div>
+                </details>
+              </div>
+            </details>
+            <details class="acc acc-sub" id="acc-integer">
+              <summary>整数加成得分</summary>
+              <div class="acc-body">
+                <p class="acc-lead">整数分直接加到和牌得分上。</p>
+                <details class="acc acc-sub2 acc-tianyun" id="acc-tianyun">
+                  <summary>天运</summary>
+                  <div class="acc-body">
+                    <p>天运的整数加成会直接加到和牌得分上。</p>
                   </div>
                 </details>
               </div>
