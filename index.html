@@ -511,7 +511,7 @@
     position: fixed; inset: 0;
     background: rgba(0,0,0,.55);
     display: flex; align-items: center; justify-content: center;
-    z-index: 100;
+    z-index: 1000;
   }
   #rules-overlay.hidden { display: none; }
   #win-pattern-overlay {
@@ -4503,8 +4503,10 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet){
     baseScore,
     jokerPct: jokerBonus.pct,
     jokerParts: (jokerBonus.parts || []).slice(),
+    jokerScore: Math.round(settlement.handScore * jokerBonus.pct / 100),
     doraPct: doraBonus.pct,
     doraParts: (doraBonus.parts || []).slice(),
+    doraScore: Math.round(settlement.handScore * doraBonus.pct / 100),
     tsumoPct: settlement.tsumoPct,
     selfReliancePct: settlement.selfReliancePct,
     voidChampionPct: settlement.voidChampionPct,
@@ -5463,14 +5465,14 @@ function renderWinModal(){
       const jb = document.createElement('div');
       jb.className = 'win-joker-bonus';
       const names = info.jokerParts.map(p => p.word + ' +' + p.pct + '%').join('　');
-      jb.textContent = '王牌加成 +' + info.jokerPct + '%　（' + names + '）';
+      jb.textContent = '王牌加成 +' + info.jokerScore + ' 分（+' + info.jokerPct + '%）　（' + names + '）';
       panel.appendChild(jb);
     }
     if (info.doraPct > 0 && info.doraParts && info.doraParts.length){
       const db = document.createElement('div');
       db.className = 'win-joker-bonus';
       const names = info.doraParts.map(p => tileText(p.tile) + (p.yang ? '阳' : '阴') + '×' + p.count + ' +' + p.pct + '%').join('　');
-      db.textContent = '宝牌加成 +' + info.doraPct + '%　（' + names + '）';
+      db.textContent = '阴阳宝牌加成 +' + info.doraScore + ' 分（+' + info.doraPct + '%）　（' + names + '）';
       panel.appendChild(db);
     }
     if (info.tsumoPct > 0){
@@ -6631,6 +6633,8 @@ function calcPtWinScore(tsumo, ctx){
     patterns: hits,
     jokerPct: joker.pct,
     jokerParts: joker.parts || [],
+    jokerScore: Math.round(settlement.handScore * joker.pct / 100),
+    doraScore: Math.round(settlement.handScore * ptDoraPct() / 100),
     doraYang: ptDoraYang,
     doraYin: ptDoraYin,
     doraHandYang: ptHandYang,
@@ -6652,11 +6656,16 @@ function renderPtWinScore(tsumo, ctx){
   d1.className = 'pt-score-detail';
   d1.textContent = '牌型得分 ' + r.patternScore + ' + 整数加成 ' + r.integerBonusScore + ' = 和牌得分 ' + r.handScore
     + '　·　百分比加成 ' + signedScoreText(r.percentBonusScore);
+  const dJoker = document.createElement('div');
+  dJoker.className = 'pt-score-detail';
+  dJoker.textContent = '王牌加成 +' + r.jokerScore + ' 分（' + r.jokerPct + '%）';
   const dDora = document.createElement('div');
   dDora.className = 'pt-score-detail';
+  let doraTxt = '阴阳宝牌加成 +' + r.doraScore + ' 分（' + r.doraPct + '%）';
   if (r.doraYang || r.doraYin || r.doraHandYang || r.doraHandYin){
-    dDora.textContent = '宝牌加成 +' + r.doraPct + '%（阳 ' + r.doraYang + ' 张 × ' + r.doraHandYang + ' 手牌 ×25% / 阴 ' + r.doraYin + ' 张 × ' + r.doraHandYin + ' 手牌 ×50%）';
+    doraTxt += '　阳 ' + r.doraYang + ' 张 × ' + r.doraHandYang + ' 手牌 ×25% / 阴 ' + r.doraYin + ' 张 × ' + r.doraHandYin + ' 手牌 ×50%';
   }
+  dDora.textContent = doraTxt;
   const dTsumo = document.createElement('div');
   dTsumo.className = 'pt-score-detail';
   if (r.tsumoPct) dTsumo.textContent = '自摸加成 +' + r.tsumoPct + '%';
@@ -6681,10 +6690,11 @@ function renderPtWinScore(tsumo, ctx){
   d3.textContent = '按已启用牌型计算；宝牌按“宝牌数 × 受加成手牌数”计算；自力更生仅在自摸时生效；他人同色惩罚只在正式对局荣和时结算';
   host.appendChild(main);
   host.appendChild(d1);
+  host.appendChild(dJoker);
+  host.appendChild(dDora);
   if (r.tsumoPct) host.appendChild(dTsumo);
   if (r.selfReliancePct) host.appendChild(dSelf);
   if (r.voidChampionPct) host.appendChild(dVoid);
-  if (r.doraYang || r.doraYin || r.doraHandYang || r.doraHandYin) host.appendChild(dDora);
   host.appendChild(d2);
   host.appendChild(d3);
 }
