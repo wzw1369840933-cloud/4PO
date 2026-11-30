@@ -7231,10 +7231,33 @@ function ptBuildMeldOptions(type){
       ['杠', ['R','R','R','R']], ['杠', ['R','R','R','Y']], ['杠', ['R','R','Y','Y']], ['杠', ['R','Y','Y','Y']], ['杠', ['Y','Y','Y','Y']],
       ['碰', ['R','R','R']], ['碰', ['R','R','Y']], ['碰', ['R','Y','Y']], ['碰', ['Y','Y','Y']],
     ];
+    const allowedKong = new Set(combos.filter(([kind]) => kind === '杠').map(([, suits]) => suits.join('')));
     for (const [kind, suits] of combos){
       if (!suits.includes(type.suit)) continue;
       push(kind, suits.map(s => ({ suit:s, rank:0 })));
+      if (kind === '杠') push('暗杠', suits.map(s => ({ suit:s, rank:0 })));
     }
+    const seen = new Set();
+    ptMelds.forEach((m, idx) => {
+      if (m.kind !== '碰' || !m.tiles.length || !m.tiles.every(isJoker)) return;
+      const base = m.tiles.map(t => t.suit).join('');
+      const extra = { suit:type.suit, rank:0 };
+      const all = base + type.suit;
+      if (!allowedKong.has(all)) return;
+      if (!available([extra])) return;
+      const key = idx + '|' + all;
+      if (seen.has(key)) return;
+      seen.add(key);
+      opts.push({
+        kind:'补杠',
+        tiles:[...m.tiles.map(t => ({ suit:t.suit, rank:0 })), extra],
+        action:'kakan',
+        targetIndex:idx,
+        extra,
+      });
+    });
+    const order = { '暗杠':0, '同色暗杠':1, '杠':2, '同色杠':3, '补杠':4, '同色补杠':5, '碰':6, '同色碰':7, '吃':8, '同色吃':9 };
+    opts.sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9));
     return opts;
   }
   const s = type.suit, r = type.rank, b = ptOtherColorSuit(s);
