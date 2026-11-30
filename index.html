@@ -150,12 +150,22 @@
   .pt-luck-head { color: #F07860; font-weight: 800; font-size: 13px; margin-top: 2px; }
   .pt-luck-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
   .pt-luck-btn {
-    border: 1px solid rgba(240,120,96,.55); background: rgba(240,120,96,.12);
-    color: #ffd8ce; border-radius: 7px; padding: 5px 2px; font-size: 11px;
-    font-weight: 700; cursor: pointer;
+    border: 1px solid rgba(180,72,48,.6); background: rgba(240,120,96,.18);
+    color: #6b2417; border-radius: 7px; padding: 5px 2px; font-size: 11px;
+    font-weight: 800; cursor: pointer;
   }
-  .pt-luck-btn:hover { background: rgba(240,120,96,.26); }
-  .pt-luck-btn.on { background: #F07860; color: #2a0d08; border-color: #ffb3a3; }
+  .pt-luck-btn:hover { background: rgba(240,120,96,.32); }
+  .pt-luck-btn.on { background: #F07860; color: #2a0d08; border-color: #b83b1e; }
+  .pt-dili-head { color: #b45a00; font-weight: 800; font-size: 13px; margin-top: 2px; }
+  .pt-dili-row { display: flex; align-items: center; gap: 5px; width: 100%; font-size: 11px; color: #6e4200; font-weight: 700; }
+  .pt-dili-row span { flex: 1; text-align: left; }
+  .pt-dili-row b { min-width: 18px; text-align: center; color: #5a2500; }
+  .pt-dili-step {
+    width: 22px; height: 22px; padding: 0; border-radius: 6px; cursor: pointer;
+    border: 1px solid rgba(180,110,20,.7); background: rgba(252,147,33,.22);
+    color: #8a4a00; font-size: 14px; line-height: 1; font-weight: 800;
+  }
+  .pt-dili-step:hover { background: rgba(252,147,33,.42); }
   @keyframes ptVoidPulse {
     0%, 100% { box-shadow: 0 0 4px rgba(255,60,60,.5); }
     50% { box-shadow: 0 0 16px rgba(255,0,0,.95); }
@@ -1792,6 +1802,25 @@
               <button class="pt-luck-btn" data-luck="trueRen">真人和 +328</button>
               <button class="pt-luck-btn" data-luck="ren">人和 +200</button>
             </div>
+            <div class="pt-dili-head">地利</div>
+            <div class="pt-dili-row">
+              <span>阴沟刻 +2/组</span>
+              <button class="pt-dili-step" data-dili="triple" data-delta="-1">−</button>
+              <b id="pt-dili-triple">0</b>
+              <button class="pt-dili-step" data-dili="triple" data-delta="1">＋</button>
+            </div>
+            <div class="pt-dili-row">
+              <span>阴沟杠 +4/组</span>
+              <button class="pt-dili-step" data-dili="kong" data-delta="-1">−</button>
+              <b id="pt-dili-kong">0</b>
+              <button class="pt-dili-step" data-dili="kong" data-delta="1">＋</button>
+            </div>
+            <div class="pt-dili-row">
+              <span>弃王保帅 +8/张</span>
+              <button class="pt-dili-step" data-dili="king" data-delta="-1">−</button>
+              <b id="pt-dili-king">0</b>
+              <button class="pt-dili-step" data-dili="king" data-delta="1">＋</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1919,6 +1948,27 @@
                   <summary>地利</summary>
                   <div class="acc-body">
                     <p>地利的整数加成会直接加到和牌得分上。</p>
+                    <details class="acc acc-sub2">
+                      <summary>暗刻 +8/+24/+40（累计）</summary>
+                      <div class="acc-body"><p>手牌中的正常花色刻子，加上鸣牌区里的正常暗杠，按组数累计：2 组 +8、3 组再 +24、4 组再 +40；四组共 72 分。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>抬杠 +8/+16/+32/+64（累计）</summary>
+                      <div class="acc-body"><p>自己摸牌形成的暗杠（含同色暗杠）与补杠（含同色补杠）按副数累计：1 副 +8、2 副再 +16、3 副再 +32、4 副再 +64；四副共 120 分。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>阴沟刻 +2/组</summary>
+                      <div class="acc-body"><p>自己牌河里每有一组三张一样的牌，+2。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>阴沟杠 +4/组</summary>
+                      <div class="acc-body"><p>自己牌河里每有一组四张一样的牌，+4。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>弃王保帅 +8/张</summary>
+                      <div class="acc-body"><p>自己牌河里每有一张王牌，+8。</p></div>
+                    </details>
+                    <p class="acc-lead">四个正常暗杠同时满足暗刻与抬杠：72 + 120 = 192 分。</p>
                   </div>
                 </details>
               </div>
@@ -2065,12 +2115,13 @@
         <p>手牌完全公开，边缘按颜色脉冲。四个时机各一次：<b>配牌结束 +200%</b>（限时 7 秒）、<b>首次鸣牌 +150%</b>、<b>首次报听 +150%</b>、<b>虚空冠军 +200%</b>。</p>
 
         <h3>虚空冠军</h3>
-        <p>门清听牌可报听；本回合打出后仍听牌即进入。之后<b>不能取消、不能鸣牌/搭、不能改手牌</b>，自动摸打；牌堆空时逆时针摸其他家街牌区，最后摸自己街牌区。和牌 <b>+50%</b>；和牌张可选择和或过，<b>过则进入振听</b>。</p>
+        <p>门清听牌可报听；本回合打出后仍听牌即进入。之后<b>不能取消、不能鸣牌/搭、不能改手牌</b>，自动摸打；牌堆空时逆时针摸其他家街牌区，最后摸自己街牌区。和牌 <b>+50%</b>；和牌张可选择和或过，<b>过则进入振听</b>。暗杠 / 同色暗杠虽在鸣牌区，规则上视为手牌，不影响「门清」与虚空冠军触发。</p>
 
         <h3>计分</h3>
         <p><b>总得分 = 结算得分{ [（和牌得分 + 百分比加成得分） - 同色和牌惩罚 - 整数同色惩罚] ÷ 同色约数惩罚 } + 他人同色惩罚。</b></p>
         <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
         <p><b>天运</b>：真天和 +648 / 天和 +480 / 真地和 +480 / 地和 +328 / 真人和 +328 / 人和 +200；满足真版本时不重复计普通版本。</p>
+        <p><b>地利</b>：暗刻（手牌正常刻子 + 正常暗杠）按 2/3/4 组累计 +8/+24/+40；抬杠（暗杠、补杠，含同色）按 1/2/3/4 副累计 +8/+16/+32/+64；阴沟刻 +2/组、阴沟杠 +4/组、弃王保帅 +8/张（按自己牌河）。</p>
         <p><b>自摸</b>：自摸和牌 +25%。<b>自力更生</b>：和牌张来自自己街牌区 +25%（拿自己的街牌算自摸，可与自摸叠加）。<b>虚空冠军</b>：虚空状态和牌 +50%。<b>明牌</b>：手牌公开，配牌结束/虚空冠军 +200%，首次鸣牌/首次报听 +150%。</p>
         <p><b>同色和牌惩罚</b>：和牌张为同色张时，直接 <b>-25%</b>。</p>
         <p><b>自己同色惩罚</b>（按同色牌型 / 同色杠数量，杠优先；乘除档全部累乘/累除）：</p>
@@ -2711,6 +2762,7 @@ let sortPanelOpen = false; // 排序面板开关
 let autoSkipClaims = false; // 「鸣」：开启后自动跳过鸣牌/搭（荣和、补杠、暗杠除外）
 let aiTestMode = false;
 let luckEnabled = true;
+let diliEnabled = true;
 let tileLabelMode = false;   // 牌河/鸣牌区是否显示花色点数小字
 let selectedTileId = null; // 单击选中的手牌（双击打出）
 let lastTileClick = { id: null, time: 0 }; // 双击判定
@@ -3653,8 +3705,8 @@ function declareVoidChampion(){
   if (!(phase === 'discarding' && currentSeat === 0 && !daGivePending && players[0] && players[0].isHuman)) return;
   const p = players[0];
   if (p.voidChampion || p.voidPending) return;
-  if (p.melds.length > 0){ log('虚空冠军需要鸣牌区没有牌。', true); return; }
-  if (tenpaiTiles(p.hand, 0).length === 0){ log('虚空冠军需要手牌处于听牌。', true); return; }
+  if (hasOpenMeld(p)){ log('虚空冠军需要鸣牌区没有明牌（暗杠视为手牌）。', true); return; }
+  if (tenpaiTiles(p.hand, p.melds.length).length === 0){ log('虚空冠军需要手牌处于听牌。', true); return; }
   p.voidPending = true;
   log('你 报听·虚空冠军：本回合打出后仍听牌即可发动。', true);
   if (!p.openHandVoidOffered){
@@ -3666,7 +3718,7 @@ function declareVoidChampion(){
 function maybeActivateVoidChampion(p){
   if (!p || !p.voidPending || p.voidChampion) return false;
   p.voidPending = false;
-  if (p.melds.length === 0 && tenpaiTiles(p.hand, 0).length > 0){
+  if (!hasOpenMeld(p) && tenpaiTiles(p.hand, p.melds.length).length > 0){
     p.voidChampion = true;
     p.riichi = true;
     log(p.name + ' 进入虚空冠军：不能取消、不能鸣牌/搭、不能改手牌，之后自动摸打。', true);
@@ -3687,7 +3739,7 @@ function voidStreetSources(seat){
 function voidAutoDiscard(seat, drawnTile){
   const p = players[seat];
   if (!p || !p.voidChampion) return;
-  const candidates = p.hand.filter(t => tenpaiTiles(p.hand.filter(x => x.id !== t.id), 0).length > 0);
+  const candidates = p.hand.filter(t => tenpaiTiles(p.hand.filter(x => x.id !== t.id), p.melds.length).length > 0);
   const pick = (drawnTile && candidates.find(t => t.id === drawnTile.id)) || candidates[0] || drawnTile || p.hand[p.hand.length - 1];
   if (!pick) return;
   log(p.name + ' 虚空冠军自动打出 ' + tileText(pick));
@@ -4725,6 +4777,59 @@ function detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin, opts){
   }
   return out;
 }
+function hasOpenMeld(p){
+  return (p && p.melds ? p.melds : []).some(m => !(m.type === 'kong' && m.how === 'ankan'));
+}
+function detectDiliYaku(p, winHand){
+  const out = [];
+  if (!diliEnabled) return out;
+  const hand = winHand || p.hand || [];
+  const counts = {};
+  for (const t of hand){
+    if (isJoker(t)) continue;
+    const key = t.suit + '-' + t.rank;
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  let concealedTriplets = 0;
+  for (const k in counts) concealedTriplets += Math.floor(counts[k] / 3);
+  let raiseKongs = 0;
+  for (const m of (p.melds || [])){
+    if (m.type !== 'kong') continue;
+    if (m.how === 'ankan' || m.how === 'kakan') raiseKongs++;
+    if (m.how === 'ankan' && !m.sub && (m.tiles || []).every(t => !isJoker(t))) concealedTriplets++;
+  }
+  let ankanScore = 0;
+  if (concealedTriplets >= 2) ankanScore += 8;
+  if (concealedTriplets >= 3) ankanScore += 24;
+  if (concealedTriplets >= 4) ankanScore += 40;
+  if (ankanScore > 0) out.push({ id:'ankanTriplet', name:'暗刻', count:concealedTriplets, score:ankanScore });
+  let raiseScore = 0;
+  if (raiseKongs >= 1) raiseScore += 8;
+  if (raiseKongs >= 2) raiseScore += 16;
+  if (raiseKongs >= 3) raiseScore += 32;
+  if (raiseKongs >= 4) raiseScore += 64;
+  if (raiseScore > 0) out.push({ id:'raiseKong', name:'抬杠', count:raiseKongs, score:raiseScore });
+
+  const river = {};
+  let kings = 0;
+  for (const t of (p.discards || [])){
+    if (isJoker(t)){ kings++; continue; }
+    const key = t.suit + '-' + t.rank;
+    river[key] = (river[key] || 0) + 1;
+  }
+  let riverTriples = 0, riverKongs = 0;
+  for (const k in river){
+    const n = river[k];
+    const quads = Math.floor(n / 4);
+    const rest = n % 4;
+    riverKongs += quads;
+    riverTriples += Math.floor(rest / 3);
+  }
+  if (riverTriples > 0) out.push({ id:'yinGouTriplet', name:'阴沟刻', count:riverTriples, score:riverTriples * 2 });
+  if (riverKongs > 0) out.push({ id:'yinGouKong', name:'阴沟杠', count:riverKongs, score:riverKongs * 4 });
+  if (kings > 0) out.push({ id:'abandonKing', name:'弃王保帅', count:kings, score:kings * 8 });
+  return out;
+}
 function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   opts = opts || {};
   phase = 'over';
@@ -4757,12 +4862,14 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     : null;
   const luckYaku = detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin, opts);
   const luckInteger = luckYaku.reduce((a, y) => a + y.score, 0);
+  const diliYaku = detectDiliYaku(p, winHand);
+  const diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);
   const baseScore = isTsumo ? 8 : 4;
   const settlement = calcSettlementScore({
     baseScore,
     patternPct: patternSum.pct,
     patternPoints: patternSum.points,
-    integerBonusScore: luckInteger,
+    integerBonusScore: luckInteger + diliInteger,
     jokerPct: jokerBonus.pct,
     doraPct: doraBonus.pct,
     tsumoPct: (isTsumo && !opts.noTsumoPct) ? 25 : 0,
@@ -4784,6 +4891,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
                  + (p.voidChampion ? '虚空冠军 +50%，' : '')
                  + (p.openHand ? '明牌 +' + p.openHandPct + '%，' : '')
                  + (luckYaku.length ? ('天运 ' + luckYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
+                 + (diliYaku.length ? ('地利 ' + diliYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (patternHits.length && (patternSum.pct || patternSum.points) ? ('牌型加成 ' + (patternSum.pct ? '+' + patternSum.pct + '%' : '') + (patternSum.points ? (patternSum.pct ? ' +' : '+') + patternSum.points + '分' : '') + '（' + patternNames + '），') : '');
   log('🎉 ' + p.name + ' ' + winName + ' 和牌！' + tileTxt + bonusTxt + '得分 ' + signedScoreText(score), true);
   if (sameColorWin || selfGroups.total || (otherGroups && otherGroups.total)){
@@ -4836,6 +4944,8 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     baseScore,
     integerBonusScore: settlement.integerBonusScore,
     luckYaku,
+    diliYaku,
+    diliInteger,
     publicGold: !!opts.publicGold,
     jokerPct: jokerBonus.pct,
     jokerParts: (jokerBonus.parts || []).slice(),
@@ -5850,7 +5960,7 @@ function render(){
     const p0 = players[0];
     const canVoid = !!p0 && p0.isHuman && !p0.voidChampion
       && phase === 'discarding' && currentSeat === 0 && !daGivePending
-      && p0.melds.length === 0 && tenpaiTiles(p0.hand, 0).length > 0;
+      && !hasOpenMeld(p0) && tenpaiTiles(p0.hand, p0.melds.length).length > 0;
     if (!p0 || p0.voidChampion || !canVoid){
       voidBtn.classList.add('hidden');
     } else {
@@ -6026,6 +6136,12 @@ function renderWinModal(){
       lb.className = 'win-joker-bonus';
       lb.textContent = '天运：' + info.luckYaku.map(y => y.name + ' +' + y.score).join('、') + ' 分';
       panel.appendChild(lb);
+    }
+    if (info.diliYaku && info.diliYaku.length){
+      const db2 = document.createElement('div');
+      db2.className = 'win-joker-bonus';
+      db2.textContent = '地利：' + info.diliYaku.map(y => y.name + ' +' + y.score).join('、') + ' 分';
+      panel.appendChild(db2);
     }
     if (info.publicGold){
       const gb = document.createElement('div');
@@ -6736,6 +6852,7 @@ let ptHand = [], ptMelds = [], ptMeldOptions = [], ptTileSeq = 500000, ptClickTi
 let ptLastHandTileId = null, ptLastWinCtx = null, ptLastWinTsumo = false;
 let ptDoraYang = 0, ptDoraYin = 0, ptHandYang = 0, ptHandYin = 0, ptDoraBuilt = false, ptSelfReliance = false, ptVoidChampion = false, ptOpenHandOn = false, ptOpenHandPct = 200;
 let ptLuck = {};
+let ptDili = { triple:0, kong:0, king:0 };
 const PT_LUCK = {
   trueTen: { name:'真天和', score:648, pair:'ten' },
   ten:     { name:'天和',   score:480, pair:'trueTen' },
@@ -6876,6 +6993,26 @@ function togglePtLuck(id){
   updatePtLuckUI();
   if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
 }
+function ptDiliTotal(){
+  const triple = ptDili.triple * 2;
+  const kong = ptDili.kong * 4;
+  const king = ptDili.king * 8;
+  return { total: triple + kong + king, triple, kong, king };
+}
+function updatePtDiliUI(){
+  const t = document.getElementById('pt-dili-triple');
+  const k = document.getElementById('pt-dili-kong');
+  const g = document.getElementById('pt-dili-king');
+  if (t) t.textContent = String(ptDili.triple);
+  if (k) k.textContent = String(ptDili.kong);
+  if (g) g.textContent = String(ptDili.king);
+}
+function changePtDili(id, delta){
+  if (!(id in ptDili)) return;
+  ptDili[id] = Math.max(0, ptDili[id] + delta);
+  updatePtDiliUI();
+  if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
+}
 function buildPtDoraControls(){
   if (ptDoraBuilt) return;
   ptDoraBuilt = true;
@@ -6936,11 +7073,15 @@ function buildPtDoraControls(){
   document.querySelectorAll('.pt-luck-btn').forEach(btn => {
     btn.addEventListener('click', () => togglePtLuck(btn.getAttribute('data-luck')));
   });
+  document.querySelectorAll('.pt-dili-step').forEach(btn => {
+    btn.addEventListener('click', () => changePtDili(btn.getAttribute('data-dili'), Number(btn.getAttribute('data-delta')) || 0));
+  });
   updatePtDoraUI();
   updatePtSelfUI();
   updatePtVoidUI();
   updatePtOpenHandUI();
   updatePtLuckUI();
+  updatePtDiliUI();
 }
 
 function openPatternTest(){
@@ -7233,7 +7374,7 @@ function calcPtWinScore(tsumo, ctx){
     baseScore: base,
     patternPct: sum.pct,
     patternPoints: sum.points,
-    integerBonusScore: ptLuckTotal().total,
+    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total,
     jokerPct: joker.pct,
     doraPct: ptDoraPct(),
     tsumoPct: tsumo ? 25 : 0,
@@ -7260,6 +7401,7 @@ function calcPtWinScore(tsumo, ctx){
     selfGroups,
     base,
     luck: ptLuckTotal(),
+    dili: ptDiliTotal(),
   };
 }
 function renderPtWinScore(tsumo, ctx){
@@ -7288,6 +7430,15 @@ function renderPtWinScore(tsumo, ctx){
   dLuck.className = 'pt-score-detail';
   if (r.luck && r.luck.total){
     dLuck.textContent = '天运加成 +' + r.luck.total + '（' + r.luck.names.join('、') + '）';
+  }
+  const dDili = document.createElement('div');
+  dDili.className = 'pt-score-detail';
+  if (r.dili && r.dili.total){
+    const parts = [];
+    if (r.dili.triple) parts.push('阴沟刻 ' + ptDili.triple + ' 组 +' + r.dili.triple);
+    if (r.dili.kong) parts.push('阴沟杠 ' + ptDili.kong + ' 组 +' + r.dili.kong);
+    if (r.dili.king) parts.push('弃王保帅 ' + ptDili.king + ' 张 +' + r.dili.king);
+    dDili.textContent = '地利加成 +' + r.dili.total + '（' + parts.join('、') + '）';
   }
   const dTsumo = document.createElement('div');
   dTsumo.className = 'pt-score-detail';
@@ -7319,6 +7470,7 @@ function renderPtWinScore(tsumo, ctx){
   host.appendChild(dJoker);
   host.appendChild(dDora);
   if (r.luck && r.luck.total) host.appendChild(dLuck);
+  if (r.dili && r.dili.total) host.appendChild(dDili);
   if (r.tsumoPct) host.appendChild(dTsumo);
   if (r.selfReliancePct) host.appendChild(dSelf);
   if (r.voidChampionPct) host.appendChild(dVoid);
@@ -7391,6 +7543,7 @@ function ptReset(){
   ptOpenHandOn = false;
   ptOpenHandPct = 200;
   ptLuck = {};
+  ptDili = { triple:0, kong:0, king:0 };
   const openHandSel = document.getElementById('pt-openhand-case');
   if (openHandSel) openHandSel.value = 'swap';
   const doraPanel = document.getElementById('pt-dora-panel');
@@ -7400,6 +7553,7 @@ function ptReset(){
   updatePtVoidUI();
   updatePtOpenHandUI();
   updatePtLuckUI();
+  updatePtDiliUI();
   ptCounts = {};
   for (const t of ptTypes) ptCounts[ptKey(t.suit, t.rank)] = 4;
   ptCloseMeldWindow();
@@ -7475,13 +7629,14 @@ window.__game = {
   setSwapEnabled(v){ swapEnabled = !!v; },
   setOpenHandEnabled(v){ openHandEnabled = !!v; },
   setLuckEnabled(v){ luckEnabled = !!v; },
+  setDiliEnabled(v){ diliEnabled = !!v; },
   activateOpenHand, offerOpenHand, resolveOpenHandOnDiscard,
   getOpenHand(){ return { offer: openHandOffer ? { ...openHandOffer } : null, enabled: openHandEnabled }; },
   setDoraEnabled(v){ doraEnabled = !!v; },
   setDora(list){ doraEnabled = true; doraState = { tiles: (list || []).map(x => ({ tile: x.tile, yang: !!x.yang, faceUp: x.faceUp !== undefined ? !!x.faceUp : !!x.yang })), additions: 0, revealed: false, yangDisabled: false }; },
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
-  goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments,
+  goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   setSortMode(m){ sortMode = m; },
