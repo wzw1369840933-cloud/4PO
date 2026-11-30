@@ -560,6 +560,10 @@
   .acc-tianyun .acc > summary { color: #F07860; }
   .acc-tianyun > summary::before,
   .acc-tianyun .acc > summary::before { color: #F07860; }
+  .acc-dili > summary,
+  .acc-dili .acc > summary { color: #FC9321; }
+  .acc-dili > summary::before,
+  .acc-dili .acc > summary::before { color: #FC9321; }
   .acc-lead { color: #9fc9b1; }
   #win-pattern-list .win-pattern-empty { color: #9fc9b1; font-size: 14px; text-align: center; padding: 18px 0; }
   .win-pattern-item {
@@ -1817,7 +1821,7 @@
         <details class="acc" open>
           <summary>加成得分</summary>
           <div class="acc-body">
-            <p class="acc-lead">加成得分 = 整数加成得分（天运）+ 百分比加成得分。</p>
+            <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利）+ 百分比加成得分。</p>
             <details class="acc acc-sub" open>
               <summary>百分比加成得分</summary>
               <div class="acc-body">
@@ -1909,6 +1913,12 @@
                       <div class="acc-body"><p>第一个公巡内，被其他人放铳和牌。</p></div>
                     </details>
                     <p class="acc-lead">真天地人和满足时，不重复计入对应的天地人和。</p>
+                  </div>
+                </details>
+                <details class="acc acc-sub2 acc-dili" id="acc-dili">
+                  <summary>地利</summary>
+                  <div class="acc-body">
+                    <p>地利的整数加成会直接加到和牌得分上。</p>
                   </div>
                 </details>
               </div>
@@ -2059,7 +2069,7 @@
 
         <h3>计分</h3>
         <p><b>总得分 = 结算得分{ [（和牌得分 + 百分比加成得分） - 同色和牌惩罚 - 整数同色惩罚] ÷ 同色约数惩罚 } + 他人同色惩罚。</b></p>
-        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
+        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
         <p><b>天运</b>：真天和 +648 / 天和 +480 / 真地和 +480 / 地和 +328 / 真人和 +328 / 人和 +200；满足真版本时不重复计普通版本。</p>
         <p><b>自摸</b>：自摸和牌 +25%。<b>自力更生</b>：和牌张来自自己街牌区 +25%（拿自己的街牌算自摸，可与自摸叠加）。<b>虚空冠军</b>：虚空状态和牌 +50%。<b>明牌</b>：手牌公开，配牌结束/虚空冠军 +200%，首次鸣牌/首次报听 +150%。</p>
         <p><b>同色和牌惩罚</b>：和牌张为同色张时，直接 <b>-25%</b>。</p>
