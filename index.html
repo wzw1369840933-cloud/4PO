@@ -2030,7 +2030,7 @@
         </ul>
 
         <h3>公牌 / 摸金</h3>
-        <p>报听且听牌时，若阳牌中有自己的和牌张，摸牌阶段会出现<b>「摸金」</b>按钮：按自摸算，但不加自摸 25%，且该手不计所有阳牌加成。牌堆与街牌区摸完仍无人和牌时，阳牌失去加成，依次明置阴牌（各 5 秒）；听牌玩家可按「摸金」，倒计时结束时按了的玩家和牌。多名和牌时，未和牌者平摊支付；仍计入已明置阴牌加成。</p>
+        <p>报听且听牌时，若阳牌中有自己的和牌张，摸牌阶段会出现<b>「摸金」</b>按钮：按自摸算，但不加自摸 25%，且该手不计所有阳牌加成。牌堆与街牌区摸完仍无人和牌时，阳牌失去加成，依次明置阴牌（各 5 秒）；听牌玩家可按「摸金」，倒计时结束时按了的玩家和牌。多名和牌时，未和牌者分别平摊支付每位和牌者的分数；摸金和同色张照常按同色规则惩罚。仍计入已明置阴牌加成。</p>
 
         <h3>同色复原（每回合限一次）</h3>
         <p>玩家<b>摸牌后</b>，若鸣牌区里有<b>同色替换</b>的面子，且手牌中有能把它补正的同花色牌，鸣牌区上方会出现<b>「复原」按钮</b>。点击后用手中的正常牌换下该面子里的同色牌，该面子恢复为<b>正常面子</b>；<b>被换下的那张同色牌作为本回合打出的牌置入「街牌区」</b>（可被碰 / 吃 / 杠 / 和，不可被搭）。</p>
@@ -4978,6 +4978,16 @@ function resolvePublicCountdown(){
   if (next){ revealNextPublicYin(); return; }
   finishGameDraw();
 }
+function splitPublicPayments(scores, nonWinnerCount){
+  const n = Math.max(1, nonWinnerCount || 1);
+  return scores.map(score => {
+    const sign = score < 0 ? -1 : 1;
+    const abs = Math.abs(score);
+    const base = Math.floor(abs / n);
+    const rem = abs - base * n;
+    return Array.from({ length: n }, (_, i) => sign * (base + (i < rem ? 1 : 0)));
+  });
+}
 function settlePublicWinners(){
   if (!publicPhase.active) return;
   const seats = [...publicPhase.pressed];
@@ -4993,12 +5003,17 @@ function settlePublicWinners(){
   for (const s of seats){
     scores.push(declareWin(s, null, true, publicPhase.picks.get(s), false, { ...opts, skipPayment:true }));
   }
-  const total = scores.reduce((a, b) => a + b, 0);
   const others = [];
   for (let i = 0; i < PLAYER_COUNT; i++) if (!seats.includes(i)) others.push(i);
   if (others.length){
-    const each = Math.round(total / others.length);
-    log('公牌多响：' + others.map(i => players[i].name).join('、') + ' 各支付 ' + each + ' 分，平摊给 ' + seats.map(i => players[i].name).join('、') + '。', true);
+    const shares = splitPublicPayments(scores, others.length);
+    for (const oi of others){
+      const parts = [];
+      seats.forEach((winnerSeat, wi) => {
+        parts.push(shares[wi][oi] + ' 分给 ' + players[winnerSeat].name);
+      });
+      log(players[oi].name + ' 支付 ' + parts.join('、') + '（公牌多响平摊）', true);
+    }
   }
 }
 
@@ -7450,7 +7465,7 @@ window.__game = {
   setDora(list){ doraEnabled = true; doraState = { tiles: (list || []).map(x => ({ tile: x.tile, yang: !!x.yang, faceUp: x.faceUp !== undefined ? !!x.faceUp : !!x.yang })), additions: 0, revealed: false, yangDisabled: false }; },
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
-  goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold,
+  goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   setSortMode(m){ sortMode = m; },
