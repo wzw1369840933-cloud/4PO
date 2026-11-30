@@ -574,6 +574,10 @@
   .acc-dili .acc > summary { color: #FC9321; }
   .acc-dili > summary::before,
   .acc-dili .acc > summary::before { color: #FC9321; }
+  .acc-renhe > summary,
+  .acc-renhe .acc > summary { color: #FF00D6; }
+  .acc-renhe > summary::before,
+  .acc-renhe .acc > summary::before { color: #FF00D6; }
   .acc-lead { color: #9fc9b1; }
   #win-pattern-list .win-pattern-empty { color: #9fc9b1; font-size: 14px; text-align: center; padding: 18px 0; }
   .win-pattern-item {
@@ -1850,7 +1854,7 @@
         <details class="acc" open>
           <summary>加成得分</summary>
           <div class="acc-body">
-            <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利）+ 百分比加成得分。</p>
+            <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利 / 人和）+ 百分比加成得分。</p>
             <details class="acc acc-sub" open>
               <summary>百分比加成得分</summary>
               <div class="acc-body">
@@ -1969,6 +1973,12 @@
                       <div class="acc-body"><p>自己牌河里每有一张王牌，+8。</p></div>
                     </details>
                     <p class="acc-lead">四个正常暗杠同时满足暗刻与抬杠：72 + 120 = 192 分。</p>
+                  </div>
+                </details>
+                <details class="acc acc-sub2 acc-renhe" id="acc-renhe">
+                  <summary>人和</summary>
+                  <div class="acc-body">
+                    <p>人和的整数加成会直接加到和牌得分上。</p>
                   </div>
                 </details>
               </div>
@@ -2119,7 +2129,7 @@
 
         <h3>计分</h3>
         <p><b>总得分 = 结算得分{ [（和牌得分 + 百分比加成得分） - 同色和牌惩罚 - 整数同色惩罚] ÷ 同色约数惩罚 } + 他人同色惩罚。</b></p>
-        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
+        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人和）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
         <p><b>天运</b>：真天和 +648 / 天和 +480 / 真地和 +480 / 地和 +328 / 真人和 +328 / 人和 +200；满足真版本时不重复计普通版本。</p>
         <p><b>地利</b>：暗刻（手牌正常刻子 + 正常暗杠）按 2/3/4 组累计 +8/+24/+40；抬杠（暗杠、补杠，含同色）按 1/2/3/4 副累计 +8/+16/+32/+64；阴沟刻 +2/组、阴沟杠 +4/组、弃王保帅 +8/张（按自己牌河）。</p>
         <p><b>自摸</b>：自摸和牌 +25%。<b>自力更生</b>：和牌张来自自己街牌区 +25%（拿自己的街牌算自摸，可与自摸叠加）。<b>虚空冠军</b>：虚空状态和牌 +50%。<b>明牌</b>：手牌公开，配牌结束/虚空冠军 +200%，首次鸣牌/首次报听 +150%。</p>
