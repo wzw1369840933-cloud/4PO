@@ -185,6 +185,15 @@
   }
   .pt-sanjie-btn:hover { background: rgba(150,121,89,.26); }
   .pt-sanjie-btn.on { background: #967959; color: #fff; border-color: #c4a47c; }
+  .pt-fengxue-head { color: #00FFFF; font-weight: 800; font-size: 13px; margin-top: 2px; }
+  .pt-fengxue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
+  .pt-fengxue-btn {
+    border: 1px solid rgba(0,255,255,.65); background: rgba(0,255,255,.12);
+    color: #005f5f; border-radius: 7px; padding: 5px 2px; font-size: 11px;
+    font-weight: 800; cursor: pointer;
+  }
+  .pt-fengxue-btn:hover { background: rgba(0,255,255,.28); }
+  .pt-fengxue-btn.on { background: #00FFFF; color: #003b3b; border-color: #9fffff; }
   @keyframes ptVoidPulse {
     0%, 100% { box-shadow: 0 0 4px rgba(255,60,60,.5); }
     50% { box-shadow: 0 0 16px rgba(255,0,0,.95); }
@@ -1893,6 +1902,15 @@
               <b id="pt-sanjie-sitting">0</b>
               <button class="pt-dili-step" data-sanjie-count="sitting" data-delta="1">＋</button>
             </div>
+            <div class="pt-fengxue-head">风花雪月</div>
+            <div class="pt-fengxue-grid">
+              <button class="pt-fengxue-btn" data-fengxue="lastCopy">绝张 +16</button>
+              <button class="pt-fengxue-btn" data-fengxue="oneMissing">缺一不可 +24</button>
+              <button class="pt-fengxue-btn" data-fengxue="fisher">渔翁得利 +8</button>
+              <button class="pt-fengxue-btn" data-fengxue="pushBoat">顺水推舟 +16</button>
+              <button class="pt-fengxue-btn" data-fengxue="singleWait">单钓 +8</button>
+              <button class="pt-fengxue-btn" data-fengxue="goldenHook">金钩钓 +16</button>
+            </div>
           </div>
         </div>
       </div>
@@ -2127,6 +2145,30 @@
                   <summary>风花雪月</summary>
                   <div class="acc-body">
                     <p>风花雪月的整数加成会直接加到和牌得分上。</p>
+                    <details class="acc acc-sub2">
+                      <summary>绝张 +16</summary>
+                      <div class="acc-body"><p>和牌张是场上已亮明（牌河、鸣牌区、街牌区、阳牌、自己手牌）三张相同牌所剩的第四张。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>缺一不可 +24</summary>
+                      <div class="acc-body"><p>和牌张是自己持有三张相同牌所剩的第四张。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>渔翁得利 +8</summary>
+                      <div class="acc-body"><p>和牌张是其他玩家鸣了另一名玩家的牌后打出的牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>顺水推舟 +16</summary>
+                      <div class="acc-body"><p>和牌张是其他玩家鸣了你的牌后打出的牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>单钓 +8</summary>
+                      <div class="acc-body"><p>和牌张为单张等待，如单骑将牌或坎张。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>金钩钓 +16</summary>
+                      <div class="acc-body"><p>手里只剩一张牌时和牌。</p></div>
+                    </details>
                   </div>
                 </details>
               </div>
@@ -2953,7 +2995,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false };
+  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -4438,6 +4480,9 @@ function playerDiscard(seat, tileId){
   if (!tile) return;
   if (seat === 0){ drawnTileId = null; selectedTileId = null; }
   p.repairAllowed = false;   // 已经出牌，本回合不能再复原
+  p.discardAfterCallFrom = p.justCalled ? p.justCalledFromSeat : null;
+  p.justCalled = false;
+  p.justCalledFromSeat = null;
   removeTile(p.hand, tileId);
   if (p.voidPending) maybeActivateVoidChampion(p);
   resolveOpenHandOnDiscard(p);
@@ -4646,6 +4691,7 @@ function doPong(seat, tile, discarderSeat, usedTiles){
   removeTiles(p.hand, used.map(t => t.id));
   const meldTiles = [tile, ...used];
   p.melds.push({ type:'pong', tiles:meldTiles, sub: hasSubstitution(meldTiles), fromSeat:discarderSeat });
+  p.justCalled = true; p.justCalledFromSeat = discarderSeat;
   if (players[discarderSeat] && players[discarderSeat].calledBy) players[discarderSeat].calledBy.add(seat);
   if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
@@ -4665,6 +4711,7 @@ function doChi(seat, tile, discarderSeat, usedTiles){
   removeTiles(p.hand, used.map(t => t.id));
   const meldTiles = [tile, ...used].sort((a,b)=>a.rank-b.rank);
   p.melds.push({ type:'chi', tiles:meldTiles, sub: hasSubstitution(meldTiles), fromSeat:discarderSeat });
+  p.justCalled = true; p.justCalledFromSeat = discarderSeat;
   players[discarderSeat].calledBy.add(seat);
   if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
@@ -4684,6 +4731,7 @@ function doKong(seat, tile, discarderSeat, usedTiles){
   removeTiles(p.hand, used.map(t => t.id));
   const meldTiles = [tile, ...used];
   p.melds.push({ type:'kong', tiles:meldTiles, sub: hasSubstitution(meldTiles), how:'minkan', fromSeat:discarderSeat });
+  p.justCalled = true; p.justCalledFromSeat = discarderSeat;
   players[discarderSeat].calledBy.add(seat);
   if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
@@ -5022,7 +5070,7 @@ function detectDiliYaku(p, winHand){
   if (kings > 0) out.push({ id:'abandonKing', name:'弃王保帅', count:kings, score:kings * 8 });
   return out;
 }
-function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold){
+function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile){
   const out = [];
   if (!renheEnabled) return out;
   const called = p.calledBy || new Set();
@@ -5064,6 +5112,45 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold){
   const streetJokers = p.street.filter(isJoker).length;
   if (streetJokers > 0){
     out.push({ id:'sitting', name:'坐镇江山', score:streetJokers * 8, count:streetJokers, cat:'sanjie' });
+  }
+  if (winTile && winHand && winHand.length){
+    const wh = winHand;
+    const sameAsWin = t => t && t.suit === winTile.suit && t.rank === winTile.rank && t.id !== winTile.id;
+    let visible = 0;
+    for (const q of players){
+      for (const t of q.discards || []) if (sameAsWin(t)) visible++;
+      for (const m of q.melds || []) for (const t of m.tiles || []) if (sameAsWin(t)) visible++;
+      for (const t of q.street || []) if (sameAsWin(t)) visible++;
+    }
+    for (const x of doraState.tiles || []) if (x.yang && sameAsWin(x.tile)) visible++;
+    for (const t of wh) if (sameAsWin(t)) visible++;
+    if (visible === 3) out.push({ id:'lastCopy', name:'绝张', score:16, cat:'fengxue' });
+
+    let own = 0;
+    for (const t of wh) if (sameAsWin(t)) own++;
+    for (const m of p.melds || []) for (const t of m.tiles || []) if (sameAsWin(t)) own++;
+    if (own >= 3) out.push({ id:'oneMissing', name:'缺一不可', score:24, cat:'fengxue' });
+
+    if (!isTsumo && discarderSeat != null && discarderSeat !== seat){
+      const dq = players[discarderSeat];
+      const lastDiscard = dq && dq.discards && dq.discards[dq.discards.length - 1];
+      const actualDiscard = !!(lastDiscard && lastDiscard.id === winTile.id);
+      const calledFrom = dq && dq.discardAfterCallFrom;
+      if (actualDiscard && calledFrom != null){
+        if (calledFrom === seat) out.push({ id:'pushBoat', name:'顺水推舟', score:16, cat:'fengxue' });
+        else out.push({ id:'fisher', name:'渔翁得利', score:8, cat:'fengxue' });
+      }
+    }
+
+    const preHand = wh.filter(t => t.id !== winTile.id);
+    const waits = winningTilesStrict(preHand, p.melds.length);
+    const waitKeys = new Set(waits.map(tileKey));
+    if (waitKeys.size === 1 && waitKeys.has(tileKey(winTile))){
+      out.push({ id:'singleWait', name:'单钓', score:8, cat:'fengxue' });
+    }
+    if (preHand.length === 1 && p.melds.length === 4){
+      out.push({ id:'goldenHook', name:'金钩钓', score:16, cat:'fengxue' });
+    }
   }
   if (seat === dealerSeat){
     const dealerScore = 4 * Math.pow(2, Math.max(0, dealerTenureHands - 1));
@@ -5110,9 +5197,10 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const diliYaku = detectDiliYaku(p, winHand);
   const diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);
   const publicWin = !!opts.publicGold;
-  const allRenheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin);
-  const renheYaku = allRenheYaku.filter(y => y.cat !== 'sanjie');
+  const allRenheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin, winHand, winTile);
+  const renheYaku = allRenheYaku.filter(y => !y.cat);
   const sanjieYaku = allRenheYaku.filter(y => y.cat === 'sanjie');
+  const fengxueYaku = allRenheYaku.filter(y => y.cat === 'fengxue');
   const renheInteger = allRenheYaku.reduce((a, y) => a + y.score, 0);
   const baseScore = isTsumo ? 8 : 4;
   const settlement = calcSettlementScore({
@@ -5144,6 +5232,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
                  + (diliYaku.length ? ('地利 ' + diliYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (renheYaku.length ? ('人合 ' + renheYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (sanjieYaku.length ? ('三街六巷 ' + sanjieYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
+                 + (fengxueYaku.length ? ('风花雪月 ' + fengxueYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (patternHits.length && (patternSum.pct || patternSum.points) ? ('牌型加成 ' + (patternSum.pct ? '+' + patternSum.pct + '%' : '') + (patternSum.points ? (patternSum.pct ? ' +' : '+') + patternSum.points + '分' : '') + '（' + patternNames + '），') : '');
   log('🎉 ' + p.name + ' ' + winName + ' 和牌！' + tileTxt + bonusTxt + '得分 ' + signedScoreText(score), true);
   if (sameColorWin || selfGroups.total || (otherGroups && otherGroups.total)){
@@ -5200,6 +5289,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     diliInteger,
     renheYaku,
     sanjieYaku,
+    fengxueYaku,
     renheInteger,
     publicGold: !!opts.publicGold,
     jokerPct: jokerBonus.pct,
@@ -6422,6 +6512,12 @@ function renderWinModal(){
       sb.textContent = '三街六巷：' + info.sanjieYaku.map(y => y.name + ' +' + y.score).join('、') + ' 分';
       panel.appendChild(sb);
     }
+    if (info.fengxueYaku && info.fengxueYaku.length){
+      const fb = document.createElement('div');
+      fb.className = 'win-joker-bonus';
+      fb.textContent = '风花雪月：' + info.fengxueYaku.map(y => y.name + ' +' + y.score).join('、') + ' 分';
+      panel.appendChild(fb);
+    }
     if (info.publicGold){
       const gb = document.createElement('div');
       gb.className = 'win-joker-bonus';
@@ -7134,6 +7230,7 @@ let ptLuck = {};
 let ptDili = { triple:0, kong:0, king:0 };
 let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
 let ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
+let ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false };
 const PT_RENHE_VALUES = {
   noHelp:16, unrivaled:32, guoshi:48, beggar:8, godson:16,
   three:4, backwater:36, ippatsu:16, godfather:8,
@@ -7147,6 +7244,12 @@ const PT_SANJIE_VALUES = {
 };
 const PT_SANJIE_NAMES = {
   qibing:'奇兵', streetClear:'街中清', streetRat:'过街老鼠', fearless:'无畏', streetKing:'街头霸王',
+};
+const PT_FENGXUE_VALUES = {
+  lastCopy:16, oneMissing:24, fisher:8, pushBoat:16, singleWait:8, goldenHook:16,
+};
+const PT_FENGXUE_NAMES = {
+  lastCopy:'绝张', oneMissing:'缺一不可', fisher:'渔翁得利', pushBoat:'顺水推舟', singleWait:'单钓', goldenHook:'金钩钓',
 };
 const PT_LUCK = {
   trueTen: { name:'真天和', score:648, pair:'ten' },
@@ -7341,6 +7444,17 @@ function ptSanjieTotal(){
   }
   return { total, names };
 }
+function ptFengxueTotal(){
+  let total = 0;
+  const names = [];
+  for (const id of Object.keys(PT_FENGXUE_VALUES)){
+    if (!ptFengxue[id]) continue;
+    const score = PT_FENGXUE_VALUES[id];
+    total += score;
+    names.push(PT_FENGXUE_NAMES[id] + '+' + score);
+  }
+  return { total, names };
+}
 function updatePtRenheUI(){
   document.querySelectorAll('.pt-renhe-btn').forEach(btn => {
     const id = btn.getAttribute('data-renhe');
@@ -7358,6 +7472,12 @@ function updatePtSanjieUI(){
   });
   const s = document.getElementById('pt-sanjie-sitting');
   if (s) s.textContent = String(ptSanjie.sitting);
+}
+function updatePtFengxueUI(){
+  document.querySelectorAll('.pt-fengxue-btn').forEach(btn => {
+    const id = btn.getAttribute('data-fengxue');
+    if (ptFengxue[id]) btn.classList.add('on'); else btn.classList.remove('on');
+  });
 }
 function togglePtRenhe(id){
   if (!(id in PT_RENHE_VALUES)) return;
@@ -7380,6 +7500,12 @@ function togglePtSanjie(id){
 function changePtSanjieCount(id, delta){
   if (id === 'sitting') ptSanjie.sitting = Math.max(0, ptSanjie.sitting + delta);
   updatePtSanjieUI();
+  if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
+}
+function togglePtFengxue(id){
+  if (!(id in PT_FENGXUE_VALUES)) return;
+  ptFengxue[id] = !ptFengxue[id];
+  updatePtFengxueUI();
   if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
 }
 function ptAutoDili(){
@@ -7482,6 +7608,9 @@ function buildPtDoraControls(){
   document.querySelectorAll('[data-sanjie-count]').forEach(btn => {
     btn.addEventListener('click', () => changePtSanjieCount(btn.getAttribute('data-sanjie-count'), Number(btn.getAttribute('data-delta')) || 0));
   });
+  document.querySelectorAll('.pt-fengxue-btn').forEach(btn => {
+    btn.addEventListener('click', () => togglePtFengxue(btn.getAttribute('data-fengxue')));
+  });
   updatePtDoraUI();
   updatePtSelfUI();
   updatePtVoidUI();
@@ -7490,6 +7619,7 @@ function buildPtDoraControls(){
   updatePtDiliUI();
   updatePtRenheUI();
   updatePtSanjieUI();
+  updatePtFengxueUI();
 }
 
 function openPatternTest(){
@@ -7868,7 +7998,7 @@ function calcPtWinScore(tsumo, ctx){
     baseScore: base,
     patternPct: sum.pct,
     patternPoints: sum.points,
-    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total + ptSanjieTotal().total,
+    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total + ptSanjieTotal().total + ptFengxueTotal().total,
     jokerPct: joker.pct,
     doraPct: ptDoraPct(),
     tsumoPct: tsumo ? 25 : 0,
@@ -7898,6 +8028,7 @@ function calcPtWinScore(tsumo, ctx){
     dili: { ...ptDiliTotal(), auto: autoDili },
     renhe: ptRenheTotal(),
     sanjie: ptSanjieTotal(),
+    fengxue: ptFengxueTotal(),
   };
 }
 function renderPtWinScore(tsumo, ctx){
@@ -7949,6 +8080,12 @@ function renderPtWinScore(tsumo, ctx){
   if (r.sanjie && r.sanjie.total){
     dSanjie.textContent = '三街六巷加成 +' + r.sanjie.total + '（' + r.sanjie.names.join('、') + '）';
   }
+  const dFengxue = document.createElement('div');
+  dFengxue.className = 'pt-score-detail';
+  dFengxue.style.color = '#00FFFF';
+  if (r.fengxue && r.fengxue.total){
+    dFengxue.textContent = '风花雪月加成 +' + r.fengxue.total + '（' + r.fengxue.names.join('、') + '）';
+  }
   const dTsumo = document.createElement('div');
   dTsumo.className = 'pt-score-detail';
   if (r.tsumoPct) dTsumo.textContent = '自摸加成 +' + r.tsumoPct + '%';
@@ -7983,6 +8120,7 @@ function renderPtWinScore(tsumo, ctx){
   if (diliTotalForAppend) host.appendChild(dDili);
   if (r.renhe && r.renhe.total) host.appendChild(dRenhe);
   if (r.sanjie && r.sanjie.total) host.appendChild(dSanjie);
+  if (r.fengxue && r.fengxue.total) host.appendChild(dFengxue);
   if (r.tsumoPct) host.appendChild(dTsumo);
   if (r.selfReliancePct) host.appendChild(dSelf);
   if (r.voidChampionPct) host.appendChild(dVoid);
@@ -8058,6 +8196,7 @@ function ptReset(){
   ptDili = { triple:0, kong:0, king:0 };
   ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
   ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
+  ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false };
   const openHandSel = document.getElementById('pt-openhand-case');
   if (openHandSel) openHandSel.value = 'swap';
   const doraPanel = document.getElementById('pt-dora-panel');
@@ -8070,6 +8209,7 @@ function ptReset(){
   updatePtDiliUI();
   updatePtRenheUI();
   updatePtSanjieUI();
+  updatePtFengxueUI();
   ptCounts = {};
   for (const t of ptTypes) ptCounts[ptKey(t.suit, t.rank)] = 4;
   ptCloseMeldWindow();
