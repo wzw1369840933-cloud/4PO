@@ -1913,7 +1913,6 @@
               <button class="pt-fengxue-btn" data-fengxue="flowerHome">花落我家 +8</button>
               <button class="pt-fengxue-btn" data-fengxue="pluckFlower">杠上摘花 +16</button>
               <button class="pt-fengxue-btn" data-fengxue="kongBloom">杠上开花 +24</button>
-              <button class="pt-fengxue-btn" data-fengxue="flowerContest">繁花斗艳</button>
               <button class="pt-fengxue-btn" data-fengxue="flowersTogether">群花齐放 +48</button>
             </div>
             <div class="pt-dili-row">
@@ -7315,7 +7314,7 @@ let ptLuck = {};
 let ptDili = { triple:0, kong:0, king:0 };
 let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
 let ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
-let ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowerContest:false, flowersTogether:false, contest:0, flowerLong:0 };
+let ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowersTogether:false, contest:0, flowerLong:0 };
 const PT_RENHE_VALUES = {
   noHelp:16, unrivaled:32, guoshi:48, beggar:8, godson:16,
   three:4, backwater:36, ippatsu:16, godfather:8,
@@ -7540,7 +7539,7 @@ function ptFengxueTotal(){
     total += score;
     names.push(PT_FENGXUE_NAMES[id] + '+' + score);
   }
-  if (ptFengxue.flowerContest && ptFengxue.contest >= 1){
+  if (ptFengxue.contest >= 1){
     const cs = 64 * Math.pow(2, ptFengxue.contest - 1);
     total += cs;
     names.push('繁花斗艳+' + cs);
@@ -7604,7 +7603,7 @@ function changePtSanjieCount(id, delta){
   if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
 }
 function togglePtFengxue(id){
-  if (!(id in PT_FENGXUE_VALUES) && id !== 'flowerContest') return;
+  if (!(id in PT_FENGXUE_VALUES)) return;
   ptFengxue[id] = !ptFengxue[id];
   updatePtFengxueUI();
   if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
@@ -8306,7 +8305,7 @@ function ptReset(){
   ptDili = { triple:0, kong:0, king:0 };
   ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
   ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
-  ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowerContest:false, flowersTogether:false, contest:0, flowerLong:0 };
+  ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowersTogether:false, contest:0, flowerLong:0 };
   const openHandSel = document.getElementById('pt-openhand-case');
   if (openHandSel) openHandSel.value = 'swap';
   const doraPanel = document.getElementById('pt-dora-panel');
