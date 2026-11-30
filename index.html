@@ -2030,7 +2030,7 @@
         </ul>
 
         <h3>公牌 / 摸金</h3>
-        <p>报听且听牌时，若阳牌中有自己的和牌张，摸牌阶段会出现<b>「摸金」</b>按钮：按自摸算，但不加自摸 25%，且该手不计所有阳牌加成。牌堆与街牌区摸完仍无人和牌时，阳牌失去加成，依次明置阴牌（各 5 秒）；听牌玩家可按「摸金」，倒计时结束时按了的玩家和牌。多名和牌时，未和牌者分别平摊支付每位和牌者的分数；摸金和同色张照常按同色规则惩罚。仍计入已明置阴牌加成。</p>
+        <p>报听且听牌时，若阳牌中有自己的和牌张，摸牌阶段会出现<b>「摸金」</b>按钮：按自摸算，但不加自摸 25%，且该手不计所有阳牌加成。牌堆与街牌区摸完仍无人和牌时，阳牌失去加成，依次明置阴牌（各 5 秒）；听牌玩家可按「摸金」，倒计时结束时按了的玩家和牌。多名和牌时，未和牌者分别平摊支付每位和牌者的分数；摸金和同色张照常按同色规则惩罚。仍计入已明置阴牌加成。摸金不是摸牌，不判天和 / 地和 / 人和。</p>
 
         <h3>同色复原（每回合限一次）</h3>
         <p>玩家<b>摸牌后</b>，若鸣牌区里有<b>同色替换</b>的面子，且手牌中有能把它补正的同花色牌，鸣牌区上方会出现<b>「复原」按钮</b>。点击后用手中的正常牌换下该面子里的同色牌，该面子恢复为<b>正常面子</b>；<b>被换下的那张同色牌作为本回合打出的牌置入「街牌区」</b>（可被碰 / 吃 / 杠 / 和，不可被搭）。</p>
@@ -4690,9 +4690,9 @@ function findQuad(hand){
 }
 
 // ---------------- 和牌 ----------------
-function detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin){
+function detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin, opts){
   const out = [];
-  if (!luckEnabled) return out;
+  if (!luckEnabled || (opts && opts.publicGold)) return out;
   const meldSame = countSameColorGroups(p.melds);
   const hasSameColor = !!sameColorWin || (meldSame.patternCount + meldSame.kongCount) > 0;
   if (isTsumo && p.draws === 1){
@@ -4739,7 +4739,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const otherGroups = (!isTsumo && discarderSeat != null && players[discarderSeat])
     ? countSameColorGroups(players[discarderSeat].melds)
     : null;
-  const luckYaku = detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin);
+  const luckYaku = detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin, opts);
   const luckInteger = luckYaku.reduce((a, y) => a + y.score, 0);
   const baseScore = isTsumo ? 8 : 4;
   const settlement = calcSettlementScore({
