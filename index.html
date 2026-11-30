@@ -1853,6 +1853,11 @@
               <button class="pt-renhe-btn" data-renhe="backwater">背水 +36</button>
               <button class="pt-renhe-btn" data-renhe="ippatsu">一发入魂 +16</button>
               <button class="pt-renhe-btn" data-renhe="godfather">义父 +8</button>
+              <button class="pt-renhe-btn" data-renhe="qibing">奇兵 +8</button>
+              <button class="pt-renhe-btn" data-renhe="streetClear">街中清 +8</button>
+              <button class="pt-renhe-btn" data-renhe="streetRat">过街老鼠 +48</button>
+              <button class="pt-renhe-btn" data-renhe="fearless">无畏 +16</button>
+              <button class="pt-renhe-btn" data-renhe="streetKing">街头霸王 +24</button>
             </div>
             <div class="pt-dili-row">
               <span>庄/连庄 ×</span>
@@ -1865,6 +1870,12 @@
               <button class="pt-dili-step" data-renhe-count="loss" data-delta="-1">−</button>
               <b id="pt-renhe-loss">0</b>
               <button class="pt-dili-step" data-renhe-count="loss" data-delta="1">＋</button>
+            </div>
+            <div class="pt-dili-row">
+              <span>坐镇江山 ×王牌</span>
+              <button class="pt-dili-step" data-renhe-count="sitting" data-delta="-1">−</button>
+              <b id="pt-renhe-sitting">0</b>
+              <button class="pt-dili-step" data-renhe-count="sitting" data-delta="1">＋</button>
             </div>
           </div>
         </div>
@@ -2063,6 +2074,30 @@
                     <details class="acc acc-sub2">
                       <summary>连败 +8 起（每多一次×2）</summary>
                       <div class="acc-body"><p>连续至少两局未和牌后，下一局和牌 +8；连续三局 +16、四局 +32，以此类推。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>奇兵 +8</summary>
+                      <div class="acc-body"><p>本局至少修复三个同色面子，且鸣牌区里已经没有同色面子。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>街中清 +8</summary>
+                      <div class="acc-body"><p>和牌时自己的街牌区里没有牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>过街老鼠 +48</summary>
+                      <div class="acc-body"><p>除初始手牌与换牌后的手牌外，本局获得的牌全部来自街牌区或从其他玩家处鸣牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>无畏 +16</summary>
+                      <div class="acc-body"><p>和牌时自己的街牌数量为全场唯一最多。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>街头霸王 +24</summary>
+                      <div class="acc-body"><p>和牌时只有自己的街牌区里有牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>坐镇江山 +8/张</summary>
+                      <div class="acc-body"><p>和牌时自己的街牌区里每有一张王牌，+8。</p></div>
                     </details>
                   </div>
                 </details>
@@ -2896,7 +2931,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false };
+  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -3862,6 +3897,7 @@ function voidChampionTurn(){
   if (wall.length > 0){
     const tile = wall.pop();
     p.hand.push(tile);
+    p.wallDrawnAfterSetup = true;
     p.draws = (p.draws || 0) + 1;
     p.lastWallDraw = tile.id;
     sortHands();
@@ -4302,6 +4338,7 @@ function playerDraw(seat){
   if (wall.length === 0){ wallStreetDiscard(seat); return; }
   const tile = wall.pop();
   players[seat].hand.push(tile);
+  players[seat].wallDrawnAfterSetup = true;
   players[seat].draws = (players[seat].draws || 0) + 1;
   if (seat === 0) drawnTileId = tile.id;
   players[seat].lastWallDraw = tile.id; // 从正常牌堆摸牌，用于判定摸切/手切
@@ -4745,6 +4782,7 @@ function kongDraw(seat, fromStreet){
   }
   const tile = wall.pop();
   players[seat].hand.push(tile);
+  players[seat].wallDrawnAfterSetup = true;
   players[seat].draws = (players[seat].draws || 0) + 1;
   if (seat === 0) drawnTileId = tile.id;
   players[seat].lastWallDraw = tile.id; // 杠后补牌也是正常牌堆摸牌
@@ -4988,6 +5026,23 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold){
     out.push({ id:'ippatsu', name:'一发入魂', score:16 });
   }
   if (called.size === PLAYER_COUNT - 1) out.push({ id:'godfather', name:'义父', score:8 });
+  if ((p.repairCount || 0) >= 3 && melds.every(m => m.tiles.every(isJoker) || !hasSubstitution(m.tiles))){
+    out.push({ id:'qibing', name:'奇兵', score:8 });
+  }
+  if (p.street.length === 0) out.push({ id:'streetClear', name:'街中清', score:8 });
+  if (!p.wallDrawnAfterSetup && !publicGold) out.push({ id:'streetRat', name:'过街老鼠', score:48 });
+  const streetLen = p.street.length;
+  const otherStreetLens = players.filter((q, i) => i !== seat).map(q => q.street.length);
+  if (streetLen > 0 && otherStreetLens.every(n => streetLen > n)){
+    out.push({ id:'fearless', name:'无畏', score:16 });
+  }
+  if (streetLen > 0 && otherStreetLens.every(n => n === 0)){
+    out.push({ id:'streetKing', name:'街头霸王', score:24 });
+  }
+  const streetJokers = p.street.filter(isJoker).length;
+  if (streetJokers > 0){
+    out.push({ id:'sitting', name:'坐镇江山', score:streetJokers * 8, count:streetJokers });
+  }
   if (seat === dealerSeat){
     const dealerScore = 4 * Math.pow(2, Math.max(0, dealerTenureHands - 1));
     out.push({ id:'dealer', name:'庄/连庄', score:dealerScore });
@@ -5482,6 +5537,7 @@ function doRepair(seat, cand){
   if (seat === 0) applySortToSelf();   // 复原也是打出一张牌，顺手整理手牌
   m.tiles[idx] = cand.to;
   m.sub = hasSubstitution(m.tiles);
+  p.repairCount = (p.repairCount || 0) + 1;
   p.repairAllowed = false;
   p.repairUsed = true;
   repairPickOpen = false;
@@ -7044,14 +7100,16 @@ let ptLastHandTileId = null, ptLastWinCtx = null, ptLastWinTsumo = false;
 let ptDoraYang = 0, ptDoraYin = 0, ptHandYang = 0, ptHandYin = 0, ptDoraBuilt = false, ptSelfReliance = false, ptVoidChampion = false, ptOpenHandOn = false, ptOpenHandPct = 200;
 let ptLuck = {};
 let ptDili = { triple:0, kong:0, king:0 };
-let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
+let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, dealer:0, loss:0, sitting:0 };
 const PT_RENHE_VALUES = {
   noHelp:16, unrivaled:32, guoshi:48, beggar:8, godson:16,
   three:4, backwater:36, ippatsu:16, godfather:8,
+  qibing:8, streetClear:8, streetRat:48, fearless:16, streetKing:24,
 };
 const PT_RENHE_NAMES = {
   noHelp:'不求人', unrivaled:'一骑绝尘', guoshi:'国士无双', beggar:'全求人', godson:'义子',
   three:'三姓家奴', backwater:'背水', ippatsu:'一发入魂', godfather:'义父',
+  qibing:'奇兵', streetClear:'街中清', streetRat:'过街老鼠', fearless:'无畏', streetKing:'街头霸王',
 };
 const PT_LUCK = {
   trueTen: { name:'真天和', score:648, pair:'ten' },
@@ -7218,6 +7276,11 @@ function ptRenheTotal(){
     const score = PT_RENHE_VALUES[id];
     if (score > 0){ total += score; names.push(PT_RENHE_NAMES[id] + '+' + score); }
   }
+  if (ptRenhe.sitting > 0){
+    const ss = ptRenhe.sitting * 8;
+    total += ss;
+    names.push('坐镇江山+' + ss);
+  }
   if (ptRenhe.dealer >= 1){
     const ds = 4 * Math.pow(2, ptRenhe.dealer - 1);
     total += ds;
@@ -7237,8 +7300,10 @@ function updatePtRenheUI(){
   });
   const d = document.getElementById('pt-renhe-dealer');
   const l = document.getElementById('pt-renhe-loss');
+  const s = document.getElementById('pt-renhe-sitting');
   if (d) d.textContent = String(ptRenhe.dealer);
   if (l) l.textContent = String(ptRenhe.loss);
+  if (s) s.textContent = String(ptRenhe.sitting);
 }
 function togglePtRenhe(id){
   if (!(id in PT_RENHE_VALUES)) return;
@@ -7249,6 +7314,7 @@ function togglePtRenhe(id){
 function changePtRenheCount(id, delta){
   if (id === 'dealer') ptRenhe.dealer = Math.max(0, ptRenhe.dealer + delta);
   if (id === 'loss') ptRenhe.loss = Math.max(0, ptRenhe.loss + delta);
+  if (id === 'sitting') ptRenhe.sitting = Math.max(0, ptRenhe.sitting + delta);
   updatePtRenheUI();
   if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
 }
@@ -7911,7 +7977,7 @@ function ptReset(){
   ptOpenHandPct = 200;
   ptLuck = {};
   ptDili = { triple:0, kong:0, king:0 };
-  ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
+  ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, dealer:0, loss:0, sitting:0 };
   const openHandSel = document.getElementById('pt-openhand-case');
   if (openHandSel) openHandSel.value = 'swap';
   const doraPanel = document.getElementById('pt-dora-panel');
