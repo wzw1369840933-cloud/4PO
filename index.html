@@ -1910,6 +1910,23 @@
               <button class="pt-fengxue-btn" data-fengxue="pushBoat">顺水推舟 +16</button>
               <button class="pt-fengxue-btn" data-fengxue="singleWait">单钓 +8</button>
               <button class="pt-fengxue-btn" data-fengxue="goldenHook">金钩钓 +16</button>
+              <button class="pt-fengxue-btn" data-fengxue="flowerHome">花落我家 +8</button>
+              <button class="pt-fengxue-btn" data-fengxue="pluckFlower">杠上摘花 +16</button>
+              <button class="pt-fengxue-btn" data-fengxue="kongBloom">杠上开花 +24</button>
+              <button class="pt-fengxue-btn" data-fengxue="flowerContest">繁花斗艳</button>
+              <button class="pt-fengxue-btn" data-fengxue="flowersTogether">群花齐放 +48</button>
+            </div>
+            <div class="pt-dili-row">
+              <span>繁花斗艳 ×杠</span>
+              <button class="pt-dili-step" data-fengxue-count="contest" data-delta="-1">−</button>
+              <b id="pt-fengxue-contest">0</b>
+              <button class="pt-dili-step" data-fengxue-count="contest" data-delta="1">＋</button>
+            </div>
+            <div class="pt-dili-row">
+              <span>花开不断 ×再杠（上限3）</span>
+              <button class="pt-dili-step" data-fengxue-count="flowerLong" data-delta="-1">−</button>
+              <b id="pt-fengxue-long">0</b>
+              <button class="pt-dili-step" data-fengxue-count="flowerLong" data-delta="1">＋</button>
             </div>
           </div>
         </div>
@@ -2168,6 +2185,30 @@
                     <details class="acc acc-sub2">
                       <summary>金钩钓 +16</summary>
                       <div class="acc-body"><p>手里只剩一张牌时和牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>花落我家 +8</summary>
+                      <div class="acc-body"><p>荣和一名其他玩家杠后打出的牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>杠上摘花 +16</summary>
+                      <div class="acc-body"><p>荣和一名其他玩家补杠或同色暗杠的牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>杠上开花 +24</summary>
+                      <div class="acc-body"><p>自己开杠后摸到的牌成和牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>繁花斗艳 +64 起（每次杠 ×2）</summary>
+                      <div class="acc-body"><p>至少一名玩家杠牌后的一私巡内杠上开花和牌；期间每有一次杠牌，分数 ×2。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>群花齐放 +48</summary>
+                      <div class="acc-body"><p>每名玩家鸣牌区都有杠的牌型时，自己杠上开花和牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>花开不断 88 / 168 / 328</summary>
+                      <div class="acc-body"><p>杠后摸牌再次开杠，再杠上开花和牌；按再次开杠次数结算。</p></div>
                     </details>
                   </div>
                 </details>
@@ -2963,6 +3004,8 @@ let luckEnabled = true;
 let diliEnabled = true;
 let renheEnabled = true;
 let lossStreaks = [0, 0, 0, 0];
+let lastKongAt = null;
+let kongChain = 0;
 let tileLabelMode = false;   // 牌河/鸣牌区是否显示花色点数小字
 let selectedTileId = null; // 单击选中的手牌（双击打出）
 let lastTileClick = { id: null, time: 0 }; // 双击判定
@@ -2995,7 +3038,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null };
+  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0 };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -4131,6 +4174,7 @@ function startHand(dealer, streets, note){
   handNo++;
   dealerContinued = (note === '连庄');
   dealerTenureHands = dealerContinued ? dealerTenureHands + 1 : 1;
+  lastKongAt = null; kongChain = 0;
   startGame({ dealer, streets, swap: swapEnabled });
   captureHandStart();
   log('第' + roundNo + '圈 · 第' + handNo + '局' + (note ? '（' + note + '）' : '') + '：' + players[dealer].name + ' 坐庄');
@@ -4483,6 +4527,10 @@ function playerDiscard(seat, tileId){
   p.discardAfterCallFrom = p.justCalled ? p.justCalledFromSeat : null;
   p.justCalled = false;
   p.justCalledFromSeat = null;
+  p.discardAfterKong = p.justKong;
+  p.justKong = false;
+  p.kongDrawPending = false;
+  p.kongRepeatCount = 0;
   removeTile(p.hand, tileId);
   if (p.voidPending) maybeActivateVoidChampion(p);
   resolveOpenHandOnDiscard(p);
@@ -4685,6 +4733,16 @@ function streetPickFrom(sourceSeat){
 }
 
 // ---------------- 鸣牌动作 ----------------
+function noteKongDeclared(p){
+  if (p.kongDrawPending){
+    p.kongRepeatCount = (p.kongRepeatCount || 0) + 1;
+    p.kongDrawPending = false;
+  }
+  p.justKong = true;
+  if (lastKongAt != null && discardCount - lastKongAt <= PLAYER_COUNT) kongChain++;
+  else kongChain = 1;
+  lastKongAt = discardCount;
+}
 function doPong(seat, tile, discarderSeat, usedTiles){
   const p = players[seat];
   const used = usedTiles || p.hand.filter(t => t.rank === tile.rank && sameColor(t.suit, tile.suit)).slice(0, 2);
@@ -4732,6 +4790,7 @@ function doKong(seat, tile, discarderSeat, usedTiles){
   const meldTiles = [tile, ...used];
   p.melds.push({ type:'kong', tiles:meldTiles, sub: hasSubstitution(meldTiles), how:'minkan', fromSeat:discarderSeat });
   p.justCalled = true; p.justCalledFromSeat = discarderSeat;
+  noteKongDeclared(p);
   players[discarderSeat].calledBy.add(seat);
   if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
@@ -4751,6 +4810,7 @@ function doAnkan(seat){
   const usedTiles = group.tiles;
   removeTiles(p.hand, usedTiles.map(t=>t.id));
   p.melds.push({ type:'kong', tiles:usedTiles, sub: group.sub, how:'ankan' });
+  noteKongDeclared(p);
   if (p.isHuman) maybeOfferOpenHandMeld(p);
   log(p.name + (group.sub ? ' 同色暗杠了 ' : ' 暗杠了 ') + tileText(usedTiles[0]), true);
   if (group.sub){ drawFromStreet = true; bannedStreetKey = usedTiles[0].suit + '-' + usedTiles[0].rank; }
@@ -4758,7 +4818,7 @@ function doAnkan(seat){
   sortHands();
   if (group.sub){
     // 同色暗杠可被抢杠和：他人可选荣和两种花色之一
-    tryRob(collectAnkanRobbers(seat, usedTiles), seat, true, usedTiles[0]);
+    tryRob(collectAnkanRobbers(seat, usedTiles), seat, true, usedTiles[0], 'ankanSub');
   } else {
     kongDraw(seat, false);
   }
@@ -4777,9 +4837,10 @@ function doKakan(seat){
       m.tiles = [...m.tiles, inHand];
       m.sub = false;
       m.how = 'kakan';
+      noteKongDeclared(p);
       log(p.name + ' 补杠了 ' + tileText(inHand), true);
       sortHands();
-      tryRob(collectRobbers(seat, inHand), seat, false, inHand);
+      tryRob(collectRobbers(seat, inHand), seat, false, inHand, 'kakan');
       return true;
     }
     const t = m.tiles[0];
@@ -4800,11 +4861,12 @@ function doKakan(seat){
       const sub = suits.length === 2;
       removeTile(p.hand, inHand.id);
       m.type = 'kong'; m.tiles = all; m.sub = sub; m.how = 'kakan';
+      noteKongDeclared(p);
       log(p.name + (sub ? ' 同色补杠了 ' : ' 补杠了 ') + tileText(t), true);
       if (sub){ drawFromStreet = true; bannedStreetKey = t.suit + '-' + t.rank; }
       sortHands();
       // 补杠/同色补杠可被抢杠和：他人可以和刚加的那张牌
-      tryRob(collectRobbers(seat, inHand), seat, sub, inHand);
+      tryRob(collectRobbers(seat, inHand), seat, sub, inHand, 'kakan');
       return true;
     }
   }
@@ -4888,17 +4950,18 @@ function kongStreetPickFrom(sourceSeat){
 function kongAfterDraw(seat, sourceSeat, fromOwn, tile){
   // 从自己街牌区补牌 = 自摸；从别人街牌区补牌 = 被放铳，需过振听/同色振听/搭惩罚判定
   // 牌已 push 进手牌：同上，只查状态 + 现有手牌牌型
+  players[seat].kongDrawPending = true;
   const kongWinOk = (players[seat].riichi || canWinWithoutReady(seat, fromOwn))
     && (fromOwn ? canWin(players[seat].hand, players[seat].melds.length, false, true)
                 : (!ronBlocked(seat, tile) && canWin(players[seat].hand, players[seat].melds.length, false, true)));
   if (kongWinOk){
     if (players[seat].isHuman){
       phase = 'claim';
-      pendingClaim = { seat, type:'tsumo', tsumoDiscarder: fromOwn ? null : sourceSeat, winTile: tile, fromOwnStreet: fromOwn };
+      pendingClaim = { seat, type:'tsumo', tsumoDiscarder: fromOwn ? null : sourceSeat, winTile: tile, fromOwnStreet: fromOwn, afterKong:true };
       render();
       return;
     }
-    if (!aiTestMode){ schedule(() => declareWin(seat, fromOwn ? null : sourceSeat, fromOwn, tile, fromOwn), 700); return; }
+    if (!aiTestMode){ schedule(() => declareWin(seat, fromOwn ? null : sourceSeat, fromOwn, tile, fromOwn, { afterKong:true }), 700); return; }
     // 测试模式：AI 杠上开花也不胡，继续正常出牌
   }
   phase = 'discarding';
@@ -4937,21 +5000,23 @@ function collectAnkanRobbers(seat, kongTiles){
   return result;
 }
 // 抢杠和处理：有抢杠者时弹窗/自动荣和；否则继续杠后补牌
-function tryRob(robbers, kongSeat, sub, declineTile){
+function tryRob(robbers, kongSeat, sub, declineTile, robKind){
   if (robbers.length === 0){ kongDraw(kongSeat, sub); return; }
+  const robOpts = robKind ? { robKong:true, robKongKind:robKind } : undefined;
   const humanRobs = robbers.filter(r => players[r.seat].isHuman);
   if (humanRobs.length > 0){
     const options = humanRobs.map(r => ({
       type:'win', rank:0,
       tile: r.tile || declineTile,
       label: '荣和',
+      opts: robOpts,
     }));
     const dt = humanRobs[0].tile || declineTile;
     pendingClaim = {
       seat: 0, tile: dt, discarderSeat: kongSeat,
       options,
       multiWin: robbers.map(r => r.seat),
-      rob: true, robSeat: kongSeat, robSub: sub, robDeclineTile: dt,
+      rob: true, robSeat: kongSeat, robSub: sub, robDeclineTile: dt, robKongKind: robKind,
     };
     phase = 'claim';
     render();
@@ -4967,7 +5032,7 @@ function tryRob(robbers, kongSeat, sub, declineTile){
   }
   // 只有 AI 抢杠：自动荣和（多响）
   log('⚔ 抢杠和！' + players[kongSeat].name + ' 的杠被抢', true);
-  for (const r of robbers) declareWin(r.seat, kongSeat, false, r.tile || declineTile);
+  for (const r of robbers) declareWin(r.seat, kongSeat, false, r.tile || declineTile, false, robOpts);
 }
 function findQuad(hand){
   // 遍历每个 rank 和颜色，找 4 张可成杠（4-0 或 3-1 分布）
@@ -5070,7 +5135,7 @@ function detectDiliYaku(p, winHand){
   if (kings > 0) out.push({ id:'abandonKing', name:'弃王保帅', count:kings, score:kings * 8 });
   return out;
 }
-function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile){
+function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile, opts){
   const out = [];
   if (!renheEnabled) return out;
   const called = p.calledBy || new Set();
@@ -5136,12 +5201,32 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, w
       const lastDiscard = dq && dq.discards && dq.discards[dq.discards.length - 1];
       const actualDiscard = !!(lastDiscard && lastDiscard.id === winTile.id);
       const calledFrom = dq && dq.discardAfterCallFrom;
+      if (actualDiscard && dq && dq.discardAfterKong){
+        out.push({ id:'flowerHome', name:'花落我家', score:8, cat:'fengxue' });
+      }
       if (actualDiscard && calledFrom != null){
         if (calledFrom === seat) out.push({ id:'pushBoat', name:'顺水推舟', score:16, cat:'fengxue' });
         else out.push({ id:'fisher', name:'渔翁得利', score:8, cat:'fengxue' });
       }
     }
 
+    if (opts && (opts.robKongKind === 'kakan' || opts.robKongKind === 'ankanSub')){
+      out.push({ id:'pluckFlower', name:'杠上摘花', score:16, cat:'fengxue' });
+    }
+    if (opts && opts.afterKong){
+      out.push({ id:'kongBloom', name:'杠上开花', score:24, cat:'fengxue' });
+      if (players.every(q => (q.melds || []).some(m => m.type === 'kong'))){
+        out.push({ id:'flowersTogether', name:'群花齐放', score:48, cat:'fengxue' });
+      }
+      if (lastKongAt != null && discardCount - lastKongAt <= PLAYER_COUNT && kongChain >= 1){
+        out.push({ id:'flowerContest', name:'繁花斗艳', score:64 * Math.pow(2, kongChain - 1), count:kongChain, cat:'fengxue' });
+      }
+      const repeat = p.kongRepeatCount || 0;
+      if (repeat >= 1){
+        const score = repeat >= 3 ? 328 : (repeat === 2 ? 168 : 88);
+        out.push({ id:'flowerLong', name:'花开不断', score, count:repeat, cat:'fengxue' });
+      }
+    }
     const preHand = wh.filter(t => t.id !== winTile.id);
     const waits = winningTilesStrict(preHand, p.melds.length);
     const waitKeys = new Set(waits.map(tileKey));
@@ -5197,7 +5282,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const diliYaku = detectDiliYaku(p, winHand);
   const diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);
   const publicWin = !!opts.publicGold;
-  const allRenheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin, winHand, winTile);
+  const allRenheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin, winHand, winTile, opts);
   const renheYaku = allRenheYaku.filter(y => !y.cat);
   const sanjieYaku = allRenheYaku.filter(y => y.cat === 'sanjie');
   const fengxueYaku = allRenheYaku.filter(y => y.cat === 'fengxue');
@@ -5588,7 +5673,7 @@ function aiClaim(seat, opts, tile, discarderSeat){
 }
 // 执行一次鸣牌（人类与 AI 共用）
 function executeClaim(seat, opt, tile, discarderSeat){
-  if (opt.type === 'win'){ declareWin(seat, discarderSeat, false, tile); return; }
+  if (opt.type === 'win'){ declareWin(seat, discarderSeat, false, tile, false, opt.opts); return; }
   if (opt.type === 'kong'){ doKong(seat, tile, discarderSeat, opt.tiles.slice(1)); return; }
   if (opt.type === 'pong'){ doPong(seat, tile, discarderSeat, opt.tiles.slice(1)); return; }
   if (opt.type === 'chi'){ doChi(seat, tile, discarderSeat, opt.tiles.slice(1)); return; }
@@ -5815,7 +5900,7 @@ function humanClaim(type){
     if (type === 'win'){
       // 街牌区拿牌的杠上开花：拿自己的算自摸，拿别人的算放铳
       const disc = c.tsumoDiscarder != null ? c.tsumoDiscarder : null;
-      declareWin(c.seat, disc, disc == null, c.winTile, !!c.fromOwnStreet);
+      declareWin(c.seat, disc, disc == null, c.winTile, !!c.fromOwnStreet, c.afterKong ? { afterKong:true } : undefined);
       return;
     }
     if (type === 'pass'){ enterFuriten(c.seat); phase = 'discarding'; pendingClaim = null; render(); afterStateChange(); return; }
@@ -7230,7 +7315,7 @@ let ptLuck = {};
 let ptDili = { triple:0, kong:0, king:0 };
 let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
 let ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
-let ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false };
+let ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowerContest:false, flowersTogether:false, contest:0, flowerLong:0 };
 const PT_RENHE_VALUES = {
   noHelp:16, unrivaled:32, guoshi:48, beggar:8, godson:16,
   three:4, backwater:36, ippatsu:16, godfather:8,
@@ -7247,9 +7332,11 @@ const PT_SANJIE_NAMES = {
 };
 const PT_FENGXUE_VALUES = {
   lastCopy:16, oneMissing:24, fisher:8, pushBoat:16, singleWait:8, goldenHook:16,
+  flowerHome:8, pluckFlower:16, kongBloom:24, flowersTogether:48,
 };
 const PT_FENGXUE_NAMES = {
   lastCopy:'绝张', oneMissing:'缺一不可', fisher:'渔翁得利', pushBoat:'顺水推舟', singleWait:'单钓', goldenHook:'金钩钓',
+  flowerHome:'花落我家', pluckFlower:'杠上摘花', kongBloom:'杠上开花', flowersTogether:'群花齐放',
 };
 const PT_LUCK = {
   trueTen: { name:'真天和', score:648, pair:'ten' },
@@ -7453,6 +7540,16 @@ function ptFengxueTotal(){
     total += score;
     names.push(PT_FENGXUE_NAMES[id] + '+' + score);
   }
+  if (ptFengxue.flowerContest && ptFengxue.contest >= 1){
+    const cs = 64 * Math.pow(2, ptFengxue.contest - 1);
+    total += cs;
+    names.push('繁花斗艳+' + cs);
+  }
+  if (ptFengxue.flowerLong >= 1){
+    const fs = ptFengxue.flowerLong >= 3 ? 328 : (ptFengxue.flowerLong === 2 ? 168 : 88);
+    total += fs;
+    names.push('花开不断+' + fs);
+  }
   return { total, names };
 }
 function updatePtRenheUI(){
@@ -7478,6 +7575,10 @@ function updatePtFengxueUI(){
     const id = btn.getAttribute('data-fengxue');
     if (ptFengxue[id]) btn.classList.add('on'); else btn.classList.remove('on');
   });
+  const c = document.getElementById('pt-fengxue-contest');
+  const l = document.getElementById('pt-fengxue-long');
+  if (c) c.textContent = String(ptFengxue.contest);
+  if (l) l.textContent = String(ptFengxue.flowerLong);
 }
 function togglePtRenhe(id){
   if (!(id in PT_RENHE_VALUES)) return;
@@ -7503,8 +7604,14 @@ function changePtSanjieCount(id, delta){
   if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
 }
 function togglePtFengxue(id){
-  if (!(id in PT_FENGXUE_VALUES)) return;
+  if (!(id in PT_FENGXUE_VALUES) && id !== 'flowerContest') return;
   ptFengxue[id] = !ptFengxue[id];
+  updatePtFengxueUI();
+  if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
+}
+function changePtFengxueCount(id, delta){
+  if (id === 'contest') ptFengxue.contest = Math.max(0, ptFengxue.contest + delta);
+  if (id === 'flowerLong') ptFengxue.flowerLong = Math.max(0, Math.min(3, ptFengxue.flowerLong + delta));
   updatePtFengxueUI();
   if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
 }
@@ -7610,6 +7717,9 @@ function buildPtDoraControls(){
   });
   document.querySelectorAll('.pt-fengxue-btn').forEach(btn => {
     btn.addEventListener('click', () => togglePtFengxue(btn.getAttribute('data-fengxue')));
+  });
+  document.querySelectorAll('[data-fengxue-count]').forEach(btn => {
+    btn.addEventListener('click', () => changePtFengxueCount(btn.getAttribute('data-fengxue-count'), Number(btn.getAttribute('data-delta')) || 0));
   });
   updatePtDoraUI();
   updatePtSelfUI();
@@ -8196,7 +8306,7 @@ function ptReset(){
   ptDili = { triple:0, kong:0, king:0 };
   ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
   ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
-  ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false };
+  ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowerContest:false, flowersTogether:false, contest:0, flowerLong:0 };
   const openHandSel = document.getElementById('pt-openhand-case');
   if (openHandSel) openHandSel.value = 'swap';
   const doraPanel = document.getElementById('pt-dora-panel');
