@@ -166,6 +166,16 @@
     color: #8a4a00; font-size: 14px; line-height: 1; font-weight: 800;
   }
   .pt-dili-step:hover { background: rgba(252,147,33,.42); }
+  .pt-renhe-head { color: #FF00D6; font-weight: 800; font-size: 13px; margin-top: 2px; }
+  .pt-renhe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
+  .pt-renhe-btn {
+    border: 1px solid rgba(255,0,214,.55); background: rgba(255,0,214,.1);
+    color: #660054; border-radius: 7px; padding: 5px 2px; font-size: 11px;
+    font-weight: 800; cursor: pointer;
+  }
+  .pt-renhe-btn:hover { background: rgba(255,0,214,.24); }
+  .pt-renhe-btn.on { background: #FF00D6; color: #fff; border-color: #ff7ae7; }
+  .pt-renhe-btn:disabled { opacity: .45; cursor: not-allowed; }
   @keyframes ptVoidPulse {
     0%, 100% { box-shadow: 0 0 4px rgba(255,60,60,.5); }
     50% { box-shadow: 0 0 16px rgba(255,0,0,.95); }
@@ -285,7 +295,7 @@
     padding: 7px 26px; background: #b8860b; color: #fff;
     border: 1px solid #ffd166; border-radius: 9px; font-weight: 700; cursor: pointer;
   }
-  #pt-win-patterns { display: flex; flex-direction: column; gap: 6px; margin: 0 auto 10px; max-width: 820px; }
+  #pt-win-patterns { display: flex; flex-direction: column; gap: 6px; margin: 0 auto 10px; max-width: 820px; max-height: 220px; overflow-y: auto; padding-right: 4px; }
   .pt-pattern-row {
     display: flex; align-items: center; gap: 8px; padding: 6px 10px;
     background: rgba(255,255,255,.05); border: 1px solid rgba(233,196,106,.4);
@@ -304,7 +314,9 @@
   #pt-right { width: 360px; flex: 0 0 360px; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
   #pattern-menu-slot { flex: 0 0 auto; }
   #pattern-menu-slot #menu-bar { width: 100%; flex: 0 0 auto; }
-  #pt-bottom { flex: 1 1 auto; justify-content: flex-start; }
+  #pt-bottom { flex: 1 1 auto; justify-content: flex-start; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #e9c46a rgba(0,0,0,.18); }
+  #win-pattern-body { scrollbar-width: thin; scrollbar-color: #e9c46a rgba(0,0,0,.18); }
+  #pt-win-patterns { scrollbar-width: thin; scrollbar-color: #e9c46a rgba(0,0,0,.18); }
   /* 三栏布局：左栏(顶部信息/宝牌区/日志) | 中栏(牌桌) | 右栏(菜单/牌型可能性/状态/聊天) */
   #col-left {
     width: 23%; min-width: 170px;
@@ -1825,6 +1837,30 @@
               <b id="pt-dili-king">0</b>
               <button class="pt-dili-step" data-dili="king" data-delta="1">＋</button>
             </div>
+            <div class="pt-renhe-head">人合</div>
+            <div class="pt-renhe-grid">
+              <button class="pt-renhe-btn" data-renhe="noHelp">不求人 +16</button>
+              <button class="pt-renhe-btn" data-renhe="unrivaled">一骑绝尘 +32</button>
+              <button class="pt-renhe-btn" data-renhe="guoshi">国士无双 +48</button>
+              <button class="pt-renhe-btn" data-renhe="beggar">全求人 +8</button>
+              <button class="pt-renhe-btn" data-renhe="godson">义子 +16</button>
+              <button class="pt-renhe-btn" data-renhe="three">三姓家奴 +4</button>
+              <button class="pt-renhe-btn" data-renhe="backwater">背水 +36</button>
+              <button class="pt-renhe-btn" data-renhe="ippatsu" disabled title="一发入魂的判定与分数待补充">一发入魂 ?</button>
+              <button class="pt-renhe-btn" data-renhe="godfather">义父 +8</button>
+            </div>
+            <div class="pt-dili-row">
+              <span>庄/连庄 ×</span>
+              <button class="pt-dili-step" data-renhe-count="dealer" data-delta="-1">−</button>
+              <b id="pt-renhe-dealer">0</b>
+              <button class="pt-dili-step" data-renhe-count="dealer" data-delta="1">＋</button>
+            </div>
+            <div class="pt-dili-row">
+              <span>连败 ×</span>
+              <button class="pt-dili-step" data-renhe-count="loss" data-delta="-1">−</button>
+              <b id="pt-renhe-loss">0</b>
+              <button class="pt-dili-step" data-renhe-count="loss" data-delta="1">＋</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1854,7 +1890,7 @@
         <details class="acc" open>
           <summary>加成得分</summary>
           <div class="acc-body">
-            <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利 / 人和）+ 百分比加成得分。</p>
+            <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利 / 人合）+ 百分比加成得分。</p>
             <details class="acc acc-sub" open>
               <summary>百分比加成得分</summary>
               <div class="acc-body">
@@ -1976,9 +2012,53 @@
                   </div>
                 </details>
                 <details class="acc acc-sub2 acc-renhe" id="acc-renhe">
-                  <summary>人和</summary>
+                  <summary>人合</summary>
                   <div class="acc-body">
-                    <p>人和的整数加成会直接加到和牌得分上。</p>
+                    <p>人合的整数加成会直接加到和牌得分上。</p>
+                    <details class="acc acc-sub2">
+                      <summary>不求人 +16</summary>
+                      <div class="acc-body"><p>没有吃碰杠、没有搭其他人的牌、不使用公牌，靠自摸和牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>一骑绝尘 +32</summary>
+                      <div class="acc-body"><p>本局自己的牌没有被其他玩家吃 / 碰 / 杠过。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>国士无双 +48</summary>
+                      <div class="acc-body"><p>本局自己的牌没有被其他玩家吃 / 碰 / 杠过，不使用公牌，靠自摸和牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>全求人 +8</summary>
+                      <div class="acc-body"><p>四副面子全部靠鸣其他玩家的牌组成，然后被放铳或使用公牌和牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>义子 +16</summary>
+                      <div class="acc-body"><p>四副面子全部只鸣同一名其他玩家的牌，并被该玩家放铳和牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>三姓家奴 +4</summary>
+                      <div class="acc-body"><p>鸣牌区至少三副面子，且每副面子都来自不同的其他玩家。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>背水 +36</summary>
+                      <div class="acc-body"><p>除自己外至少两名其他玩家已经报听，然后本局和牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>一发入魂</summary>
+                      <div class="acc-body"><p>具体判定与分数待补充。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>义父 +8</summary>
+                      <div class="acc-body"><p>本局其他三名玩家都鸣过（吃 / 碰 / 杠）你的牌。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>庄/连庄 +4 起（每次×2）</summary>
+                      <div class="acc-body"><p>庄家和牌 +4；连庄后 +8、+16、+32，以此类推。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>连败 +8 起（每多一次×2）</summary>
+                      <div class="acc-body"><p>连续至少两局未和牌后，下一局和牌 +8；连续三局 +16、四局 +32，以此类推。</p></div>
+                    </details>
                   </div>
                 </details>
               </div>
@@ -2129,7 +2209,7 @@
 
         <h3>计分</h3>
         <p><b>总得分 = 结算得分{ [（和牌得分 + 百分比加成得分） - 同色和牌惩罚 - 整数同色惩罚] ÷ 同色约数惩罚 } + 他人同色惩罚。</b></p>
-        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人和）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
+        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人合）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
         <p><b>天运</b>：真天和 +648 / 天和 +480 / 真地和 +480 / 地和 +328 / 真人和 +328 / 人和 +200；满足真版本时不重复计普通版本。</p>
         <p><b>地利</b>：暗刻（手牌正常刻子 + 正常暗杠）按 2/3/4 组累计 +8/+24/+40；抬杠（暗杠、补杠，含同色）按 1/2/3/4 副累计 +8/+16/+32/+64；阴沟刻 +2/组、阴沟杠 +4/组、弃王保帅 +8/张（按自己牌河）。</p>
         <p><b>自摸</b>：自摸和牌 +25%。<b>自力更生</b>：和牌张来自自己街牌区 +25%（拿自己的街牌算自摸，可与自摸叠加）。<b>虚空冠军</b>：虚空状态和牌 +50%。<b>明牌</b>：手牌公开，配牌结束/虚空冠军 +200%，首次鸣牌/首次报听 +150%。</p>
@@ -2773,6 +2853,8 @@ let autoSkipClaims = false; // 「鸣」：开启后自动跳过鸣牌/搭（荣
 let aiTestMode = false;
 let luckEnabled = true;
 let diliEnabled = true;
+let renheEnabled = true;
+let lossStreaks = [0, 0, 0, 0];
 let tileLabelMode = false;   // 牌河/鸣牌区是否显示花色点数小字
 let selectedTileId = null; // 单击选中的手牌（双击打出）
 let lastTileClick = { id: null, time: 0 }; // 双击判定
@@ -2805,7 +2887,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false };
+  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -3856,6 +3938,14 @@ function recordHandResult(type, winners){
     if (handResult.winners.indexOf(w) < 0){ handResult.winners.push(w); roundWins[w]++; }
   }
 }
+function updateLossStreaks(result){
+  if (!result) return;
+  for (let s = 0; s < PLAYER_COUNT; s++){
+    if (result.type === 'win' && result.winners.includes(s)) lossStreaks[s] = 0;
+    else if (result.type === 'win') lossStreaks[s] = (lossStreaks[s] || 0) + 1;
+    else lossStreaks[s] = 0;
+  }
+}
 function captureStreets(){
   return players.map(p => p.street.slice());
 }
@@ -3952,6 +4042,7 @@ function nextHand(){
   if (!roundActive){ startGame(); return; }
   if (roundEnded){ roundSummaryOpen = true; render(); return; }
   if (!handResult) return;
+  updateLossStreaks(handResult);
   const streets = captureStreets();
   const res = dealerAdvance(handResult, roundPassed, dealerSeat);
   roundPassed = res.passed;
@@ -4481,7 +4572,8 @@ function doPong(seat, tile, discarderSeat, usedTiles){
   const used = usedTiles || p.hand.filter(t => t.rank === tile.rank && sameColor(t.suit, tile.suit)).slice(0, 2);
   removeTiles(p.hand, used.map(t => t.id));
   const meldTiles = [tile, ...used];
-  p.melds.push({ type:'pong', tiles:meldTiles, sub: hasSubstitution(meldTiles) });
+  p.melds.push({ type:'pong', tiles:meldTiles, sub: hasSubstitution(meldTiles), fromSeat:discarderSeat });
+  if (players[discarderSeat] && players[discarderSeat].calledBy) players[discarderSeat].calledBy.add(seat);
   if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
   log(p.name + ' 碰了 ' + meldTiles.map(tileText).join(''), true);
@@ -4499,7 +4591,8 @@ function doChi(seat, tile, discarderSeat, usedTiles){
   const used = usedTiles || chiOptions(tile, p.hand)[0].tiles;
   removeTiles(p.hand, used.map(t => t.id));
   const meldTiles = [tile, ...used].sort((a,b)=>a.rank-b.rank);
-  p.melds.push({ type:'chi', tiles:meldTiles, sub: hasSubstitution(meldTiles) });
+  p.melds.push({ type:'chi', tiles:meldTiles, sub: hasSubstitution(meldTiles), fromSeat:discarderSeat });
+  players[discarderSeat].calledBy.add(seat);
   if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
   log(p.name + ' 吃了 ' + meldTiles.map(tileText).join(''), true);
@@ -4517,7 +4610,8 @@ function doKong(seat, tile, discarderSeat, usedTiles){
   const used = usedTiles || p.hand.filter(t => t.rank === tile.rank && sameColor(t.suit, tile.suit)).slice(0, 3);
   removeTiles(p.hand, used.map(t => t.id));
   const meldTiles = [tile, ...used];
-  p.melds.push({ type:'kong', tiles:meldTiles, sub: hasSubstitution(meldTiles), how:'minkan' });
+  p.melds.push({ type:'kong', tiles:meldTiles, sub: hasSubstitution(meldTiles), how:'minkan', fromSeat:discarderSeat });
+  players[discarderSeat].calledBy.add(seat);
   if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
   log(p.name + ' 明杠了 ' + tileText(tile), true);
@@ -4840,6 +4934,39 @@ function detectDiliYaku(p, winHand){
   if (kings > 0) out.push({ id:'abandonKing', name:'弃王保帅', count:kings, score:kings * 8 });
   return out;
 }
+function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold){
+  const out = [];
+  if (!renheEnabled) return out;
+  const called = p.calledBy || new Set();
+  const noCalled = called.size === 0;
+  const melds = p.melds || [];
+  const froms = melds.map(m => m.fromSeat).filter(x => x != null);
+  const allFromOthers = melds.length > 0 && froms.length === melds.length;
+  const allFourFrom = melds.length === 4 && allFromOthers;
+  const uniqueFrom = new Set(froms);
+  if (!p.usedDa && melds.length === 0 && !publicGold && isTsumo) out.push({ id:'noHelp', name:'不求人', score:16 });
+  if (noCalled) out.push({ id:'unrivaled', name:'一骑绝尘', score:32 });
+  if (noCalled && !publicGold && isTsumo) out.push({ id:'guoshi', name:'国士无双', score:48 });
+  if (allFourFrom && (publicGold || !isTsumo)) out.push({ id:'beggar', name:'全求人', score:8 });
+  if (allFourFrom && uniqueFrom.size === 1 && !publicGold && !isTsumo && discarderSeat === froms[0]){
+    out.push({ id:'godson', name:'义子', score:16 });
+  }
+  if (melds.length >= 3 && froms.length === melds.length && uniqueFrom.size >= 3){
+    out.push({ id:'threeSurnames', name:'三姓家奴', score:4 });
+  }
+  const readyOthers = players.filter((q, i) => i !== seat && q.riichi).length;
+  if (readyOthers >= 2) out.push({ id:'backwater', name:'背水', score:36 });
+  if (called.size === PLAYER_COUNT - 1) out.push({ id:'godfather', name:'义父', score:8 });
+  if (seat === dealerSeat){
+    const dealerScore = 4 * Math.pow(2, Math.max(0, dealerTenureHands - 1));
+    out.push({ id:'dealer', name:'庄/连庄', score:dealerScore });
+  }
+  const loss = lossStreaks[seat] || 0;
+  if (loss >= 2){
+    out.push({ id:'lossStreak', name:'连败', score:8 * Math.pow(2, loss - 2) });
+  }
+  return out;
+}
 function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   opts = opts || {};
   phase = 'over';
@@ -4874,12 +5001,15 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const luckInteger = luckYaku.reduce((a, y) => a + y.score, 0);
   const diliYaku = detectDiliYaku(p, winHand);
   const diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);
+  const publicWin = !!opts.publicGold;
+  const renheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin);
+  const renheInteger = renheYaku.reduce((a, y) => a + y.score, 0);
   const baseScore = isTsumo ? 8 : 4;
   const settlement = calcSettlementScore({
     baseScore,
     patternPct: patternSum.pct,
     patternPoints: patternSum.points,
-    integerBonusScore: luckInteger + diliInteger,
+    integerBonusScore: luckInteger + diliInteger + renheInteger,
     jokerPct: jokerBonus.pct,
     doraPct: doraBonus.pct,
     tsumoPct: (isTsumo && !opts.noTsumoPct) ? 25 : 0,
@@ -4902,6 +5032,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
                  + (p.openHand ? '明牌 +' + p.openHandPct + '%，' : '')
                  + (luckYaku.length ? ('天运 ' + luckYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (diliYaku.length ? ('地利 ' + diliYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
+                 + (renheYaku.length ? ('人合 ' + renheYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (patternHits.length && (patternSum.pct || patternSum.points) ? ('牌型加成 ' + (patternSum.pct ? '+' + patternSum.pct + '%' : '') + (patternSum.points ? (patternSum.pct ? ' +' : '+') + patternSum.points + '分' : '') + '（' + patternNames + '），') : '');
   log('🎉 ' + p.name + ' ' + winName + ' 和牌！' + tileTxt + bonusTxt + '得分 ' + signedScoreText(score), true);
   if (sameColorWin || selfGroups.total || (otherGroups && otherGroups.total)){
@@ -4956,6 +5087,8 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     luckYaku,
     diliYaku,
     diliInteger,
+    renheYaku,
+    renheInteger,
     publicGold: !!opts.publicGold,
     jokerPct: jokerBonus.pct,
     jokerParts: (jokerBonus.parts || []).slice(),
@@ -5393,6 +5526,7 @@ function doDa(seat, tile, discarderSeat){
   const p = players[seat];
   const give = p.isHuman ? null : aiChooseDiscard(p.hand, tileKey(tile)); // 人类走选牌流程
   if (give){
+    p.usedDa = true;
     removeTile(p.hand, give.id);
     p.hand.push(tile);
     claimDiscard(discarderSeat, tile);
@@ -5428,6 +5562,7 @@ function humanClickTile(id){
     const p = players[0];
     const give = p.hand.find(t => t.id === id);
     if (!give) return;
+    p.usedDa = true;
     removeTile(p.hand, id);
     p.hand.push(c.tile);
     claimDiscard(c.discarderSeat, c.tile);
@@ -6153,6 +6288,12 @@ function renderWinModal(){
       db2.textContent = '地利：' + info.diliYaku.map(y => y.name + ' +' + y.score).join('、') + ' 分';
       panel.appendChild(db2);
     }
+    if (info.renheYaku && info.renheYaku.length){
+      const rb = document.createElement('div');
+      rb.className = 'win-joker-bonus';
+      rb.textContent = '人合：' + info.renheYaku.map(y => y.name + ' +' + y.score).join('、') + ' 分';
+      panel.appendChild(rb);
+    }
     if (info.publicGold){
       const gb = document.createElement('div');
       gb.className = 'win-joker-bonus';
@@ -6863,6 +7004,15 @@ let ptLastHandTileId = null, ptLastWinCtx = null, ptLastWinTsumo = false;
 let ptDoraYang = 0, ptDoraYin = 0, ptHandYang = 0, ptHandYin = 0, ptDoraBuilt = false, ptSelfReliance = false, ptVoidChampion = false, ptOpenHandOn = false, ptOpenHandPct = 200;
 let ptLuck = {};
 let ptDili = { triple:0, kong:0, king:0 };
+let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
+const PT_RENHE_VALUES = {
+  noHelp:16, unrivaled:32, guoshi:48, beggar:8, godson:16,
+  three:4, backwater:36, ippatsu:0, godfather:8,
+};
+const PT_RENHE_NAMES = {
+  noHelp:'不求人', unrivaled:'一骑绝尘', guoshi:'国士无双', beggar:'全求人', godson:'义子',
+  three:'三姓家奴', backwater:'背水', ippatsu:'一发入魂', godfather:'义父',
+};
 const PT_LUCK = {
   trueTen: { name:'真天和', score:648, pair:'ten' },
   ten:     { name:'天和',   score:480, pair:'trueTen' },
@@ -7020,6 +7170,48 @@ function ptDiliTotal(){
   const king = ptDili.king * 8;
   return { total: triple + kong + king, triple, kong, king };
 }
+function ptRenheTotal(){
+  let total = 0;
+  const names = [];
+  for (const id of Object.keys(PT_RENHE_VALUES)){
+    if (!ptRenhe[id]) continue;
+    const score = PT_RENHE_VALUES[id];
+    if (score > 0){ total += score; names.push(PT_RENHE_NAMES[id] + '+' + score); }
+  }
+  if (ptRenhe.dealer >= 1){
+    const ds = 4 * Math.pow(2, ptRenhe.dealer - 1);
+    total += ds;
+    names.push('庄/连庄+' + ds);
+  }
+  if (ptRenhe.loss >= 2){
+    const ls = 8 * Math.pow(2, ptRenhe.loss - 2);
+    total += ls;
+    names.push('连败+' + ls);
+  }
+  return { total, names };
+}
+function updatePtRenheUI(){
+  document.querySelectorAll('.pt-renhe-btn').forEach(btn => {
+    const id = btn.getAttribute('data-renhe');
+    if (ptRenhe[id]) btn.classList.add('on'); else btn.classList.remove('on');
+  });
+  const d = document.getElementById('pt-renhe-dealer');
+  const l = document.getElementById('pt-renhe-loss');
+  if (d) d.textContent = String(ptRenhe.dealer);
+  if (l) l.textContent = String(ptRenhe.loss);
+}
+function togglePtRenhe(id){
+  if (!(id in PT_RENHE_VALUES)) return;
+  ptRenhe[id] = !ptRenhe[id];
+  updatePtRenheUI();
+  if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
+}
+function changePtRenheCount(id, delta){
+  if (id === 'dealer') ptRenhe.dealer = Math.max(0, ptRenhe.dealer + delta);
+  if (id === 'loss') ptRenhe.loss = Math.max(0, ptRenhe.loss + delta);
+  updatePtRenheUI();
+  if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
+}
 function ptAutoDili(){
   const melds = ptMelds.map(m => {
     const norm = normalizePatternMeld(m);
@@ -7107,12 +7299,20 @@ function buildPtDoraControls(){
   document.querySelectorAll('.pt-dili-step').forEach(btn => {
     btn.addEventListener('click', () => changePtDili(btn.getAttribute('data-dili'), Number(btn.getAttribute('data-delta')) || 0));
   });
+  document.querySelectorAll('.pt-renhe-btn').forEach(btn => {
+    if (btn.disabled) return;
+    btn.addEventListener('click', () => togglePtRenhe(btn.getAttribute('data-renhe')));
+  });
+  document.querySelectorAll('[data-renhe-count]').forEach(btn => {
+    btn.addEventListener('click', () => changePtRenheCount(btn.getAttribute('data-renhe-count'), Number(btn.getAttribute('data-delta')) || 0));
+  });
   updatePtDoraUI();
   updatePtSelfUI();
   updatePtVoidUI();
   updatePtOpenHandUI();
   updatePtLuckUI();
   updatePtDiliUI();
+  updatePtRenheUI();
 }
 
 function openPatternTest(){
@@ -7491,7 +7691,7 @@ function calcPtWinScore(tsumo, ctx){
     baseScore: base,
     patternPct: sum.pct,
     patternPoints: sum.points,
-    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total,
+    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total,
     jokerPct: joker.pct,
     doraPct: ptDoraPct(),
     tsumoPct: tsumo ? 25 : 0,
@@ -7519,6 +7719,7 @@ function calcPtWinScore(tsumo, ctx){
     base,
     luck: ptLuckTotal(),
     dili: { ...ptDiliTotal(), auto: autoDili },
+    renhe: ptRenheTotal(),
   };
 }
 function renderPtWinScore(tsumo, ctx){
@@ -7559,6 +7760,11 @@ function renderPtWinScore(tsumo, ctx){
     if (r.dili.king) parts.push('弃王保帅 ' + ptDili.king + ' 张 +' + r.dili.king);
     dDili.textContent = '地利加成 +' + diliTotal + '（' + parts.join('、') + '）';
   }
+  const dRenhe = document.createElement('div');
+  dRenhe.className = 'pt-score-detail';
+  if (r.renhe && r.renhe.total){
+    dRenhe.textContent = '人合加成 +' + r.renhe.total + '（' + r.renhe.names.join('、') + '）';
+  }
   const dTsumo = document.createElement('div');
   dTsumo.className = 'pt-score-detail';
   if (r.tsumoPct) dTsumo.textContent = '自摸加成 +' + r.tsumoPct + '%';
@@ -7591,6 +7797,7 @@ function renderPtWinScore(tsumo, ctx){
   if (r.luck && r.luck.total) host.appendChild(dLuck);
   const diliTotalForAppend = (r.dili ? (r.dili.total || 0) : 0) + (r.dili && r.dili.auto ? (r.dili.auto.total || 0) : 0);
   if (diliTotalForAppend) host.appendChild(dDili);
+  if (r.renhe && r.renhe.total) host.appendChild(dRenhe);
   if (r.tsumoPct) host.appendChild(dTsumo);
   if (r.selfReliancePct) host.appendChild(dSelf);
   if (r.voidChampionPct) host.appendChild(dVoid);
@@ -7664,6 +7871,7 @@ function ptReset(){
   ptOpenHandPct = 200;
   ptLuck = {};
   ptDili = { triple:0, kong:0, king:0 };
+  ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
   const openHandSel = document.getElementById('pt-openhand-case');
   if (openHandSel) openHandSel.value = 'swap';
   const doraPanel = document.getElementById('pt-dora-panel');
@@ -7674,6 +7882,7 @@ function ptReset(){
   updatePtOpenHandUI();
   updatePtLuckUI();
   updatePtDiliUI();
+  updatePtRenheUI();
   ptCounts = {};
   for (const t of ptTypes) ptCounts[ptKey(t.suit, t.rank)] = 4;
   ptCloseMeldWindow();
@@ -7750,13 +7959,14 @@ window.__game = {
   setOpenHandEnabled(v){ openHandEnabled = !!v; },
   setLuckEnabled(v){ luckEnabled = !!v; },
   setDiliEnabled(v){ diliEnabled = !!v; },
+  setRenheEnabled(v){ renheEnabled = !!v; },
   activateOpenHand, offerOpenHand, resolveOpenHandOnDiscard,
   getOpenHand(){ return { offer: openHandOffer ? { ...openHandOffer } : null, enabled: openHandEnabled }; },
   setDoraEnabled(v){ doraEnabled = !!v; },
   setDora(list){ doraEnabled = true; doraState = { tiles: (list || []).map(x => ({ tile: x.tile, yang: !!x.yang, faceUp: x.faceUp !== undefined ? !!x.faceUp : !!x.yang })), additions: 0, revealed: false, yangDisabled: false }; },
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
-  goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku,
+  goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   setSortMode(m){ sortMode = m; },
