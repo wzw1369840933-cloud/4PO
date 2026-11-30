@@ -7187,6 +7187,16 @@ function ptSequencesWith(rank){
 function ptOtherColorSuit(suit){
   return suit === 's' ? 'c' : suit === 'c' ? 's' : suit === 'h' ? 'd' : suit === 'd' ? 'h' : null;
 }
+function ptIsSameColorKong(tiles){
+  if (!tiles || tiles.length !== 4) return false;
+  const colors = new Set(tiles.map(t => suitColor(t.suit)));
+  if (colors.size !== 1) return false;
+  const cnt = {};
+  for (const t of tiles) cnt[t.suit] = (cnt[t.suit] || 0) + 1;
+  const suits = Object.keys(cnt);
+  if (suits.length !== 2) return false;
+  return (cnt[suits[0]] === 3 && cnt[suits[1]] === 1) || (cnt[suits[0]] === 1 && cnt[suits[1]] === 3);
+}
 function ptBuildMeldOptions(type){
   const opts = [];
   const available = (tiles) => {
@@ -7215,12 +7225,47 @@ function ptBuildMeldOptions(type){
     push('同色杠', [t(), t(), t(), tb()]);
     push('同色杠', [t(), tb(), tb(), tb()]);
   }
+  // 暗杠：4 张完全相同；同色暗杠：3+1 / 1+3
+  push('暗杠', [t(), t(), t(), t()]);
+  if (b){
+    push('同色暗杠', [t(), t(), t(), tb()]);
+    push('同色暗杠', [t(), tb(), tb(), tb()]);
+  }
   // 碰：普通 3 张；同色碰可 2+1 或 1+2
   push('碰', [t(), t(), t()]);
   if (b){
     push('同色碰', [t(), t(), tb()]);
     push('同色碰', [t(), tb(), tb()]);
   }
+  // 补杠：已有碰 + 一张；同色补杠：补成 3+1 同色杠
+  const kakanSeen = new Set();
+  const addKakan = (targetIndex, kind, extra) => {
+    if (!available([extra])) return;
+    const m = ptMelds[targetIndex];
+    if (!m) return;
+    const key = targetIndex + '|' + kind + '|' + extra.suit + '-' + extra.rank;
+    if (kakanSeen.has(key)) return;
+    kakanSeen.add(key);
+    opts.push({
+      kind,
+      tiles: [...m.tiles.map(x => ({ suit:x.suit, rank:x.rank })), extra],
+      action: 'kakan',
+      targetIndex,
+      extra: { suit:extra.suit, rank:extra.rank },
+    });
+  };
+  ptMelds.forEach((m, idx) => {
+    if (m.kind !== '碰' && m.kind !== '同色碰') return;
+    if (!m.tiles.length || m.tiles[0].rank !== r) return;
+    if (m.kind === '碰' && m.tiles.every(x => x.suit === s && x.rank === r)){
+      addKakan(idx, '补杠', { suit:s, rank:r });
+    }
+    for (const extra of [t(), tb()]){
+      if (!extra) continue;
+      const all = [...m.tiles, extra];
+      if (ptIsSameColorKong(all)) addKakan(idx, '同色补杠', extra);
+    }
+  });
   // 吃：普通同花色，以及同色不同花的替代分支（最多替代两张，仍为同色）
   if (isNumberRank(r) || r === RANK_MAX){
     for (const seq of ptSequencesWith(r)){
@@ -7234,7 +7279,7 @@ function ptBuildMeldOptions(type){
       push('同色吃', seq.map((x, k) => ({ suit:k === selPos ? s : b, rank:x })));
     }
   }
-  const order = { '杠':0, '同色杠':1, '碰':2, '同色碰':3, '吃':4, '同色吃':5 };
+  const order = { '暗杠':0, '同色暗杠':1, '杠':2, '同色杠':3, '补杠':4, '同色补杠':5, '碰':6, '同色碰':7, '吃':8, '同色吃':9 };
   opts.sort((a, b2) => (order[a.kind] ?? 9) - (order[b2.kind] ?? 9));
   return opts;
 }
@@ -7268,6 +7313,18 @@ function ptOpenMeld(type){
   document.getElementById('pt-meld-window').classList.remove('hidden');
 }
 function ptAddMeld(opt){
+  if (opt.action === 'kakan'){
+    const target = ptMelds[opt.targetIndex];
+    if (!target || !opt.extra) return;
+    const extraKey = ptKey(opt.extra.suit, opt.extra.rank);
+    if ((ptCounts[extraKey] || 0) <= 0) return;
+    ptCounts[extraKey]--;
+    target.kind = opt.kind;
+    target.tiles.push({ suit:opt.extra.suit, rank:opt.extra.rank, id:ptTileSeq++ });
+    ptCloseMeldWindow();
+    ptRefresh();
+    return;
+  }
   if (!ptCanAddMeld()) return;
   const need = {};
   for (const t of opt.tiles){ const k = ptKey(t.suit, t.rank); need[k] = (need[k] || 0) + 1; }
