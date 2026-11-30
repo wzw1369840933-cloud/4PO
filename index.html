@@ -604,6 +604,10 @@
   .acc-sanjie .acc > summary { color: #967959; }
   .acc-sanjie > summary::before,
   .acc-sanjie .acc > summary::before { color: #967959; }
+  .acc-fengxue > summary,
+  .acc-fengxue .acc > summary { color: #00FFFF; }
+  .acc-fengxue > summary::before,
+  .acc-fengxue .acc > summary::before { color: #00FFFF; }
   .acc-lead { color: #9fc9b1; }
   #win-pattern-list .win-pattern-empty { color: #9fc9b1; font-size: 14px; text-align: center; padding: 18px 0; }
   .win-pattern-item {
@@ -1918,7 +1922,7 @@
         <details class="acc" open>
           <summary>加成得分</summary>
           <div class="acc-body">
-            <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利 / 人合 / 三街六巷）+ 百分比加成得分。</p>
+            <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月）+ 百分比加成得分。</p>
             <details class="acc acc-sub" open>
               <summary>百分比加成得分</summary>
               <div class="acc-body">
@@ -2119,6 +2123,12 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2 acc-fengxue" id="acc-fengxue">
+                  <summary>风花雪月</summary>
+                  <div class="acc-body">
+                    <p>风花雪月的整数加成会直接加到和牌得分上。</p>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -2267,7 +2277,7 @@
 
         <h3>计分</h3>
         <p><b>总得分 = 结算得分{ [（和牌得分 + 百分比加成得分） - 同色和牌惩罚 - 整数同色惩罚] ÷ 同色约数惩罚 } + 他人同色惩罚。</b></p>
-        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人合 / 三街六巷）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
+        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
 
         <p><b>同色和牌惩罚</b>：和牌张为同色张时，直接 <b>-25%</b>。</p>
         <p><b>自己同色惩罚</b>（按同色牌型 / 同色杠数量，杠优先；乘除档全部累乘/累除）：</p>
