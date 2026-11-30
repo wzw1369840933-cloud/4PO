@@ -1261,6 +1261,9 @@
   #draw-btns .draw-pick-btn.street { width: 134px; background-image: url('items/bottom/GAME/摸街牌区.svg'); }
   #draw-btns .draw-pick-btn.street:hover { background-image: url('items/bottom/GAME/摸街牌区_悬停.svg'); }
   #draw-btns .draw-pick-btn.street:active { background-image: url('items/bottom/GAME/摸街牌区_点击.svg'); }
+  #draw-btns .draw-pick-btn.gold { width: 122px; background-image: url('items/bottom/GAME/摸金_普通.svg'); filter: drop-shadow(0 0 10px rgba(255,210,80,.85)); }
+  #draw-btns .draw-pick-btn.gold:hover { background-image: url('items/bottom/GAME/摸金_悬停.svg'); filter: drop-shadow(0 0 18px rgba(255,200,40,1)); }
+  #draw-btns .draw-pick-btn.gold:active { background-image: url('items/bottom/GAME/摸金_点击.svg'); }
   /* 暗杠 / 补杠：图像按钮（普通 / 悬停 / 点击 三态） */
   #draw-btns .draw-pick-btn.ankan { width: 112px; background-image: url('items/bottom/GAME/暗杠_普通.svg?v=4'); }
   #draw-btns .draw-pick-btn.ankan:hover { background-image: url('items/bottom/GAME/暗杠_悬停.svg?v=3'); }
@@ -2026,6 +2029,9 @@
           <li>用于同色面子 / 同色将牌的<b>同色替代牌不计宝牌加成</b>（如 ♣5♠5♣5 里的 ♠5、♦3♥3 里的 ♦3）。</li>
         </ul>
 
+        <h3>公牌 / 摸金</h3>
+        <p>报听且听牌时，若阳牌中有自己的和牌张，摸牌阶段会出现<b>「摸金」</b>按钮：按自摸算，但不加自摸 25%，且该手不计所有阳牌加成。牌堆与街牌区摸完仍无人和牌时，阳牌失去加成，依次明置阴牌（各 5 秒）；听牌玩家可按「摸金」，倒计时结束时按了的玩家和牌。多名和牌时，未和牌者平摊支付；仍计入已明置阴牌加成。</p>
+
         <h3>同色复原（每回合限一次）</h3>
         <p>玩家<b>摸牌后</b>，若鸣牌区里有<b>同色替换</b>的面子，且手牌中有能把它补正的同花色牌，鸣牌区上方会出现<b>「复原」按钮</b>。点击后用手中的正常牌换下该面子里的同色牌，该面子恢复为<b>正常面子</b>；<b>被换下的那张同色牌作为本回合打出的牌置入「街牌区」</b>（可被碰 / 吃 / 杠 / 和，不可被搭）。</p>
         <p>如果同时有<b>多个</b>同色面子可以复原，点击按钮后会弹出窗口，由玩家选择复原哪一个（例如 ♥5♥5♦5 与 ♥3♥4♦5 同时可修时，选其一）。每回合只能复原一次。</p>
@@ -2684,7 +2690,8 @@ let swapAiTimers = [];
 let inspectResult = null; // 查验结果（确实听牌 / 诈听）
 // 宝牌区（每局重置；阳牌在上、阴牌在下）
 let doraEnabled = true;
-let doraState = { tiles: [], additions: 0, revealed: false };
+let doraState = { tiles: [], additions: 0, revealed: false, yangDisabled: false };
+let publicPhase = { active:false, timer:null, deadline:0, pressed:new Set(), picks:new Map(), revealedYin:0 };
 let bannedStreetKey = null; // 本回合禁止置入街牌区的牌 key（防循环）
 let claimGen = 0;          // 鸣牌窗口代数，用于作废旧的 10 秒计时器
 let claimRemaining = 10;   // 鸣牌窗口倒计时秒数
@@ -2800,6 +2807,8 @@ function startGame(opts){
   openHandOffer = null;
   clearOpenHandTimer();
   openHandDeadline = 0;
+  if (publicPhase.timer){ clearInterval(publicPhase.timer); publicPhase.timer = null; }
+  publicPhase = { active:false, timer:null, deadline:0, pressed:new Set(), picks:new Map(), revealedYin:0 };
   resetSwapState();
   let carry = (opts.streets || [[],[],[],[]]).map(st => (st || []).slice());
   const need = START_TILES * PLAYER_COUNT + 1;
@@ -2877,7 +2886,7 @@ function startGame(opts){
 
 // ---------------- 宝牌 ----------------
 function initDora(){
-  doraState = { tiles: [], additions: 0, revealed: false };
+  doraState = { tiles: [], additions: 0, revealed: false, yangDisabled: false };
   if (!doraEnabled) { renderDora(); return; }
   const drawn = [];
   for (let i = 0; i < 5 && wall.length > 0; i++) drawn.push(wall.shift()); // 牌堆底
@@ -2979,6 +2988,7 @@ function calcDoraPct(hand, melds){
   const allTiles = hand.concat(...(melds || []).map(m => m.tiles || []));
   for (const d of doraState.tiles){
     if (!d.faceUp) continue;
+    if (d.yang && doraState.yangDisabled) continue;
     const amount = d.yang ? 25 : 50;
     let count = 0;
     for (const t of allTiles){
@@ -4312,11 +4322,15 @@ function advanceTurn(){
     voidChampionTurn();
     return;
   }
+  if (currentSeat !== 0 && players[currentSeat]){
+    const aiGold = goldWaitFor(players[currentSeat], true);
+    if (aiGold){ useGoldWin(currentSeat, aiGold); return; }
+  }
   // 牌堆已空：改为从街牌区摸牌并直接打入牌河（不走摸牌选择）
   if (wall.length === 0){ wallStreetDiscard(currentSeat); return; }
   // 摸牌优先级：牌堆 → 他人街牌区 → 自己街牌区；人类可在此选择
   // 只有自己街牌区有牌时，也可以选择从自己的街牌区摸牌
-  if (currentSeat === 0 && (anyOpponentStreet() || players[0].street.length > 0)){
+  if (currentSeat === 0 && (anyOpponentStreet() || players[0].street.length > 0 || goldWaitFor(players[0], true))){
     phase = 'draw-choice';
     drawChoice = true; drawFromStreet = false;
     render();
@@ -4695,12 +4709,13 @@ function detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin){
   }
   return out;
 }
-function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet){
+function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
+  opts = opts || {};
   phase = 'over';
   recordHandResult('win', [seat]);
   const p = players[seat];
   p.revealed = true;
-  revealDoraYin();
+  if (!opts.noRevealYin) revealDoraYin();
   const ownStreet = !!fromOwnStreet;
   const winHand = p.hand.slice();
   if (winTile && !winHand.some(t => t.id === winTile.id)) winHand.push(winTile);
@@ -4709,7 +4724,11 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet){
   const sameColorWin = !!(winTile && !isNormalTile(handBeforeWin, p.melds.length, winTile));
   // 宝牌 + 王牌 + 和牌牌型 + 同色惩罚：统一走带标签的结算公式
   const jokerBonus = calcJokerBonus(winHand, p.melds);
-  const doraBonus = calcDoraPct(winHand, p.melds);
+  let doraBonus = calcDoraPct(winHand, p.melds);
+  if (opts.suppressYang && doraBonus.parts){
+    const yinParts = doraBonus.parts.filter(part => !part.yang);
+    doraBonus = { ...doraBonus, parts: yinParts, pct: yinParts.reduce((sum, part) => sum + part.pct, 0) };
+  }
   const patternCtx = buildPatternContext(winHand, p.melds, {
     winTile, isTsumo, seat, dealerSeat,
     riichi: !!p.riichi, roundNo, handNo,
@@ -4730,7 +4749,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet){
     integerBonusScore: luckInteger,
     jokerPct: jokerBonus.pct,
     doraPct: doraBonus.pct,
-    tsumoPct: isTsumo ? 25 : 0,
+    tsumoPct: (isTsumo && !opts.noTsumoPct) ? 25 : 0,
     selfReliancePct: ownStreet ? 25 : 0,
     voidChampionPct: p.voidChampion ? 50 : 0,
     openHandPct: p.openHandPct || 0,
@@ -4739,12 +4758,12 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet){
     otherGroups,
   });
   const score = settlement.settlementScore;
-  const winName = isTsumo ? '自摸' : (discarderSeat!=null ? ('荣和（'+players[discarderSeat].name+' 放铳）') : '荣和');
+  const winName = opts.publicGold ? '公牌和（自摸算）' : (isTsumo ? '自摸' : (discarderSeat!=null ? ('荣和（'+players[discarderSeat].name+' 放铳）') : '荣和'));
   const tileTxt = winTile ? ('和牌张 ' + tileText(winTile) + '，') : '';
   const patternNames = patternHits.map(h => h.def.name + ' ' + winPatternBonusText(h.def)).join('　');
   const bonusTxt = (jokerBonus.pct > 0 ? ('王牌加成 +' + jokerBonus.pct + '%，') : '')
                  + (doraBonus.pct > 0 ? ('宝牌加成 +' + doraBonus.pct + '%，') : '')
-                 + (isTsumo ? '自摸加成 +25%，' : '')
+                 + ((isTsumo && !opts.noTsumoPct) ? '自摸加成 +25%，' : '')
                  + (ownStreet ? '自力更生 +25%，' : '')
                  + (p.voidChampion ? '虚空冠军 +50%，' : '')
                  + (p.openHand ? '明牌 +' + p.openHandPct + '%，' : '')
@@ -4758,26 +4777,28 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet){
     if (otherGroups && otherGroups.total) parts.push('放铳方同色惩罚：+' + settlement.otherSameColor.integerBonus + (settlement.otherSameColor.multiplierLabel ? '，' + settlement.otherSameColor.multiplierLabel : ''));
     log('结算明细：' + parts.join('；') + '。', true);
   }
-  if (score > 0){
-    if (isTsumo){
-      for (let i=0;i<PLAYER_COUNT;i++) if (i!==seat) log(players[i].name + ' 支付 ' + score + ' 分给 ' + p.name + '（MVP 简化计分）');
-    } else if (discarderSeat != null){
-      log(players[discarderSeat].name + ' 支付 ' + score + ' 分给 ' + p.name + '（MVP 简化计分）');
-    }
-  } else if (score < 0){
-    const amount = Math.abs(score);
-    if (isTsumo){
-      const others = [];
-      for (let i=0;i<PLAYER_COUNT;i++) if (i!==seat) others.push(i);
-      const base = Math.floor(amount / others.length);
-      const rem = amount - base * others.length;
-      const remSeat = (seat !== dealerSeat) ? dealerSeat : ((seat + 2) % PLAYER_COUNT);
-      for (const i of others){
-        const recv = base + (i === remSeat ? rem : 0);
-        if (recv > 0) log(p.name + ' 支付 ' + recv + ' 分给 ' + players[i].name + '（负分结算）');
+  if (!opts.skipPayment){
+    if (score > 0){
+      if (isTsumo){
+        for (let i=0;i<PLAYER_COUNT;i++) if (i!==seat) log(players[i].name + ' 支付 ' + score + ' 分给 ' + p.name + '（MVP 简化计分）');
+      } else if (discarderSeat != null){
+        log(players[discarderSeat].name + ' 支付 ' + score + ' 分给 ' + p.name + '（MVP 简化计分）');
       }
-    } else if (discarderSeat != null){
-      log(p.name + ' 支付 ' + amount + ' 分给 ' + players[discarderSeat].name + '（负分结算）');
+    } else if (score < 0){
+      const amount = Math.abs(score);
+      if (isTsumo){
+        const others = [];
+        for (let i=0;i<PLAYER_COUNT;i++) if (i!==seat) others.push(i);
+        const base = Math.floor(amount / others.length);
+        const rem = amount - base * others.length;
+        const remSeat = (seat !== dealerSeat) ? dealerSeat : ((seat + 2) % PLAYER_COUNT);
+        for (const i of others){
+          const recv = base + (i === remSeat ? rem : 0);
+          if (recv > 0) log(p.name + ' 支付 ' + recv + ' 分给 ' + players[i].name + '（负分结算）');
+        }
+      } else if (discarderSeat != null){
+        log(p.name + ' 支付 ' + amount + ' 分给 ' + players[discarderSeat].name + '（负分结算）');
+      }
     }
   }
   // 亮出手牌：按「型」排列；和牌张放最右侧并隔开显示（和摸牌时一样）
@@ -4799,6 +4820,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet){
     baseScore,
     integerBonusScore: settlement.integerBonusScore,
     luckYaku,
+    publicGold: !!opts.publicGold,
     jokerPct: jokerBonus.pct,
     jokerParts: (jokerBonus.parts || []).slice(),
     jokerScore: Math.round(settlement.handScore * jokerBonus.pct / 100),
@@ -4839,12 +4861,145 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet){
     log('同色和牌：' + p.name + ' 的手牌与鸣牌区（' + moved.length + ' 张）洗乱后放进街牌区，下一局保留', true);
   }
   render();
+  return score;
 }
 function gameDraw(){
+  if (publicPhase.active) return;
+  if (startPublicPhase()) return;
+  finishGameDraw();
+}
+function finishGameDraw(){
+  publicPhase.active = false;
+  if (publicPhase.timer){ clearInterval(publicPhase.timer); publicPhase.timer = null; }
   phase = 'over';
   recordHandResult('draw', []);
-  log('流局：牌墙摸完，无人和牌。');
+  log('流局：牌墙与街牌区摸完，无人和牌。');
   render();
+}
+function tileMatchesWait(tile, waits){
+  if (!tile) return false;
+  return (waits || []).some(w => w.suit === tile.suit && (w.rank || 0) === (tile.rank || 0));
+}
+function goldWaitFor(p, yangOnly){
+  if (!doraEnabled || !doraState || !p || p.voidChampion || !p.riichi) return null;
+  if (yangOnly && doraState.yangDisabled) return null;
+  const waits = winningTiles(p.hand, p.melds.length);
+  if (!waits.length) return null;
+  for (const d of doraState.tiles){
+    if (!d.faceUp) continue;
+    if (yangOnly && !d.yang) continue;
+    if (tileMatchesWait(d.tile, waits)) return d.tile;
+  }
+  return null;
+}
+function useGoldWin(seat, tile){
+  const p = players[seat];
+  if (!p || p.voidChampion || !goldWaitFor(p, true)) return;
+  drawChoice = false;
+  log(p.name + ' 摸金：使用阳牌公牌 ' + tileText(tile) + ' 和牌（按自摸算，不计自摸/阳牌加成）。', true);
+  declareWin(seat, null, true, tile, false, { publicGold:true, noTsumoPct:true, suppressYang:true });
+}
+function startPublicPhase(){
+  if (!doraEnabled || !doraState || !doraState.tiles.length) return false;
+  if (publicPhase.active) return true;
+  publicPhase = { active:true, timer:null, deadline:0, pressed:new Set(), picks:new Map(), revealedYin:0 };
+  doraState.yangDisabled = true;
+  phase = 'public-tile';
+  log('牌堆与街牌区摸完：所有阳牌失去加成，依次明置阴牌，进入公牌阶段。', true);
+  renderDora();
+  revealNextPublicYin();
+  return true;
+}
+function revealNextPublicYin(){
+  if (!publicPhase.active) return;
+  const yin = doraState.tiles.find(d => !d.yang && !d.faceUp);
+  if (yin){
+    yin.faceUp = true;
+    publicPhase.revealedYin++;
+    log('公牌阶段：明置阴牌 ' + tileText(yin.tile) + '（5 秒内可摸金）。', true);
+    renderDora();
+  } else if (publicPhase.revealedYin === 0){
+    log('公牌阶段：没有阴牌可明置，使用已明置的阳牌。', true);
+  }
+  publicPhase.pressed.clear();
+  publicPhase.picks.clear();
+  for (let s = 1; s < PLAYER_COUNT; s++){
+    const p = players[s];
+    if (!p || p.isHuman) continue;
+    const t = goldWaitFor(p, false);
+    if (t){
+      publicPhase.pressed.add(s);
+      publicPhase.picks.set(s, t);
+      log(p.name + ' 摸金：使用公牌 ' + tileText(t), true);
+    }
+  }
+  publicPhase.deadline = Date.now() + 5000;
+  startPublicCountdown();
+  render();
+}
+function startPublicCountdown(){
+  if (publicPhase.timer) clearInterval(publicPhase.timer);
+  publicPhase.timer = setInterval(() => {
+    if (!publicPhase.active){ clearInterval(publicPhase.timer); publicPhase.timer = null; return; }
+    if (Date.now() >= publicPhase.deadline){
+      clearInterval(publicPhase.timer); publicPhase.timer = null;
+      resolvePublicCountdown();
+      return;
+    }
+    const el = document.getElementById('hint');
+    if (el){
+      const left = Math.max(0, Math.ceil((publicPhase.deadline - Date.now()) / 1000));
+      el.textContent = publicPhase.pressed.has(0)
+        ? '公牌阶段：已摸金，等待倒计时结束（' + left + ' 秒）'
+        : (canHumanPublicGold()
+          ? '公牌阶段：' + left + ' 秒，按「摸金」使用公牌和牌'
+          : '公牌阶段：' + left + ' 秒，等待其他玩家摸金');
+    }
+  }, 250);
+}
+function canHumanPublicGold(){
+  const p = players[0];
+  return !!(publicPhase.active && p && !p.voidChampion && !publicPhase.pressed.has(0) && goldWaitFor(p, false));
+}
+function pressPublicGold(){
+  if (!canHumanPublicGold()) return;
+  const p = players[0];
+  const tile = goldWaitFor(p, false);
+  if (!tile) return;
+  publicPhase.pressed.add(0);
+  publicPhase.picks.set(0, tile);
+  log('你 摸金：使用公牌 ' + tileText(tile) + '，等待倒计时结束。', true);
+  render();
+}
+function resolvePublicCountdown(){
+  if (!publicPhase.active) return;
+  if (publicPhase.pressed.size > 0){ settlePublicWinners(); return; }
+  const next = doraState.tiles.find(d => !d.yang && !d.faceUp);
+  if (next){ revealNextPublicYin(); return; }
+  finishGameDraw();
+}
+function settlePublicWinners(){
+  if (!publicPhase.active) return;
+  const seats = [...publicPhase.pressed];
+  publicPhase.active = false;
+  if (publicPhase.timer){ clearInterval(publicPhase.timer); publicPhase.timer = null; }
+  if (!seats.length){ finishGameDraw(); return; }
+  const opts = { publicGold:true, noTsumoPct:true, suppressYang:true, noRevealYin:true };
+  if (seats.length === 1){
+    declareWin(seats[0], null, true, publicPhase.picks.get(seats[0]), false, opts);
+    return;
+  }
+  const scores = [];
+  for (const s of seats){
+    scores.push(declareWin(s, null, true, publicPhase.picks.get(s), false, { ...opts, skipPayment:true }));
+  }
+  const total = scores.reduce((a, b) => a + b, 0);
+  const others = [];
+  for (let i = 0; i < PLAYER_COUNT; i++) if (!seats.includes(i)) others.push(i);
+  if (others.length){
+    const each = Math.round(total / others.length);
+    log('公牌多响：' + others.map(i => players[i].name).join('、') + ' 各支付 ' + each + ' 分，平摊给 ' + seats.map(i => players[i].name).join('、') + '。', true);
+  }
 }
 
 // ---------------- AI ----------------
@@ -5593,6 +5748,13 @@ function render(){
     hint = '摸牌阶段：选择摸牌堆，或从他人街牌区拿顶牌';
   } else if (daGivePending){
     hint = '搭牌：点击一张手牌放入街牌区，然后获得搭到的牌';
+  } else if (publicPhase.active){
+    const left = Math.max(0, Math.ceil((publicPhase.deadline - Date.now()) / 1000));
+    hint = publicPhase.pressed.has(0)
+      ? '公牌阶段：已摸金，等待倒计时结束（' + left + ' 秒）'
+      : (canHumanPublicGold()
+        ? '公牌阶段：' + left + ' 秒内按「摸金」使用公牌和牌'
+        : '公牌阶段：' + left + ' 秒，等待其他玩家摸金');
   } else if (phase === 'claim' && pendingClaim){
     hint = '请选择要执行的动作';
     if (pendingClaim.type === 'tsumo' && pendingClaim.seat === 0 && players[0] && players[0].voidChampion){
@@ -5833,6 +5995,12 @@ function renderWinModal(){
       lb.className = 'win-joker-bonus';
       lb.textContent = '天运：' + info.luckYaku.map(y => y.name + ' +' + y.score).join('、') + ' 分';
       panel.appendChild(lb);
+    }
+    if (info.publicGold){
+      const gb = document.createElement('div');
+      gb.className = 'win-joker-bonus';
+      gb.textContent = '公牌和：按自摸算，不计自摸加成与阳牌宝牌加成';
+      panel.appendChild(gb);
     }
     if (info.patterns && info.patterns.length && (info.patternPct || info.patternPoints)){
       const pb = document.createElement('div');
@@ -6122,8 +6290,12 @@ function renderActions(){
     drawBtns.appendChild(b);
     drawBtns.classList.remove('hidden');
   };
-  if (drawChoice){
+  if (publicPhase.active){
+    if (canHumanPublicGold()) addPick('摸金', 'gold', () => pressPublicGold());
+  } else if (drawChoice){
     addPick('摸牌堆', 'wall', () => humanDraw('wall'));
+    const publicGold = goldWaitFor(players[0], true);
+    if (publicGold) addPick('摸金', 'gold', () => useGoldWin(0, publicGold));
     addPick('摸街牌区', 'street', () => humanDraw('street'));
   } else if (phase === 'claim' && pendingClaim){
     const c = pendingClaim;
@@ -7255,7 +7427,7 @@ document.getElementById('pt-win-close').addEventListener('click', ptHideWin);
 
 // 暴露给自动化测试 / 调试（不影响正常游玩）
 window.__game = {
-  startGame, humanClickTile, humanClaim, humanClaimOption, humanDraw, streetPickFrom, canWin, canWinStrict, isNormalTile, winningTiles, winningTilesStrict, canRonAgainst, playerDraw, declareWin, onDeclineRon, applySortToSelf, patternSortTiles, doKakan, doAnkan, kongDraw, collectClaimOptions, repairCandidates, doRepair, meldMajorSuit, render, aiDoTurn, calcJokerBonus, jokerMeldBonus, isJoker, canWinWithJokers,
+  startGame, humanClickTile, humanClaim, humanClaimOption, humanDraw, advanceTurn, streetPickFrom, canWin, canWinStrict, isNormalTile, winningTiles, winningTilesStrict, canRonAgainst, playerDraw, declareWin, onDeclineRon, applySortToSelf, patternSortTiles, doKakan, doAnkan, kongDraw, collectClaimOptions, repairCandidates, doRepair, meldMajorSuit, render, aiDoTurn, calcJokerBonus, jokerMeldBonus, isJoker, canWinWithJokers,
   startRound, nextHand, dealerAdvance, handEndsRound, recordHandResult, wallStreetDiscard, wallStreetSources, wallEndPickFrom, tileEl, meldTileSpecs, restartAction, restartCurrentHand,
   toggleSwapPick, confirmSwap, finishSwapForHuman, aiSwap, finishSwapPhase, tickSwap,
   toggleReady, inspectReady, declareVoidChampion, voidChampionTurn, playerDiscard,
@@ -7275,9 +7447,11 @@ window.__game = {
   activateOpenHand, offerOpenHand, resolveOpenHandOnDiscard,
   getOpenHand(){ return { offer: openHandOffer ? { ...openHandOffer } : null, enabled: openHandEnabled }; },
   setDoraEnabled(v){ doraEnabled = !!v; },
-  setDora(list){ doraEnabled = true; doraState = { tiles: (list || []).map(x => ({ tile: x.tile, yang: !!x.yang, faceUp: x.faceUp !== undefined ? !!x.faceUp : !!x.yang })), additions: 0, revealed: false }; },
+  setDora(list){ doraEnabled = true; doraState = { tiles: (list || []).map(x => ({ tile: x.tile, yang: !!x.yang, faceUp: x.faceUp !== undefined ? !!x.faceUp : !!x.yang })), additions: 0, revealed: false, yangDisabled: false }; },
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
+  goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold,
+  getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   setSortMode(m){ sortMode = m; },
   setCurrentSeat(s){ currentSeat = s; },
