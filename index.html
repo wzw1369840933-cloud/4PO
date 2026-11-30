@@ -176,6 +176,15 @@
   .pt-renhe-btn:hover { background: rgba(255,0,214,.24); }
   .pt-renhe-btn.on { background: #FF00D6; color: #fff; border-color: #ff7ae7; }
   .pt-renhe-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .pt-sanjie-head { color: #967959; font-weight: 800; font-size: 13px; margin-top: 2px; }
+  .pt-sanjie-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
+  .pt-sanjie-btn {
+    border: 1px solid rgba(150,121,89,.6); background: rgba(150,121,89,.12);
+    color: #5c472f; border-radius: 7px; padding: 5px 2px; font-size: 11px;
+    font-weight: 800; cursor: pointer;
+  }
+  .pt-sanjie-btn:hover { background: rgba(150,121,89,.26); }
+  .pt-sanjie-btn.on { background: #967959; color: #fff; border-color: #c4a47c; }
   @keyframes ptVoidPulse {
     0%, 100% { box-shadow: 0 0 4px rgba(255,60,60,.5); }
     50% { box-shadow: 0 0 16px rgba(255,0,0,.95); }
@@ -1853,11 +1862,6 @@
               <button class="pt-renhe-btn" data-renhe="backwater">背水 +36</button>
               <button class="pt-renhe-btn" data-renhe="ippatsu">一发入魂 +16</button>
               <button class="pt-renhe-btn" data-renhe="godfather">义父 +8</button>
-              <button class="pt-renhe-btn" data-renhe="qibing">奇兵 +8</button>
-              <button class="pt-renhe-btn" data-renhe="streetClear">街中清 +8</button>
-              <button class="pt-renhe-btn" data-renhe="streetRat">过街老鼠 +48</button>
-              <button class="pt-renhe-btn" data-renhe="fearless">无畏 +16</button>
-              <button class="pt-renhe-btn" data-renhe="streetKing">街头霸王 +24</button>
             </div>
             <div class="pt-dili-row">
               <span>庄/连庄 ×</span>
@@ -1871,11 +1875,19 @@
               <b id="pt-renhe-loss">0</b>
               <button class="pt-dili-step" data-renhe-count="loss" data-delta="1">＋</button>
             </div>
+            <div class="pt-sanjie-head">三街六巷</div>
+            <div class="pt-sanjie-grid">
+              <button class="pt-sanjie-btn" data-sanjie="qibing">奇兵 +8</button>
+              <button class="pt-sanjie-btn" data-sanjie="streetClear">街中清 +8</button>
+              <button class="pt-sanjie-btn" data-sanjie="streetRat">过街老鼠 +48</button>
+              <button class="pt-sanjie-btn" data-sanjie="fearless">无畏 +16</button>
+              <button class="pt-sanjie-btn" data-sanjie="streetKing">街头霸王 +24</button>
+            </div>
             <div class="pt-dili-row">
               <span>坐镇江山 ×王牌</span>
-              <button class="pt-dili-step" data-renhe-count="sitting" data-delta="-1">−</button>
-              <b id="pt-renhe-sitting">0</b>
-              <button class="pt-dili-step" data-renhe-count="sitting" data-delta="1">＋</button>
+              <button class="pt-dili-step" data-sanjie-count="sitting" data-delta="-1">−</button>
+              <b id="pt-sanjie-sitting">0</b>
+              <button class="pt-dili-step" data-sanjie-count="sitting" data-delta="1">＋</button>
             </div>
           </div>
         </div>
@@ -2075,6 +2087,12 @@
                       <summary>连败 +8 起（每多一次×2）</summary>
                       <div class="acc-body"><p>连续至少两局未和牌后，下一局和牌 +8；连续三局 +16、四局 +32，以此类推。</p></div>
                     </details>
+                  </div>
+                </details>
+                <details class="acc acc-sub2 acc-sanjie" id="acc-sanjie">
+                  <summary>三街六巷</summary>
+                  <div class="acc-body">
+                    <p>三街六巷的整数加成会直接加到和牌得分上。</p>
                     <details class="acc acc-sub2">
                       <summary>奇兵 +8</summary>
                       <div class="acc-body"><p>本局至少修复三个同色面子，且鸣牌区里已经没有同色面子。</p></div>
@@ -2099,12 +2117,6 @@
                       <summary>坐镇江山 +8/张</summary>
                       <div class="acc-body"><p>和牌时自己的街牌区里每有一张王牌，+8。</p></div>
                     </details>
-                  </div>
-                </details>
-                <details class="acc acc-sub2 acc-sanjie" id="acc-sanjie">
-                  <summary>三街六巷</summary>
-                  <div class="acc-body">
-                    <p>三街六巷的整数加成会直接加到和牌得分上。</p>
                   </div>
                 </details>
               </div>
@@ -5027,21 +5039,21 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold){
   }
   if (called.size === PLAYER_COUNT - 1) out.push({ id:'godfather', name:'义父', score:8 });
   if ((p.repairCount || 0) >= 3 && melds.every(m => m.tiles.every(isJoker) || !hasSubstitution(m.tiles))){
-    out.push({ id:'qibing', name:'奇兵', score:8 });
+    out.push({ id:'qibing', name:'奇兵', score:8, cat:'sanjie' });
   }
-  if (p.street.length === 0) out.push({ id:'streetClear', name:'街中清', score:8 });
-  if (!p.wallDrawnAfterSetup && !publicGold) out.push({ id:'streetRat', name:'过街老鼠', score:48 });
+  if (p.street.length === 0) out.push({ id:'streetClear', name:'街中清', score:8, cat:'sanjie' });
+  if (!p.wallDrawnAfterSetup && !publicGold) out.push({ id:'streetRat', name:'过街老鼠', score:48, cat:'sanjie' });
   const streetLen = p.street.length;
   const otherStreetLens = players.filter((q, i) => i !== seat).map(q => q.street.length);
   if (streetLen > 0 && otherStreetLens.every(n => streetLen > n)){
-    out.push({ id:'fearless', name:'无畏', score:16 });
+    out.push({ id:'fearless', name:'无畏', score:16, cat:'sanjie' });
   }
   if (streetLen > 0 && otherStreetLens.every(n => n === 0)){
-    out.push({ id:'streetKing', name:'街头霸王', score:24 });
+    out.push({ id:'streetKing', name:'街头霸王', score:24, cat:'sanjie' });
   }
   const streetJokers = p.street.filter(isJoker).length;
   if (streetJokers > 0){
-    out.push({ id:'sitting', name:'坐镇江山', score:streetJokers * 8, count:streetJokers });
+    out.push({ id:'sitting', name:'坐镇江山', score:streetJokers * 8, count:streetJokers, cat:'sanjie' });
   }
   if (seat === dealerSeat){
     const dealerScore = 4 * Math.pow(2, Math.max(0, dealerTenureHands - 1));
@@ -5088,8 +5100,10 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const diliYaku = detectDiliYaku(p, winHand);
   const diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);
   const publicWin = !!opts.publicGold;
-  const renheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin);
-  const renheInteger = renheYaku.reduce((a, y) => a + y.score, 0);
+  const allRenheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin);
+  const renheYaku = allRenheYaku.filter(y => y.cat !== 'sanjie');
+  const sanjieYaku = allRenheYaku.filter(y => y.cat === 'sanjie');
+  const renheInteger = allRenheYaku.reduce((a, y) => a + y.score, 0);
   const baseScore = isTsumo ? 8 : 4;
   const settlement = calcSettlementScore({
     baseScore,
@@ -5119,6 +5133,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
                  + (luckYaku.length ? ('天运 ' + luckYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (diliYaku.length ? ('地利 ' + diliYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (renheYaku.length ? ('人合 ' + renheYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
+                 + (sanjieYaku.length ? ('三街六巷 ' + sanjieYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (patternHits.length && (patternSum.pct || patternSum.points) ? ('牌型加成 ' + (patternSum.pct ? '+' + patternSum.pct + '%' : '') + (patternSum.points ? (patternSum.pct ? ' +' : '+') + patternSum.points + '分' : '') + '（' + patternNames + '），') : '');
   log('🎉 ' + p.name + ' ' + winName + ' 和牌！' + tileTxt + bonusTxt + '得分 ' + signedScoreText(score), true);
   if (sameColorWin || selfGroups.total || (otherGroups && otherGroups.total)){
@@ -5174,6 +5189,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     diliYaku,
     diliInteger,
     renheYaku,
+    sanjieYaku,
     renheInteger,
     publicGold: !!opts.publicGold,
     jokerPct: jokerBonus.pct,
@@ -6390,6 +6406,12 @@ function renderWinModal(){
       rb.textContent = '人合：' + info.renheYaku.map(y => y.name + ' +' + y.score).join('、') + ' 分';
       panel.appendChild(rb);
     }
+    if (info.sanjieYaku && info.sanjieYaku.length){
+      const sb = document.createElement('div');
+      sb.className = 'win-joker-bonus';
+      sb.textContent = '三街六巷：' + info.sanjieYaku.map(y => y.name + ' +' + y.score).join('、') + ' 分';
+      panel.appendChild(sb);
+    }
     if (info.publicGold){
       const gb = document.createElement('div');
       gb.className = 'win-joker-bonus';
@@ -7100,15 +7122,20 @@ let ptLastHandTileId = null, ptLastWinCtx = null, ptLastWinTsumo = false;
 let ptDoraYang = 0, ptDoraYin = 0, ptHandYang = 0, ptHandYin = 0, ptDoraBuilt = false, ptSelfReliance = false, ptVoidChampion = false, ptOpenHandOn = false, ptOpenHandPct = 200;
 let ptLuck = {};
 let ptDili = { triple:0, kong:0, king:0 };
-let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, dealer:0, loss:0, sitting:0 };
+let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
+let ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
 const PT_RENHE_VALUES = {
   noHelp:16, unrivaled:32, guoshi:48, beggar:8, godson:16,
   three:4, backwater:36, ippatsu:16, godfather:8,
-  qibing:8, streetClear:8, streetRat:48, fearless:16, streetKing:24,
 };
 const PT_RENHE_NAMES = {
   noHelp:'不求人', unrivaled:'一骑绝尘', guoshi:'国士无双', beggar:'全求人', godson:'义子',
   three:'三姓家奴', backwater:'背水', ippatsu:'一发入魂', godfather:'义父',
+};
+const PT_SANJIE_VALUES = {
+  qibing:8, streetClear:8, streetRat:48, fearless:16, streetKing:24,
+};
+const PT_SANJIE_NAMES = {
   qibing:'奇兵', streetClear:'街中清', streetRat:'过街老鼠', fearless:'无畏', streetKing:'街头霸王',
 };
 const PT_LUCK = {
@@ -7276,11 +7303,6 @@ function ptRenheTotal(){
     const score = PT_RENHE_VALUES[id];
     if (score > 0){ total += score; names.push(PT_RENHE_NAMES[id] + '+' + score); }
   }
-  if (ptRenhe.sitting > 0){
-    const ss = ptRenhe.sitting * 8;
-    total += ss;
-    names.push('坐镇江山+' + ss);
-  }
   if (ptRenhe.dealer >= 1){
     const ds = 4 * Math.pow(2, ptRenhe.dealer - 1);
     total += ds;
@@ -7293,6 +7315,22 @@ function ptRenheTotal(){
   }
   return { total, names };
 }
+function ptSanjieTotal(){
+  let total = 0;
+  const names = [];
+  for (const id of Object.keys(PT_SANJIE_VALUES)){
+    if (!ptSanjie[id]) continue;
+    const score = PT_SANJIE_VALUES[id];
+    total += score;
+    names.push(PT_SANJIE_NAMES[id] + '+' + score);
+  }
+  if (ptSanjie.sitting > 0){
+    const ss = ptSanjie.sitting * 8;
+    total += ss;
+    names.push('坐镇江山+' + ss);
+  }
+  return { total, names };
+}
 function updatePtRenheUI(){
   document.querySelectorAll('.pt-renhe-btn').forEach(btn => {
     const id = btn.getAttribute('data-renhe');
@@ -7300,10 +7338,16 @@ function updatePtRenheUI(){
   });
   const d = document.getElementById('pt-renhe-dealer');
   const l = document.getElementById('pt-renhe-loss');
-  const s = document.getElementById('pt-renhe-sitting');
   if (d) d.textContent = String(ptRenhe.dealer);
   if (l) l.textContent = String(ptRenhe.loss);
-  if (s) s.textContent = String(ptRenhe.sitting);
+}
+function updatePtSanjieUI(){
+  document.querySelectorAll('.pt-sanjie-btn').forEach(btn => {
+    const id = btn.getAttribute('data-sanjie');
+    if (ptSanjie[id]) btn.classList.add('on'); else btn.classList.remove('on');
+  });
+  const s = document.getElementById('pt-sanjie-sitting');
+  if (s) s.textContent = String(ptSanjie.sitting);
 }
 function togglePtRenhe(id){
   if (!(id in PT_RENHE_VALUES)) return;
@@ -7314,8 +7358,18 @@ function togglePtRenhe(id){
 function changePtRenheCount(id, delta){
   if (id === 'dealer') ptRenhe.dealer = Math.max(0, ptRenhe.dealer + delta);
   if (id === 'loss') ptRenhe.loss = Math.max(0, ptRenhe.loss + delta);
-  if (id === 'sitting') ptRenhe.sitting = Math.max(0, ptRenhe.sitting + delta);
   updatePtRenheUI();
+  if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
+}
+function togglePtSanjie(id){
+  if (!(id in PT_SANJIE_VALUES)) return;
+  ptSanjie[id] = !ptSanjie[id];
+  updatePtSanjieUI();
+  if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
+}
+function changePtSanjieCount(id, delta){
+  if (id === 'sitting') ptSanjie.sitting = Math.max(0, ptSanjie.sitting + delta);
+  updatePtSanjieUI();
   if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
 }
 function ptAutoDili(){
@@ -7412,6 +7466,12 @@ function buildPtDoraControls(){
   document.querySelectorAll('[data-renhe-count]').forEach(btn => {
     btn.addEventListener('click', () => changePtRenheCount(btn.getAttribute('data-renhe-count'), Number(btn.getAttribute('data-delta')) || 0));
   });
+  document.querySelectorAll('.pt-sanjie-btn').forEach(btn => {
+    btn.addEventListener('click', () => togglePtSanjie(btn.getAttribute('data-sanjie')));
+  });
+  document.querySelectorAll('[data-sanjie-count]').forEach(btn => {
+    btn.addEventListener('click', () => changePtSanjieCount(btn.getAttribute('data-sanjie-count'), Number(btn.getAttribute('data-delta')) || 0));
+  });
   updatePtDoraUI();
   updatePtSelfUI();
   updatePtVoidUI();
@@ -7419,6 +7479,7 @@ function buildPtDoraControls(){
   updatePtLuckUI();
   updatePtDiliUI();
   updatePtRenheUI();
+  updatePtSanjieUI();
 }
 
 function openPatternTest(){
@@ -7797,7 +7858,7 @@ function calcPtWinScore(tsumo, ctx){
     baseScore: base,
     patternPct: sum.pct,
     patternPoints: sum.points,
-    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total,
+    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total + ptSanjieTotal().total,
     jokerPct: joker.pct,
     doraPct: ptDoraPct(),
     tsumoPct: tsumo ? 25 : 0,
@@ -7826,6 +7887,7 @@ function calcPtWinScore(tsumo, ctx){
     luck: ptLuckTotal(),
     dili: { ...ptDiliTotal(), auto: autoDili },
     renhe: ptRenheTotal(),
+    sanjie: ptSanjieTotal(),
   };
 }
 function renderPtWinScore(tsumo, ctx){
@@ -7871,6 +7933,12 @@ function renderPtWinScore(tsumo, ctx){
   if (r.renhe && r.renhe.total){
     dRenhe.textContent = '人合加成 +' + r.renhe.total + '（' + r.renhe.names.join('、') + '）';
   }
+  const dSanjie = document.createElement('div');
+  dSanjie.className = 'pt-score-detail';
+  dSanjie.style.color = '#c4a47c';
+  if (r.sanjie && r.sanjie.total){
+    dSanjie.textContent = '三街六巷加成 +' + r.sanjie.total + '（' + r.sanjie.names.join('、') + '）';
+  }
   const dTsumo = document.createElement('div');
   dTsumo.className = 'pt-score-detail';
   if (r.tsumoPct) dTsumo.textContent = '自摸加成 +' + r.tsumoPct + '%';
@@ -7904,6 +7972,7 @@ function renderPtWinScore(tsumo, ctx){
   const diliTotalForAppend = (r.dili ? (r.dili.total || 0) : 0) + (r.dili && r.dili.auto ? (r.dili.auto.total || 0) : 0);
   if (diliTotalForAppend) host.appendChild(dDili);
   if (r.renhe && r.renhe.total) host.appendChild(dRenhe);
+  if (r.sanjie && r.sanjie.total) host.appendChild(dSanjie);
   if (r.tsumoPct) host.appendChild(dTsumo);
   if (r.selfReliancePct) host.appendChild(dSelf);
   if (r.voidChampionPct) host.appendChild(dVoid);
@@ -7977,7 +8046,8 @@ function ptReset(){
   ptOpenHandPct = 200;
   ptLuck = {};
   ptDili = { triple:0, kong:0, king:0 };
-  ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, dealer:0, loss:0, sitting:0 };
+  ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
+  ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
   const openHandSel = document.getElementById('pt-openhand-case');
   if (openHandSel) openHandSel.value = 'swap';
   const doraPanel = document.getElementById('pt-dora-panel');
@@ -7989,6 +8059,7 @@ function ptReset(){
   updatePtLuckUI();
   updatePtDiliUI();
   updatePtRenheUI();
+  updatePtSanjieUI();
   ptCounts = {};
   for (const t of ptTypes) ptCounts[ptKey(t.suit, t.rank)] = 4;
   ptCloseMeldWindow();
