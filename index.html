@@ -6867,12 +6867,23 @@ function ptTileWrap(t, opts){
   wrap.className = 'pt-tile-wrap';
   const tile = tileEl(t, opts || {});
   wrap.appendChild(tile);
-  const lab = document.createElement('div');
-  lab.className = 'pt-tile-label ' + (isJoker(t) ? 'joker' : suitColor(t.suit));
-  lab.textContent = tileText(t);
-  lab.title = isJoker(t) ? (t.suit === 'R' ? '大王' : '小王') : (tileText(t) + '（' + (suitColor(t.suit) === 'black' ? '黑色' : '红色') + '）');
-  wrap.appendChild(lab);
+  if (!(opts && opts.hideLabel)){
+    const lab = document.createElement('div');
+    lab.className = 'pt-tile-label ' + (isJoker(t) ? 'joker' : suitColor(t.suit));
+    lab.textContent = tileText(t);
+    lab.title = isJoker(t) ? (t.suit === 'R' ? '大王' : '小王') : (tileText(t) + '（' + (suitColor(t.suit) === 'black' ? '黑色' : '红色') + '）');
+    wrap.appendChild(lab);
+  }
   return { wrap, tile };
+}
+function ptVisualMeld(kind, tiles){
+  const k = String(kind || '');
+  const type = k.includes('杠') ? 'kong' : 'pong';
+  const how = k.includes('暗杠') ? 'ankan' : (k.includes('补杠') ? 'kakan' : (type === 'kong' ? 'minkan' : ''));
+  return { type, how, sub: hasSubstitution(tiles), tiles };
+}
+function ptMeldVisualSpecs(m){
+  return meldTileSpecs(ptVisualMeld(m.kind, m.tiles));
 }
 function buildPatternPalette(){
   const host = document.getElementById('pt-cards');
@@ -7315,7 +7326,8 @@ function ptOpenMeld(type){
       kd.className = 'pt-kind';
       kd.textContent = opt.kind;
       b.appendChild(kd);
-      for (const t of opt.tiles) b.appendChild(ptTileWrap(t, { small:true }).wrap);
+      const specs = ptMeldVisualSpecs({ kind:opt.kind, tiles:opt.tiles });
+      for (const spec of specs) b.appendChild(ptTileWrap(spec.t, { small:true, back:spec.back, hideLabel:spec.back }).wrap);
       b.addEventListener('click', () => ptAddMeld(opt));
       host.appendChild(b);
     }
@@ -7368,7 +7380,9 @@ function ptRefresh(){
       lab.className = 'pt-meld-label';
       lab.textContent = m.kind;
       g.appendChild(lab);
-      for (const t of m.tiles) g.appendChild(ptTileWrap(t, { small:true }).wrap);
+      for (const spec of ptMeldVisualSpecs(m)){
+        g.appendChild(ptTileWrap(spec.t, { small:true, back:spec.back, hideLabel:spec.back }).wrap);
+      }
       meldsEl.appendChild(g);
     });
   }
@@ -7413,7 +7427,9 @@ function ptShowWin(tsumo){
       lab.className = 'pt-win-meld-label';
       lab.textContent = m.kind;
       row.appendChild(lab);
-      for (const t of m.tiles) row.appendChild(ptTileWrap(t, {}).wrap);
+      for (const spec of ptMeldVisualSpecs(m)){
+        row.appendChild(ptTileWrap(spec.t, { back:spec.back, hideLabel:spec.back }).wrap);
+      }
       meldsEl.appendChild(row);
     }
   }
