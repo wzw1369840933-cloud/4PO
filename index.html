@@ -2207,8 +2207,8 @@
                       <div class="acc-body"><p>每名玩家鸣牌区都有杠的牌型时，自己杠上开花和牌。</p></div>
                     </details>
                     <details class="acc acc-sub2">
-                      <summary>花开不断 88 / 168 / 328</summary>
-                      <div class="acc-body"><p>杠后摸牌再次开杠，再杠上开花和牌；按再次开杠次数结算。</p></div>
+                      <summary>花开不断 88 / 256 / 584（累加）</summary>
+                      <div class="acc-body"><p>杠后摸牌再次开杠，再杠上开花和牌；按再次开杠次数累加：第一次 +88，第二次再 +168，第三次再 +328。</p></div>
                     </details>
                   </div>
                 </details>
@@ -5223,7 +5223,7 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, w
       }
       const repeat = p.kongRepeatCount || 0;
       if (repeat >= 1){
-        const score = repeat >= 3 ? 328 : (repeat === 2 ? 168 : 88);
+        const score = repeat >= 3 ? 584 : (repeat === 2 ? 256 : 88);
         out.push({ id:'flowerLong', name:'花开不断', score, count:repeat, cat:'fengxue' });
       }
     }
@@ -7546,7 +7546,7 @@ function ptFengxueTotal(){
     names.push('繁花斗艳+' + cs);
   }
   if (ptFengxue.flowerLong >= 1){
-    const fs = ptFengxue.flowerLong >= 3 ? 328 : (ptFengxue.flowerLong === 2 ? 168 : 88);
+    const fs = ptFengxue.flowerLong >= 3 ? 584 : (ptFengxue.flowerLong === 2 ? 256 : 88);
     total += fs;
     names.push('花开不断+' + fs);
   }
