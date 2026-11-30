@@ -4653,6 +4653,20 @@ function doKakan(seat){
   const p = players[seat];
   for (const m of p.melds){
     if (m.type !== 'pong') continue;
+    // 王牌补杠：任意第四张王牌都合法，按普通补杠从牌堆补牌
+    if (m.tiles.every(isJoker)){
+      const inHand = p.hand.find(isJoker);
+      if (!inHand) continue;
+      removeTile(p.hand, inHand.id);
+      m.type = 'kong';
+      m.tiles = [...m.tiles, inHand];
+      m.sub = false;
+      m.how = 'kakan';
+      log(p.name + ' 补杠了 ' + tileText(inHand), true);
+      sortHands();
+      tryRob(collectRobbers(seat, inHand), seat, false, inHand);
+      return true;
+    }
     const t = m.tiles[0];
     const col = suitColor(t.suit);
     const cands = p.hand.filter(h => h.rank === t.rank && suitColor(h.suit) === col);
@@ -5339,6 +5353,11 @@ function aiUpdateReady(p){
 function hasKakan(p){
   for (const m of p.melds){
     if (m.type !== 'pong') continue;
+    // 王牌碰 + 任意第四张王牌
+    if (m.tiles.every(isJoker)){
+      if (p.hand.some(isJoker)) return true;
+      continue;
+    }
     const t = m.tiles[0];
     for (const h of p.hand){
       if (h.rank !== t.rank || !sameColor(h.suit, t.suit)) continue;
