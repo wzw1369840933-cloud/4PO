@@ -6999,6 +6999,16 @@ function ptDiliTotal(){
   const king = ptDili.king * 8;
   return { total: triple + kong + king, triple, kong, king };
 }
+function ptAutoDili(){
+  const melds = ptMelds.map(m => {
+    const norm = normalizePatternMeld(m);
+    const kind = String(m.kind || '');
+    const how = kind.includes('暗杠') ? 'ankan' : kind.includes('补杠') ? 'kakan' : (norm.type === 'kong' ? 'minkan' : '');
+    return { type:norm.type, sub:norm.sub, how, tiles:m.tiles };
+  });
+  const yaku = detectDiliYaku({ hand:ptHand, melds, discards:[] }, ptHand);
+  return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
+}
 function updatePtDiliUI(){
   const t = document.getElementById('pt-dili-triple');
   const k = document.getElementById('pt-dili-kong');
@@ -7427,11 +7437,12 @@ function calcPtWinScore(tsumo, ctx){
   const sameColorWin = !!(winTile && !isNormalTile(handBefore, ptMelds.length, winTile));
   const selfGroups = countSameColorGroups(ptMelds);
   const base = tsumo ? 8 : 4;
+  const autoDili = ptAutoDili();
   const settlement = calcSettlementScore({
     baseScore: base,
     patternPct: sum.pct,
     patternPoints: sum.points,
-    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total,
+    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total,
     jokerPct: joker.pct,
     doraPct: ptDoraPct(),
     tsumoPct: tsumo ? 25 : 0,
@@ -7458,7 +7469,7 @@ function calcPtWinScore(tsumo, ctx){
     selfGroups,
     base,
     luck: ptLuckTotal(),
-    dili: ptDiliTotal(),
+    dili: { ...ptDiliTotal(), auto: autoDili },
   };
 }
 function renderPtWinScore(tsumo, ctx){
@@ -7490,12 +7501,14 @@ function renderPtWinScore(tsumo, ctx){
   }
   const dDili = document.createElement('div');
   dDili.className = 'pt-score-detail';
-  if (r.dili && r.dili.total){
+  const diliTotal = (r.dili ? r.dili.total : 0) + (r.dili && r.dili.auto ? r.dili.auto.total : 0);
+  if (diliTotal){
     const parts = [];
+    for (const y of (r.dili.auto ? r.dili.auto.yaku : [])) parts.push(y.name + ' +' + y.score);
     if (r.dili.triple) parts.push('阴沟刻 ' + ptDili.triple + ' 组 +' + r.dili.triple);
     if (r.dili.kong) parts.push('阴沟杠 ' + ptDili.kong + ' 组 +' + r.dili.kong);
     if (r.dili.king) parts.push('弃王保帅 ' + ptDili.king + ' 张 +' + r.dili.king);
-    dDili.textContent = '地利加成 +' + r.dili.total + '（' + parts.join('、') + '）';
+    dDili.textContent = '地利加成 +' + diliTotal + '（' + parts.join('、') + '）';
   }
   const dTsumo = document.createElement('div');
   dTsumo.className = 'pt-score-detail';
@@ -7527,7 +7540,8 @@ function renderPtWinScore(tsumo, ctx){
   host.appendChild(dJoker);
   host.appendChild(dDora);
   if (r.luck && r.luck.total) host.appendChild(dLuck);
-  if (r.dili && r.dili.total) host.appendChild(dDili);
+  const diliTotalForAppend = (r.dili ? (r.dili.total || 0) : 0) + (r.dili && r.dili.auto ? (r.dili.auto.total || 0) : 0);
+  if (diliTotalForAppend) host.appendChild(dDili);
   if (r.tsumoPct) host.appendChild(dTsumo);
   if (r.selfReliancePct) host.appendChild(dSelf);
   if (r.voidChampionPct) host.appendChild(dVoid);
