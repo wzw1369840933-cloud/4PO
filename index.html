@@ -1846,7 +1846,7 @@
               <button class="pt-renhe-btn" data-renhe="godson">义子 +16</button>
               <button class="pt-renhe-btn" data-renhe="three">三姓家奴 +4</button>
               <button class="pt-renhe-btn" data-renhe="backwater">背水 +36</button>
-              <button class="pt-renhe-btn" data-renhe="ippatsu" disabled title="一发入魂的判定与分数待补充">一发入魂 ?</button>
+              <button class="pt-renhe-btn" data-renhe="ippatsu">一发入魂 +16</button>
               <button class="pt-renhe-btn" data-renhe="godfather">义父 +8</button>
             </div>
             <div class="pt-dili-row">
@@ -2044,8 +2044,8 @@
                       <div class="acc-body"><p>除自己外至少两名其他玩家已经报听，然后本局和牌。</p></div>
                     </details>
                     <details class="acc acc-sub2">
-                      <summary>一发入魂</summary>
-                      <div class="acc-body"><p>具体判定与分数待补充。</p></div>
+                      <summary>一发入魂 +16</summary>
+                      <div class="acc-body"><p>本局第一次宣布听牌后，在一个私巡内和牌。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>义父 +8</summary>
@@ -2212,6 +2212,7 @@
         <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人合）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
         <p><b>天运</b>：真天和 +648 / 天和 +480 / 真地和 +480 / 地和 +328 / 真人和 +328 / 人和 +200；满足真版本时不重复计普通版本。</p>
         <p><b>地利</b>：暗刻（手牌正常刻子 + 正常暗杠）按 2/3/4 组累计 +8/+24/+40；抬杠（暗杠、补杠，含同色）按 1/2/3/4 副累计 +8/+16/+32/+64；阴沟刻 +2/组、阴沟杠 +4/组、弃王保帅 +8/张（按自己牌河）。</p>
+        <p><b>人合</b>：不求人 +16、一骑绝尘 +32、国士无双 +48、全求人 +8、义子 +16、三姓家奴 +4、背水 +36、一发入魂 +16、义父 +8；庄/连庄 +4 起每次 ×2，连败 +8 起每多一次 ×2。</p>
         <p><b>自摸</b>：自摸和牌 +25%。<b>自力更生</b>：和牌张来自自己街牌区 +25%（拿自己的街牌算自摸，可与自摸叠加）。<b>虚空冠军</b>：虚空状态和牌 +50%。<b>明牌</b>：手牌公开，配牌结束/虚空冠军 +200%，首次鸣牌/首次报听 +150%。</p>
         <p><b>同色和牌惩罚</b>：和牌张为同色张时，直接 <b>-25%</b>。</p>
         <p><b>自己同色惩罚</b>（按同色牌型 / 同色杠数量，杠优先；乘除档全部累乘/累除）：</p>
@@ -2887,7 +2888,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false };
+  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -3786,6 +3787,11 @@ function toggleReady(){
   if (p.voidChampion || p.voidPending) return;
   const wasOn = !!p.riichi;
   p.riichi = !p.riichi;
+  if (p.riichi){
+    if (!p.ippatsuDeclared){ p.ippatsuDeclared = true; p.ippatsuAt = discardCount; }
+  } else {
+    p.ippatsuAt = null;
+  }
   log(p.name + (p.riichi ? ' 报听。' : ' 弃听。'), true);
   if (!wasOn && p.riichi && !p.openHandReadyOffered){
     p.openHandReadyOffered = true;
@@ -4956,6 +4962,9 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold){
   }
   const readyOthers = players.filter((q, i) => i !== seat && q.riichi).length;
   if (readyOthers >= 2) out.push({ id:'backwater', name:'背水', score:36 });
+  if (p.ippatsuAt != null && discardCount - p.ippatsuAt <= PLAYER_COUNT){
+    out.push({ id:'ippatsu', name:'一发入魂', score:16 });
+  }
   if (called.size === PLAYER_COUNT - 1) out.push({ id:'godfather', name:'义父', score:8 });
   if (seat === dealerSeat){
     const dealerScore = 4 * Math.pow(2, Math.max(0, dealerTenureHands - 1));
@@ -5320,8 +5329,12 @@ function aiDoTurn(){
 function aiUpdateReady(p){
   if (aiTestMode || !p || p.isHuman) return;
   const able = tenpaiTiles(p.hand, p.melds.length).length > 0;
-  if (!p.riichi && able){ p.riichi = true; log(p.name + ' 报听。', true); }
-  else if (p.riichi && !able){ p.riichi = false; log(p.name + ' 弃听。', true); }
+  if (!p.riichi && able){
+    p.riichi = true;
+    if (!p.ippatsuDeclared){ p.ippatsuDeclared = true; p.ippatsuAt = discardCount; }
+    log(p.name + ' 报听。', true);
+  }
+  else if (p.riichi && !able){ p.riichi = false; p.ippatsuAt = null; log(p.name + ' 弃听。', true); }
 }
 function hasKakan(p){
   for (const m of p.melds){
@@ -7007,7 +7020,7 @@ let ptDili = { triple:0, kong:0, king:0 };
 let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
 const PT_RENHE_VALUES = {
   noHelp:16, unrivaled:32, guoshi:48, beggar:8, godson:16,
-  three:4, backwater:36, ippatsu:0, godfather:8,
+  three:4, backwater:36, ippatsu:16, godfather:8,
 };
 const PT_RENHE_NAMES = {
   noHelp:'不求人', unrivaled:'一骑绝尘', guoshi:'国士无双', beggar:'全求人', godson:'义子',
