@@ -1957,7 +1957,7 @@
         <p>4 副扑克牌（♠♥♦♣ × 2~10 / J / Q / K / A，共 208 张）+ 王牌 <b>R 4 张、Y 4 张</b>，合计 <b>216 张</b>。</p>
 
         <h3>和牌条件</h3>
-        <p>4 副面子 + 1 对将牌，共 14 张（每副面子占 3 张，杠占 4 张时按 1 副面子计）。可以荣和或自摸；支持多家同时荣和、抢杠和；牌堆与四家街牌区都摸完仍无人和牌，才算流局。<b>只有报听的玩家才能和牌</b>；没报听既不会出现和牌提示，也不会进入振听。</p>
+        <p>4 副面子 + 1 对将牌，共 14 张（每副面子占 3 张，杠占 4 张时按 1 副面子计）。可以荣和或自摸；支持多家同时荣和、抢杠和；牌堆与四家街牌区都摸完仍无人和牌，才算流局。<b>每局第一个公巡内，不报听也可以和牌</b>（服务天和 / 地和 / 人和等天运）；第一公巡之后，只有报听的玩家才能和牌。</p>
 
         <h3>面子（可组合的牌型）</h3>
         <ul>
@@ -2046,7 +2046,7 @@
         <h3>报听 / 诈听 / 查验</h3>
         <ul>
           <li><b>报听</b>：摸牌或鸣牌后、出牌前，可在自己回合点「听」按钮报听；<b>只有自己回合能开 / 关</b>，回合外按钮锁定。</li>
-          <li>只有报听的人才能和牌；报听时不校验手牌，所以可能报成<b>诈听</b>。不能听牌时可以在自己回合再点一次「弃听」。</li>
+          <li><b>第一公巡内不报听也能和牌</b>；第一公巡之后，只有报听的人才能和牌。报听时不校验手牌，所以可能报成<b>诈听</b>。不能听牌时可以在自己回合再点一次「弃听」。</li>
           <li><b>查验</b>：双击任意已报听玩家的手牌。若确实听牌 → 查验者放铳，支付 <b>40 分</b>（暂按最大总得分 40 分计），本局视为该玩家荣和；若诈听 → 该玩家向其他三家各支付 <b>36 分</b>（共 108 分），视为放铳给三家，本局结束。</li>
           <li>AI 也会在自己听牌时报听；诈听被查验同样受罚。</li>
         </ul>
@@ -2756,11 +2756,15 @@ function ronBlocked(seat, tile){
   if (p.sameColorFuriten && colorKeyOf(tile) === p.sameColorFuriten.key) return true;  // 同色振听：该同色同点只能自摸
   return false;
 }
+// 每局第一个公巡内，不报听也可以和牌（主要服务天运）；之后必须报听
+function canWinWithoutReady(seat, isTsumo){
+  return isTsumo ? discardCount < PLAYER_COUNT : discardCount <= PLAYER_COUNT;
+}
 // 荣和统一判定（牌【不在】手中时用）：别人打出的牌 / 别人街牌区的牌
 function canRonAgainst(seat, tile){
   const p = players[seat];
   if (!p || !tile) return false;
-  if (!p.riichi) return false;   // 不报听不能和牌
+  if (!p.riichi && !canWinWithoutReady(seat, false)) return false;   // 第一公巡可不报听
   if (ronBlocked(seat, tile)) return false;
   return canWin(p.hand.concat([tile]), p.melds.length, false, true);
 }
@@ -4129,7 +4133,7 @@ function playerDraw(seat){
   sortHands();
   // 自摸检测（自摸允许同色将牌）。注意：自摸不受振听 / 同色振听 / 搭惩罚限制，
   // 这三种状态只禁止「荣和」，所以这里刻意不调 canRonAgainst。
-  if (players[seat].riichi && canWin(players[seat].hand, players[seat].melds.length, false, true)){
+  if ((players[seat].riichi || canWinWithoutReady(seat, true)) && canWin(players[seat].hand, players[seat].melds.length, false, true)){
     if (players[seat].isHuman){
       phase = 'claim'; pendingClaim = { seat, type:'tsumo', winTile: tile, fromOwnStreet: false };
       render();
@@ -4374,8 +4378,9 @@ function streetDraw(seat, sourceSeat){
   // 拿自己的街牌区 = 自摸，振听/同色振听/搭惩罚都不影响；拿别人的街牌区 = 被放铳，必须过 canRonAgainst
   const fromOwnStreet = sourceSeat === seat;
   // 牌已 push 进手牌：不能再用 canRonAgainst（会重复加牌），只查状态 + 现有手牌牌型
-  const streetWinOk = p.riichi && (fromOwnStreet ? canWin(p.hand, p.melds.length, false, true)
-                                   : (!ronBlocked(seat, tile) && canWin(p.hand, p.melds.length, false, true)));
+  const streetWinOk = (p.riichi || canWinWithoutReady(seat, fromOwnStreet))
+    && (fromOwnStreet ? canWin(p.hand, p.melds.length, false, true)
+                      : (!ronBlocked(seat, tile) && canWin(p.hand, p.melds.length, false, true)));
   if (streetWinOk){
     if (p.isHuman){
       phase = 'claim'; pendingClaim = { seat, type:'tsumo', tsumoDiscarder: fromOwnStreet ? null : sourceSeat, winTile: tile, fromOwnStreet };
@@ -4581,8 +4586,9 @@ function kongStreetPickFrom(sourceSeat){
 function kongAfterDraw(seat, sourceSeat, fromOwn, tile){
   // 从自己街牌区补牌 = 自摸；从别人街牌区补牌 = 被放铳，需过振听/同色振听/搭惩罚判定
   // 牌已 push 进手牌：同上，只查状态 + 现有手牌牌型
-  const kongWinOk = players[seat].riichi && (fromOwn ? canWin(players[seat].hand, players[seat].melds.length, false, true)
-                            : (!ronBlocked(seat, tile) && canWin(players[seat].hand, players[seat].melds.length, false, true)));
+  const kongWinOk = (players[seat].riichi || canWinWithoutReady(seat, fromOwn))
+    && (fromOwn ? canWin(players[seat].hand, players[seat].melds.length, false, true)
+                : (!ronBlocked(seat, tile) && canWin(players[seat].hand, players[seat].melds.length, false, true)));
   if (kongWinOk){
     if (players[seat].isHuman){
       phase = 'claim';
@@ -7470,6 +7476,7 @@ window.__game = {
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   setSortMode(m){ sortMode = m; },
   setCurrentSeat(s){ currentSeat = s; },
+  setDiscardCount(n){ discardCount = Math.max(0, Number(n) || 0); updateRoundBadge(); },
   setPhase(v){ phase = v; },
   setAiTestMode(v){ aiTestMode = v; },
   setAutoSkipClaims(v){ autoSkipClaims = !!v; },
