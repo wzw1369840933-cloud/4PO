@@ -574,10 +574,47 @@
   #win-pattern-modal {
     width: min(820px, 92vw); max-height: 84vh;
     display: flex; flex-direction: column; overflow: hidden;
-    background: linear-gradient(180deg, #0f3d2a, #082b1e);
+    background: rgba(216,231,240,.5);
+    backdrop-filter: blur(8px);
     border: 2px solid #e9c46a; border-radius: 16px;
     box-shadow: 0 20px 50px rgba(0,0,0,.6);
   }
+  /* 50% 浅色背景下的可读性：正文转深色，分类标题保留指定颜色 */
+  #win-pattern-overlay #win-pattern-modal .rules-head { color: #17343a; border-bottom-color: rgba(23,52,58,.25); }
+  #win-pattern-overlay #win-pattern-close { color: #17343a; }
+  #win-pattern-overlay #win-pattern-close:hover { color: #000; }
+  #win-pattern-modal #win-pattern-body { color: #17343a; }
+  #win-pattern-modal .acc-body { color: #17343a; }
+  #win-pattern-modal .acc-lead { color: #2f4f52; }
+  #win-pattern-modal .win-pattern-section-title { color: #17343a; }
+  #win-pattern-modal #win-pattern-foot { color: #2f4f52; border-top-color: rgba(23,52,58,.2); }
+  #win-pattern-modal #win-pattern-list .win-pattern-empty { color: #2f4f52; }
+  #win-pattern-modal .acc > summary { color: #17343a; }
+  #win-pattern-modal .acc > summary::before { color: #8a6a1f; }
+  #win-pattern-modal .acc-tianyun > summary,
+  #win-pattern-modal .acc-tianyun .acc > summary { color: #F07860; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+  #win-pattern-modal .acc-tianyun > summary::before,
+  #win-pattern-modal .acc-tianyun .acc > summary::before { color: #F07860; }
+  #win-pattern-modal .acc-dili > summary,
+  #win-pattern-modal .acc-dili .acc > summary { color: #FC9321; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+  #win-pattern-modal .acc-dili > summary::before,
+  #win-pattern-modal .acc-dili .acc > summary::before { color: #FC9321; }
+  #win-pattern-modal .acc-renhe > summary,
+  #win-pattern-modal .acc-renhe .acc > summary { color: #FF00D6; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+  #win-pattern-modal .acc-renhe > summary::before,
+  #win-pattern-modal .acc-renhe .acc > summary::before { color: #FF00D6; }
+  #win-pattern-modal .acc-sanjie > summary,
+  #win-pattern-modal .acc-sanjie .acc > summary { color: #967959; text-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  #win-pattern-modal .acc-sanjie > summary::before,
+  #win-pattern-modal .acc-sanjie .acc > summary::before { color: #967959; }
+  #win-pattern-modal .acc-fengxue > summary,
+  #win-pattern-modal .acc-fengxue .acc > summary { color: #00FFFF; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+  #win-pattern-modal .acc-fengxue > summary::before,
+  #win-pattern-modal .acc-fengxue .acc > summary::before { color: #00FFFF; }
+  #win-pattern-modal .acc-yi > summary,
+  #win-pattern-modal .acc-yi .acc > summary { color: #32E389; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+  #win-pattern-modal .acc-yi > summary::before,
+  #win-pattern-modal .acc-yi .acc > summary::before { color: #32E389; }
   #win-pattern-modal .rules-head { padding: 12px 18px; font-size: 18px; color: #ffe6a7; border-bottom: 1px solid #1d4a36; }
   #win-pattern-close {
     background: transparent; border: none; color: #cfe7d6;
@@ -617,6 +654,10 @@
   .acc-fengxue .acc > summary { color: #00FFFF; }
   .acc-fengxue > summary::before,
   .acc-fengxue .acc > summary::before { color: #00FFFF; }
+  .acc-yi > summary,
+  .acc-yi .acc > summary { color: #32E389; }
+  .acc-yi > summary::before,
+  .acc-yi .acc > summary::before { color: #32E389; }
   .acc-lead { color: #9fc9b1; }
   #win-pattern-list .win-pattern-empty { color: #9fc9b1; font-size: 14px; text-align: center; padding: 18px 0; }
   .win-pattern-item {
@@ -1966,7 +2007,7 @@
         <details class="acc" open>
           <summary>加成得分</summary>
           <div class="acc-body">
-            <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月）+ 百分比加成得分。</p>
+            <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月 / 意）+ 百分比加成得分。</p>
             <details class="acc acc-sub" open>
               <summary>百分比加成得分</summary>
               <div class="acc-body">
@@ -2261,6 +2302,12 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2 acc-yi" id="acc-yi">
+                  <summary>意</summary>
+                  <div class="acc-body">
+                    <p>意的整数加成会直接加到和牌得分上。</p>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -2410,7 +2457,7 @@
 
         <h3>计分</h3>
         <p><b>总得分 = 结算得分{ [（和牌得分 + 百分比加成得分） - 同色和牌惩罚 - 整数同色惩罚] ÷ 同色约数惩罚 } + 他人同色惩罚。</b></p>
-        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
+        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月 / 意）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
 
         <p><b>同色和牌惩罚</b>：和牌张为同色张时，直接 <b>-25%</b>。</p>
         <p><b>自己同色惩罚</b>（按同色牌型 / 同色杠数量，杠优先；乘除档全部累乘/累除）：</p>
