@@ -2199,7 +2199,7 @@
                     </details>
                     <details class="acc acc-sub2">
                       <summary>繁花斗艳 +64 起（每次杠 ×2）</summary>
-                      <div class="acc-body"><p>至少一名玩家杠牌后的一私巡内杠上开花和牌；期间每有一次杠牌，分数 ×2。</p></div>
+                      <div class="acc-body"><p>至少一名玩家杠牌后的一私巡内杠上开花和牌；每次新杠都会重置这一私巡窗口，但连续杠的奖池继续累加：64→128→256……</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>群花齐放 +48</summary>
@@ -8405,6 +8405,7 @@ window.__game = {
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
+  getKongState(){ return { lastKongAt, kongChain }; },
   setSortMode(m){ sortMode = m; },
   setCurrentSeat(s){ currentSeat = s; },
   setDiscardCount(n){ discardCount = Math.max(0, Number(n) || 0); updateRoundBadge(); },
