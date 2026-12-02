@@ -2305,18 +2305,18 @@
                   <summary>意</summary>
                   <div class="acc-body">
                     <p>意的整数加成会直接加到和牌得分上。</p>
-                    <p>王牌牌型可自适应花色与类型；但无坎 / 无幺 / 无边 / 全小 / 全中 / 全大 / 全双 / 全单必须至少有两组真实数牌牌型，单组真实数牌 + 王牌组不算。全齐 / 缺一不计算王牌组：全齐必须有四组真实面子分别占四种花色；缺一只按真实牌统计，且真实牌恰好只有三种花色。</p>
+                    <p>王牌牌型可自适应花色与类型；但无坎 / 无幺 / 无边 / 全小 / 全中 / 全大 / 全双 / 全单必须至少有两组真实数牌牌型，且所有真实数牌牌型都要满足该条件；单组真实数牌 + 王牌组不算。全齐 / 缺一不计算王牌组：全齐必须有四组真实面子分别占四种花色；缺一只按真实牌统计，且真实牌恰好只有三种花色。</p>
                     <details class="acc acc-sub2">
                       <summary>无坎 +4</summary>
-                      <div class="acc-body"><p>至少两组数牌牌型，且这些牌型里没有 6。</p></div>
+                      <div class="acc-body"><p>至少两组真实数牌牌型，且所有真实数牌牌型都不含 6。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>无幺 +8</summary>
-                      <div class="acc-body"><p>至少两组数牌牌型，且这些牌型里没有 3 和 9。</p></div>
+                      <div class="acc-body"><p>至少两组真实数牌牌型，且所有真实数牌牌型都不含 3 和 9。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>无边 +8</summary>
-                      <div class="acc-body"><p>至少两组数牌牌型，且这些牌型里没有 2 和 10。</p></div>
+                      <div class="acc-body"><p>至少两组真实数牌牌型，且所有真实数牌牌型都不含 2 和 10。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>无壹 +4</summary>
@@ -2328,23 +2328,23 @@
                     </details>
                     <details class="acc acc-sub2">
                       <summary>全小 +16</summary>
-                      <div class="acc-body"><p>至少两组数牌牌型，且这些牌只由 2 / 3 / 4 组成。</p></div>
+                      <div class="acc-body"><p>至少两组真实数牌牌型，且所有真实数牌牌型都只由 2 / 3 / 4 组成。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>全中 +16</summary>
-                      <div class="acc-body"><p>至少两组数牌牌型，且这些牌只由 5 / 6 / 7 组成。</p></div>
+                      <div class="acc-body"><p>至少两组真实数牌牌型，且所有真实数牌牌型都只由 5 / 6 / 7 组成。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>全大 +16</summary>
-                      <div class="acc-body"><p>至少两组数牌牌型，且这些牌只由 8 / 9 / 10 组成。</p></div>
+                      <div class="acc-body"><p>至少两组真实数牌牌型，且所有真实数牌牌型都只由 8 / 9 / 10 组成。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>全双 +16</summary>
-                      <div class="acc-body"><p>至少两组数牌牌型，且这些牌只由双数组成。</p></div>
+                      <div class="acc-body"><p>至少两组真实数牌牌型，且所有真实数牌牌型都只由双数组成。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>全单 +16</summary>
-                      <div class="acc-body"><p>至少两组数牌牌型，且这些牌只由单数组成；A 按单数 1 计算。</p></div>
+                      <div class="acc-body"><p>至少两组真实数牌牌型，且所有真实数牌牌型都只由单数组成；A 按单数 1 计算。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>全字 +36</summary>
@@ -5441,20 +5441,18 @@ function detectYiYaku(p, winHand){
     const noSame = every.every(g => !g.sameColor);
     if (noSame) noSameColor = true;
     if (noSame && suitSet.size === 3) missingSuit = true;
-    const counts = { no6:0, no3_9:0, no2_10:0, small:0, mid:0, big:0, even:0, odd:0 };
-    for (const g of groups){
-      if (!g.number) continue;
-      const v = g.values;
-      if (!v.includes(6)) counts.no6++;
-      if (!v.includes(3) && !v.includes(9)) counts.no3_9++;
-      if (!v.includes(2) && !v.includes(10)) counts.no2_10++;
-      if (v.every(x => x >= 2 && x <= 4)) counts.small++;
-      if (v.every(x => x >= 5 && x <= 7)) counts.mid++;
-      if (v.every(x => x >= 8 && x <= 10)) counts.big++;
-      if (v.every(x => x % 2 === 0)) counts.even++;
-      if (v.every(x => x % 2 === 1)) counts.odd++;
+    const realNumberGroups = groups.filter(g => !g.joker && g.number);
+    if (realNumberGroups.length >= 2){
+      const all = pred => realNumberGroups.every(g => pred(g.values));
+      if (all(v => !v.includes(6))) countOk.no6 = true;
+      if (all(v => !v.includes(3) && !v.includes(9))) countOk.no3_9 = true;
+      if (all(v => !v.includes(2) && !v.includes(10))) countOk.no2_10 = true;
+      if (all(v => v.every(x => x >= 2 && x <= 4))) countOk.small = true;
+      if (all(v => v.every(x => x >= 5 && x <= 7))) countOk.mid = true;
+      if (all(v => v.every(x => x >= 8 && x <= 10))) countOk.big = true;
+      if (all(v => v.every(x => x % 2 === 0))) countOk.even = true;
+      if (all(v => v.every(x => x % 2 === 1))) countOk.odd = true;
     }
-    for (const k of Object.keys(countOk)) if (counts[k] >= 2) countOk[k] = true;
   }
   if (noA) out.push({ id:'noAce', name:'无壹', score:4, cat:'yi' });
   if (noHonor) out.push({ id:'noHonor', name:'无字', score:16, cat:'yi' });
