@@ -2306,6 +2306,7 @@
                   <div class="acc-body">
                     <p>意的整数加成会直接加到和牌得分上。</p>
                     <p>王牌牌型可自适应花色与类型；但无坎 / 无幺 / 无边 / 全小 / 全中 / 全大 / 全双 / 全单必须至少有两组真实数牌牌型，且所有真实数牌牌型都要满足该条件；单组真实数牌 + 王牌组不算。全齐 / 缺一不计算王牌组：全齐必须有四组真实面子分别占四种花色；缺一只按真实牌统计，且真实牌恰好只有三种花色。</p>
+                    <p>清一色 / 混一色按同色牌型的归属花色判定：同色面子取多数花色，1+1 将牌可归任一花色；能归为清一色时优先清一色，不重复计混一色。</p>
                     <details class="acc acc-sub2">
                       <summary>无坎 +4</summary>
                       <div class="acc-body"><p>至少两组真实数牌牌型，且所有真实数牌牌型都不含 6。</p></div>
@@ -2360,11 +2361,11 @@
                     </details>
                     <details class="acc acc-sub2">
                       <summary>清一色 +48</summary>
-                      <div class="acc-body"><p>和牌牌型中只有一种花色。</p></div>
+                      <div class="acc-body"><p>和牌牌型中只有一种花色；同色面子和同色将牌都按归属花色判定。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>混一色 +16</summary>
-                      <div class="acc-body"><p>和牌牌型中只有一种颜色，但包含不止一种花色。</p></div>
+                      <div class="acc-body"><p>和牌牌型中只有一种颜色，但不能归属为清一色。</p></div>
                     </details>
                   </div>
                 </details>
@@ -5377,6 +5378,13 @@ function classifyYakuGroup(tiles){
     values:ranks.map(yakuRankValue), sameColor:suits.size > 1,
   };
 }
+function yakuSuitOptions(g){
+  if (!g || g.joker) return null; // 王牌自适应
+  const suits = [...new Set((g.tiles || []).map(t => t.suit))];
+  if (suits.length === 1) return suits;
+  if ((g.tiles || []).length === 2) return suits; // 1+1 将牌可归属任一花色
+  return g.suit ? [g.suit] : []; // 同色面子按多数花色归属
+}
 function decomposeYakuGroups(handTiles, meldGroups){
   const need = 4 - (meldGroups || []).length;
   if (need < 0 || (handTiles || []).length !== need * 3 + 2) return [];
@@ -5427,8 +5435,7 @@ function detectYiYaku(p, winHand){
   const suitSet = new Set(normal.map(t => t.suit));
   const colorSet = new Set(normal.map(t => suitColor(t.suit)));
   const noA = allTiles.every(t => t.rank !== 14);
-  const clear = normal.length > 0 && suitSet.size === 1;
-  const mixed = normal.length > 0 && colorSet.size === 1 && suitSet.size > 1;
+  let clear = false;
   let noHonor = false, allHonor = false, fourSuits = false, noSameColor = false, missingSuit = false;
   const countOk = { no6:false, no3_9:false, no2_10:false, small:false, mid:false, big:false, even:false, odd:false };
   for (const d of decomps){
@@ -5441,6 +5448,13 @@ function detectYiYaku(p, winHand){
     const noSame = every.every(g => !g.sameColor);
     if (noSame) noSameColor = true;
     if (noSame && suitSet.size === 3) missingSuit = true;
+    let possibleSuits = ['s', 'h', 'd', 'c'];
+    for (const g of every){
+      const opts = yakuSuitOptions(g);
+      if (!opts) continue;
+      possibleSuits = possibleSuits.filter(s => opts.includes(s));
+    }
+    if (possibleSuits.length > 0) clear = true;
     const realNumberGroups = groups.filter(g => !g.joker && g.number);
     if (realNumberGroups.length >= 2){
       const all = pred => realNumberGroups.every(g => pred(g.values));
@@ -5454,6 +5468,7 @@ function detectYiYaku(p, winHand){
       if (all(v => v.every(x => x % 2 === 1))) countOk.odd = true;
     }
   }
+  const mixed = !clear && normal.length > 0 && colorSet.size === 1;
   if (noA) out.push({ id:'noAce', name:'无壹', score:4, cat:'yi' });
   if (noHonor) out.push({ id:'noHonor', name:'无字', score:16, cat:'yi' });
   if (countOk.no6) out.push({ id:'noSix', name:'无坎', score:4, cat:'yi' });
@@ -8817,6 +8832,7 @@ window.__game = {
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
+  getDoraTiles(){ return (doraState && doraState.tiles ? doraState.tiles.map(x => x.tile) : []); },
   setSortMode(m){ sortMode = m; },
   setCurrentSeat(s){ currentSeat = s; },
   setDiscardCount(n){ discardCount = Math.max(0, Number(n) || 0); updateRoundBadge(); },
