@@ -194,15 +194,6 @@
   }
   .pt-fengxue-btn:hover { background: rgba(0,255,255,.28); }
   .pt-fengxue-btn.on { background: #00FFFF; color: #003b3b; border-color: #9fffff; }
-  .pt-yi-head { color: #32E389; font-weight: 800; font-size: 13px; margin-top: 2px; }
-  .pt-yi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
-  .pt-yi-btn {
-    border: 1px solid rgba(50,227,137,.65); background: rgba(50,227,137,.12);
-    color: #145c3b; border-radius: 7px; padding: 5px 2px; font-size: 11px;
-    font-weight: 800; cursor: pointer;
-  }
-  .pt-yi-btn:hover { background: rgba(50,227,137,.28); }
-  .pt-yi-btn.on { background: #32E389; color: #05301d; border-color: #a2ffd0; }
   @keyframes ptVoidPulse {
     0%, 100% { box-shadow: 0 0 4px rgba(255,60,60,.5); }
     50% { box-shadow: 0 0 16px rgba(255,0,0,.95); }
@@ -1985,24 +1976,6 @@
               <button class="pt-dili-step" data-fengxue-count="flowerLong" data-delta="-1">−</button>
               <b id="pt-fengxue-long">0</b>
               <button class="pt-dili-step" data-fengxue-count="flowerLong" data-delta="1">＋</button>
-            </div>
-            <div class="pt-yi-head">意</div>
-            <div class="pt-yi-grid">
-              <button class="pt-yi-btn" data-yi="noSix">无坎 +4</button>
-              <button class="pt-yi-btn" data-yi="noThreeNine">无幺 +8</button>
-              <button class="pt-yi-btn" data-yi="noEdge">无边 +8</button>
-              <button class="pt-yi-btn" data-yi="noAce">无壹 +4</button>
-              <button class="pt-yi-btn" data-yi="noHonor">无字 +16</button>
-              <button class="pt-yi-btn" data-yi="allSmall">全小 +16</button>
-              <button class="pt-yi-btn" data-yi="allMiddle">全中 +16</button>
-              <button class="pt-yi-btn" data-yi="allBig">全大 +16</button>
-              <button class="pt-yi-btn" data-yi="allEven">全双 +16</button>
-              <button class="pt-yi-btn" data-yi="allOdd">全单 +16</button>
-              <button class="pt-yi-btn" data-yi="allHonor">全字 +36</button>
-              <button class="pt-yi-btn" data-yi="allSuits">全齐 +8</button>
-              <button class="pt-yi-btn" data-yi="missingSuit">缺一 +4</button>
-              <button class="pt-yi-btn" data-yi="mixedColor">混一色 +16</button>
-              <button class="pt-yi-btn" data-yi="pureSuit">清一色 +48</button>
             </div>
           </div>
         </div>
@@ -7731,7 +7704,7 @@ let ptDili = { triple:0, kong:0, king:0 };
 let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
 let ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
 let ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowersTogether:false, contest:0, flowerLong:0, riverFish:false, riverGold:false, seaMoon:false, mistFlower:false, sima:false, goldCaptain:false, soloShow:false, sixteenPalanquin:false, coldFishing:false, deadTreeBloom:false };
-let ptYi = { noSix:false, noThreeNine:false, noEdge:false, noAce:false, noHonor:false, allSmall:false, allMiddle:false, allBig:false, allEven:false, allOdd:false, allHonor:false, allSuits:false, missingSuit:false, mixedColor:false, pureSuit:false };
+
 const PT_RENHE_VALUES = {
   noHelp:16, unrivaled:32, guoshi:48, beggar:8, godson:16,
   three:4, backwater:36, ippatsu:16, godfather:8,
@@ -7756,16 +7729,7 @@ const PT_FENGXUE_NAMES = {
   flowerHome:'花落我家', pluckFlower:'杠上摘花', kongBloom:'杠上开花', flowersTogether:'群花齐放',
   riverFish:'河底捞鱼', riverGold:'江底捞金', seaMoon:'海底捞月', mistFlower:'雾里探花', sima:'司马老贼', goldCaptain:'摸金校尉', soloShow:'一枝独秀', sixteenPalanquin:'十六抬轿', coldFishing:'独钓寒江', deadTreeBloom:'枯树开花',
 };
-const PT_YI_VALUES = {
-  noSix:4, noThreeNine:8, noEdge:8, noAce:4, noHonor:16,
-  allSmall:16, allMiddle:16, allBig:16, allEven:16, allOdd:16,
-  allHonor:36, allSuits:8, missingSuit:4, mixedColor:16, pureSuit:48,
-};
-const PT_YI_NAMES = {
-  noSix:'无坎', noThreeNine:'无幺', noEdge:'无边', noAce:'无壹', noHonor:'无字',
-  allSmall:'全小', allMiddle:'全中', allBig:'全大', allEven:'全双', allOdd:'全单',
-  allHonor:'全字', allSuits:'全齐', missingSuit:'缺一', mixedColor:'混一色', pureSuit:'清一色',
-};
+
 const PT_LUCK = {
   trueTen: { name:'真天和', score:648, pair:'ten' },
   ten:     { name:'天和',   score:480, pair:'trueTen' },
@@ -7980,16 +7944,7 @@ function ptFengxueTotal(){
   }
   return { total, names };
 }
-function ptYiTotal(){
-  let total = 0;
-  const names = [];
-  for (const id of Object.keys(PT_YI_VALUES)){
-    if (!ptYi[id]) continue;
-    total += PT_YI_VALUES[id];
-    names.push(PT_YI_NAMES[id] + '+' + PT_YI_VALUES[id]);
-  }
-  return { total, names };
-}
+
 function updatePtRenheUI(){
   document.querySelectorAll('.pt-renhe-btn').forEach(btn => {
     const id = btn.getAttribute('data-renhe');
@@ -8017,12 +7972,6 @@ function updatePtFengxueUI(){
   const l = document.getElementById('pt-fengxue-long');
   if (c) c.textContent = String(ptFengxue.contest);
   if (l) l.textContent = String(ptFengxue.flowerLong);
-}
-function updatePtYiUI(){
-  document.querySelectorAll('.pt-yi-btn').forEach(btn => {
-    const id = btn.getAttribute('data-yi');
-    if (ptYi[id]) btn.classList.add('on'); else btn.classList.remove('on');
-  });
 }
 function togglePtRenhe(id){
   if (!(id in PT_RENHE_VALUES)) return;
@@ -8059,12 +8008,7 @@ function changePtFengxueCount(id, delta){
   updatePtFengxueUI();
   if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
 }
-function togglePtYi(id){
-  if (!(id in PT_YI_VALUES)) return;
-  ptYi[id] = !ptYi[id];
-  updatePtYiUI();
-  if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
-}
+
 function ptAutoDili(){
   const melds = ptMelds.map(m => {
     const norm = normalizePatternMeld(m);
@@ -8171,9 +8115,6 @@ function buildPtDoraControls(){
   document.querySelectorAll('[data-fengxue-count]').forEach(btn => {
     btn.addEventListener('click', () => changePtFengxueCount(btn.getAttribute('data-fengxue-count'), Number(btn.getAttribute('data-delta')) || 0));
   });
-  document.querySelectorAll('.pt-yi-btn').forEach(btn => {
-    btn.addEventListener('click', () => togglePtYi(btn.getAttribute('data-yi')));
-  });
   updatePtDoraUI();
   updatePtSelfUI();
   updatePtVoidUI();
@@ -8183,7 +8124,6 @@ function buildPtDoraControls(){
   updatePtRenheUI();
   updatePtSanjieUI();
   updatePtFengxueUI();
-  updatePtYiUI();
 }
 
 function openPatternTest(){
@@ -8562,7 +8502,7 @@ function calcPtWinScore(tsumo, ctx){
     baseScore: base,
     patternPct: sum.pct,
     patternPoints: sum.points,
-    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total + ptSanjieTotal().total + ptFengxueTotal().total + ptYiTotal().total,
+    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total + ptSanjieTotal().total + ptFengxueTotal().total,
     jokerPct: joker.pct,
     doraPct: ptDoraPct(),
     tsumoPct: tsumo ? 25 : 0,
@@ -8593,7 +8533,6 @@ function calcPtWinScore(tsumo, ctx){
     renhe: ptRenheTotal(),
     sanjie: ptSanjieTotal(),
     fengxue: ptFengxueTotal(),
-    yi: ptYiTotal(),
   };
 }
 function renderPtWinScore(tsumo, ctx){
@@ -8651,12 +8590,6 @@ function renderPtWinScore(tsumo, ctx){
   if (r.fengxue && r.fengxue.total){
     dFengxue.textContent = '风花雪月加成 +' + r.fengxue.total + '（' + r.fengxue.names.join('、') + '）';
   }
-  const dYi = document.createElement('div');
-  dYi.className = 'pt-score-detail';
-  dYi.style.color = '#32E389';
-  if (r.yi && r.yi.total){
-    dYi.textContent = '意加成 +' + r.yi.total + '（' + r.yi.names.join('、') + '）';
-  }
   const dTsumo = document.createElement('div');
   dTsumo.className = 'pt-score-detail';
   if (r.tsumoPct) dTsumo.textContent = '自摸加成 +' + r.tsumoPct + '%';
@@ -8692,7 +8625,7 @@ function renderPtWinScore(tsumo, ctx){
   if (r.renhe && r.renhe.total) host.appendChild(dRenhe);
   if (r.sanjie && r.sanjie.total) host.appendChild(dSanjie);
   if (r.fengxue && r.fengxue.total) host.appendChild(dFengxue);
-  if (r.yi && r.yi.total) host.appendChild(dYi);
+
   if (r.tsumoPct) host.appendChild(dTsumo);
   if (r.selfReliancePct) host.appendChild(dSelf);
   if (r.voidChampionPct) host.appendChild(dVoid);
@@ -8769,7 +8702,7 @@ function ptReset(){
   ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
   ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
   ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowersTogether:false, contest:0, flowerLong:0, riverFish:false, riverGold:false, seaMoon:false, mistFlower:false, sima:false, goldCaptain:false, soloShow:false, sixteenPalanquin:false, coldFishing:false, deadTreeBloom:false };
-  ptYi = { noSix:false, noThreeNine:false, noEdge:false, noAce:false, noHonor:false, allSmall:false, allMiddle:false, allBig:false, allEven:false, allOdd:false, allHonor:false, allSuits:false, missingSuit:false, mixedColor:false, pureSuit:false };
+
   const openHandSel = document.getElementById('pt-openhand-case');
   if (openHandSel) openHandSel.value = 'swap';
   const doraPanel = document.getElementById('pt-dora-panel');
@@ -8783,7 +8716,6 @@ function ptReset(){
   updatePtRenheUI();
   updatePtSanjieUI();
   updatePtFengxueUI();
-  updatePtYiUI();
   ptCounts = {};
   for (const t of ptTypes) ptCounts[ptKey(t.suit, t.rank)] = 4;
   ptCloseMeldWindow();
