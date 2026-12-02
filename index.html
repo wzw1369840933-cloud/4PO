@@ -5430,7 +5430,7 @@ function detectYiYaku(p, winHand){
   const clear = normal.length > 0 && suitSet.size === 1;
   const mixed = normal.length > 0 && colorSet.size === 1 && suitSet.size > 1;
   let noHonor = false, allHonor = false, fourSuits = false, noSameColor = false, missingSuit = false;
-  const counts = { no6:0, no3_9:0, no2_10:0, small:0, mid:0, big:0, even:0, odd:0 };
+  const countOk = { no6:false, no3_9:false, no2_10:false, small:false, mid:false, big:false, even:false, odd:false };
   for (const d of decomps){
     const groups = [...meldGroups, ...d.groups].map(classifyYakuGroup);
     const pair = classifyYakuGroup(d.pair);
@@ -5441,6 +5441,7 @@ function detectYiYaku(p, winHand){
     const noSame = every.every(g => !g.sameColor);
     if (noSame) noSameColor = true;
     if (noSame && suitSet.size === 3) missingSuit = true;
+    const counts = { no6:0, no3_9:0, no2_10:0, small:0, mid:0, big:0, even:0, odd:0 };
     for (const g of groups){
       if (!g.number) continue;
       const v = g.values;
@@ -5453,17 +5454,18 @@ function detectYiYaku(p, winHand){
       if (v.every(x => x % 2 === 0)) counts.even++;
       if (v.every(x => x % 2 === 1)) counts.odd++;
     }
+    for (const k of Object.keys(countOk)) if (counts[k] >= 2) countOk[k] = true;
   }
   if (noA) out.push({ id:'noAce', name:'无壹', score:4, cat:'yi' });
   if (noHonor) out.push({ id:'noHonor', name:'无字', score:16, cat:'yi' });
-  if (counts.no6 >= 2) out.push({ id:'noSix', name:'无坎', score:4, cat:'yi' });
-  if (counts.no3_9 >= 2) out.push({ id:'noThreeNine', name:'无幺', score:8, cat:'yi' });
-  if (counts.no2_10 >= 2) out.push({ id:'noEdge', name:'无边', score:8, cat:'yi' });
-  if (counts.small >= 2) out.push({ id:'allSmall', name:'全小', score:16, cat:'yi' });
-  if (counts.mid >= 2) out.push({ id:'allMiddle', name:'全中', score:16, cat:'yi' });
-  if (counts.big >= 2) out.push({ id:'allBig', name:'全大', score:16, cat:'yi' });
-  if (counts.even >= 2) out.push({ id:'allEven', name:'全双', score:16, cat:'yi' });
-  if (counts.odd >= 2) out.push({ id:'allOdd', name:'全单', score:16, cat:'yi' });
+  if (countOk.no6) out.push({ id:'noSix', name:'无坎', score:4, cat:'yi' });
+  if (countOk.no3_9) out.push({ id:'noThreeNine', name:'无幺', score:8, cat:'yi' });
+  if (countOk.no2_10) out.push({ id:'noEdge', name:'无边', score:8, cat:'yi' });
+  if (countOk.small) out.push({ id:'allSmall', name:'全小', score:16, cat:'yi' });
+  if (countOk.mid) out.push({ id:'allMiddle', name:'全中', score:16, cat:'yi' });
+  if (countOk.big) out.push({ id:'allBig', name:'全大', score:16, cat:'yi' });
+  if (countOk.even) out.push({ id:'allEven', name:'全双', score:16, cat:'yi' });
+  if (countOk.odd) out.push({ id:'allOdd', name:'全单', score:16, cat:'yi' });
   if (allHonor) out.push({ id:'allHonor', name:'全字', score:36, cat:'yi' });
   if (fourSuits) out.push({ id:'allSuits', name:'全齐', score:8, cat:'yi' });
   if (missingSuit) out.push({ id:'missingSuit', name:'缺一', score:4, cat:'yi' });
@@ -8493,6 +8495,10 @@ function calcPtWinScore(tsumo, ctx){
   const joker = calcJokerBonus(ptHand, melds);
   const hits = selectWinPatterns(matchWinPatterns(ctx));
   const sum = sumWinPatterns(hits);
+  const autoYi = (() => {
+    const yaku = detectYiYaku({ melds }, ptHand);
+    return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
+  })();
   const winTile = ctx.winTile || null;
   const handBefore = winTile ? ptHand.filter(t => t.id !== winTile.id) : ptHand.slice();
   const sameColorWin = !!(winTile && !isNormalTile(handBefore, ptMelds.length, winTile));
@@ -8503,7 +8509,7 @@ function calcPtWinScore(tsumo, ctx){
     baseScore: base,
     patternPct: sum.pct,
     patternPoints: sum.points,
-    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total + ptSanjieTotal().total + ptFengxueTotal().total,
+    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total + ptSanjieTotal().total + ptFengxueTotal().total + autoYi.total,
     jokerPct: joker.pct,
     doraPct: ptDoraPct(),
     tsumoPct: tsumo ? 25 : 0,
@@ -8534,6 +8540,7 @@ function calcPtWinScore(tsumo, ctx){
     renhe: ptRenheTotal(),
     sanjie: ptSanjieTotal(),
     fengxue: ptFengxueTotal(),
+    yi: autoYi,
   };
 }
 function renderPtWinScore(tsumo, ctx){
@@ -8591,6 +8598,12 @@ function renderPtWinScore(tsumo, ctx){
   if (r.fengxue && r.fengxue.total){
     dFengxue.textContent = '风花雪月加成 +' + r.fengxue.total + '（' + r.fengxue.names.join('、') + '）';
   }
+  const dYi = document.createElement('div');
+  dYi.className = 'pt-score-detail';
+  dYi.style.color = '#32E389';
+  if (r.yi && r.yi.total){
+    dYi.textContent = '意加成 +' + r.yi.total + '（' + r.yi.yaku.map(y => y.name + ' +' + y.score).join('、') + '）';
+  }
   const dTsumo = document.createElement('div');
   dTsumo.className = 'pt-score-detail';
   if (r.tsumoPct) dTsumo.textContent = '自摸加成 +' + r.tsumoPct + '%';
@@ -8626,6 +8639,7 @@ function renderPtWinScore(tsumo, ctx){
   if (r.renhe && r.renhe.total) host.appendChild(dRenhe);
   if (r.sanjie && r.sanjie.total) host.appendChild(dSanjie);
   if (r.fengxue && r.fengxue.total) host.appendChild(dFengxue);
+  if (r.yi && r.yi.total) host.appendChild(dYi);
 
   if (r.tsumoPct) host.appendChild(dTsumo);
   if (r.selfReliancePct) host.appendChild(dSelf);
