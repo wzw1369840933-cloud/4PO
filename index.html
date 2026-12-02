@@ -2305,7 +2305,7 @@
                   <summary>意</summary>
                   <div class="acc-body">
                     <p>意的整数加成会直接加到和牌得分上。</p>
-                    <p>王牌牌型可自适应花色与类型；但无坎 / 无幺 / 无边 / 全小 / 全中 / 全大 / 全双 / 全单必须至少有两组真实数牌牌型，单组真实数牌 + 王牌组不算。全齐 / 缺一可以用王牌补花色。</p>
+                    <p>王牌牌型可自适应花色与类型；但无坎 / 无幺 / 无边 / 全小 / 全中 / 全大 / 全双 / 全单必须至少有两组真实数牌牌型，单组真实数牌 + 王牌组不算。全齐 / 缺一不计算王牌组：全齐必须有四组真实面子分别占四种花色；缺一只按真实牌统计缺少的花色。</p>
                     <details class="acc acc-sub2">
                       <summary>无坎 +4</summary>
                       <div class="acc-body"><p>至少两组数牌牌型，且这些牌型里没有 6。</p></div>
@@ -5437,12 +5437,7 @@ function detectYiYaku(p, winHand){
     const every = groups.concat([pair]);
     if (every.every(g => !g.honor)) noHonor = true;
     if (every.every(g => g.joker || g.honor)) allHonor = true;
-    if (groups.length === 4){
-      const normalGroupSuits = groups.filter(g => !g.joker).map(g => g.suit);
-      const jokerGroups = groups.filter(g => g.joker).length;
-      if (new Set(normalGroupSuits).size === normalGroupSuits.length &&
-          new Set(normalGroupSuits).size + jokerGroups >= 4) fourSuits = true;
-    }
+    if (groups.length === 4 && groups.every(g => !g.joker && g.suit) && new Set(groups.map(g => g.suit)).size === 4) fourSuits = true;
     const noSame = every.every(g => !g.sameColor);
     if (noSame) noSameColor = true;
     if (noSame && suitSet.size >= 1 && suitSet.size < 4) missingSuit = true;
