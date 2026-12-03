@@ -2413,6 +2413,14 @@
                   <summary>型</summary>
                   <div class="acc-body">
                     <p>型的整数加成会直接加到和牌得分上。</p>
+                    <details class="acc acc-sub2">
+                      <summary>四归一 +16/组</summary>
+                      <div class="acc-body"><p>和牌中，同花色同点数的 4 张牌不杠、分布在面子或将牌里；每组 +16。杠出去的 4 张不计。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>全都带 +8/种</summary>
+                      <div class="acc-body"><p>四副面子每一副都含有同一个点数；每有一种这样的点数 +8。将牌不参与。</p></div>
+                    </details>
                   </div>
                 </details>
               </div>
@@ -5542,6 +5550,48 @@ function detectYiYaku(p, winHand){
   if (mixed) out.push({ id:'mixedColor', name:'混一色', score:16, cat:'yi' });
   return out;
 }
+function detectXingYaku(p, winHand){
+  const out = [];
+  const meldObjs = p.melds || [];
+  const meldTiles = meldObjs.map(m => m.tiles || []).filter(g => g.length);
+  const decomps = decomposeYakuGroups(winHand || [], meldTiles);
+  if (!decomps.length) return out;
+  let bestFour = 0, bestBring = 0;
+  for (const d of decomps){
+    const groups = [...meldObjs, ...d.groups];
+    const counts = {};
+    for (const item of groups){
+      if (item.type === 'kong') continue; // 杠出去的 4 张不参与四归一
+      const tiles = item.tiles || item;
+      for (const t of tiles){
+        const key = t.suit + '-' + t.rank;
+        counts[key] = (counts[key] || 0) + 1;
+      }
+    }
+    for (const t of d.pair){
+      const key = t.suit + '-' + t.rank;
+      counts[key] = (counts[key] || 0) + 1;
+    }
+    let four = 0;
+    for (const k in counts) if (counts[k] >= 4) four++;
+    bestFour = Math.max(bestFour, four);
+
+    if (groups.length === 4){
+      let common = null;
+      for (const item of groups){
+        const tiles = item.tiles || item;
+        if (!tiles.length || tiles.every(isJoker)) continue;
+        const ranks = new Set(tiles.map(t => t.rank));
+        if (common === null) common = ranks;
+        else common = new Set([...common].filter(r => ranks.has(r)));
+      }
+      if (common) bestBring = Math.max(bestBring, common.size);
+    }
+  }
+  if (bestFour > 0) out.push({ id:'fourInOne', name:'四归一', score:bestFour * 16, count:bestFour, cat:'xing' });
+  if (bestBring > 0) out.push({ id:'allBring', name:'全都带', score:bestBring * 8, count:bestBring, cat:'xing' });
+  return out;
+}
 function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile, opts){
   const out = [];
   if (!renheEnabled) return out;
@@ -5686,6 +5736,7 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, w
   }
   if (winHand && winHand.length){
     for (const y of detectYiYaku(p, winHand)) out.push(y);
+    for (const y of detectXingYaku(p, winHand)) out.push(y);
   }
   if (seat === dealerSeat){
     const dealerScore = 4 * Math.pow(2, Math.max(0, dealerTenureHands - 1));
@@ -5737,6 +5788,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const sanjieYaku = allRenheYaku.filter(y => y.cat === 'sanjie');
   const fengxueYaku = allRenheYaku.filter(y => y.cat === 'fengxue');
   const yiYaku = allRenheYaku.filter(y => y.cat === 'yi');
+  const xingYaku = allRenheYaku.filter(y => y.cat === 'xing');
   const renheInteger = allRenheYaku.reduce((a, y) => a + y.score, 0);
   const baseScore = 4;
   const settlement = calcSettlementScore({
@@ -5770,6 +5822,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
                  + (sanjieYaku.length ? ('三街六巷 ' + sanjieYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (fengxueYaku.length ? ('风花雪月 ' + fengxueYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (yiYaku.length ? ('意 ' + yiYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
+                 + (xingYaku.length ? ('型 ' + xingYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (patternHits.length && (patternSum.pct || patternSum.points) ? ('牌型加成 ' + (patternSum.pct ? '+' + patternSum.pct + '%' : '') + (patternSum.points ? (patternSum.pct ? ' +' : '+') + patternSum.points + '分' : '') + '（' + patternNames + '），') : '');
   log('🎉 ' + p.name + ' ' + winName + ' 和牌！' + tileTxt + bonusTxt + '得分 ' + signedScoreText(score), true);
   if (sameColorWin || selfGroups.total || (otherGroups && otherGroups.total)){
@@ -5828,6 +5881,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     sanjieYaku,
     fengxueYaku,
     yiYaku,
+    xingYaku,
     renheInteger,
     publicGold: !!opts.publicGold,
     jokerPct: jokerBonus.pct,
@@ -7062,6 +7116,12 @@ function renderWinModal(){
       yb.className = 'win-joker-bonus';
       yb.textContent = '意：' + info.yiYaku.map(y => y.name + ' +' + y.score).join('、') + ' 分';
       panel.appendChild(yb);
+    }
+    if (info.xingYaku && info.xingYaku.length){
+      const xb = document.createElement('div');
+      xb.className = 'win-joker-bonus';
+      xb.textContent = '型：' + info.xingYaku.map(y => y.name + ' +' + y.score).join('、') + ' 分';
+      panel.appendChild(xb);
     }
     if (info.publicGold){
       const gb = document.createElement('div');
@@ -8607,6 +8667,10 @@ function calcPtWinScore(tsumo, ctx){
     const yaku = detectYiYaku({ melds }, ptHand);
     return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
   })();
+  const autoXing = (() => {
+    const yaku = detectXingYaku({ melds }, ptHand);
+    return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
+  })();
   const winTile = ctx.winTile || null;
   const handBefore = winTile ? ptHand.filter(t => t.id !== winTile.id) : ptHand.slice();
   const sameColorWin = !!(winTile && !isNormalTile(handBefore, ptMelds.length, winTile));
@@ -8617,7 +8681,7 @@ function calcPtWinScore(tsumo, ctx){
     baseScore: base,
     patternPct: sum.pct,
     patternPoints: sum.points,
-    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total + ptSanjieTotal().total + ptFengxueTotal().total + autoYi.total,
+    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total + ptSanjieTotal().total + ptFengxueTotal().total + autoYi.total + autoXing.total,
     jokerPct: joker.pct,
     doraPct: ptDoraPct(),
     tsumoPct: tsumo ? 25 : 0,
@@ -8649,6 +8713,7 @@ function calcPtWinScore(tsumo, ctx){
     sanjie: ptSanjieTotal(),
     fengxue: ptFengxueTotal(),
     yi: autoYi,
+    xing: autoXing,
   };
 }
 function renderPtWinScore(tsumo, ctx){
@@ -8712,6 +8777,12 @@ function renderPtWinScore(tsumo, ctx){
   if (r.yi && r.yi.total){
     dYi.textContent = '意加成 +' + r.yi.total + '（' + r.yi.yaku.map(y => y.name + ' +' + y.score).join('、') + '）';
   }
+  const dXing = document.createElement('div');
+  dXing.className = 'pt-score-detail';
+  dXing.style.color = '#5762FF';
+  if (r.xing && r.xing.total){
+    dXing.textContent = '型加成 +' + r.xing.total + '（' + r.xing.yaku.map(y => y.name + ' +' + y.score).join('、') + '）';
+  }
   const dTsumo = document.createElement('div');
   dTsumo.className = 'pt-score-detail';
   if (r.tsumoPct) dTsumo.textContent = '自摸加成 +' + r.tsumoPct + '%';
@@ -8748,6 +8819,7 @@ function renderPtWinScore(tsumo, ctx){
   if (r.sanjie && r.sanjie.total) host.appendChild(dSanjie);
   if (r.fengxue && r.fengxue.total) host.appendChild(dFengxue);
   if (r.yi && r.yi.total) host.appendChild(dYi);
+  if (r.xing && r.xing.total) host.appendChild(dXing);
 
   if (r.tsumoPct) host.appendChild(dTsumo);
   if (r.selfReliancePct) host.appendChild(dSelf);
@@ -8923,7 +8995,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
