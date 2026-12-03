@@ -226,14 +226,28 @@
     border: 1px solid rgba(233,196,106,.75); border-radius: 8px;
     font-size: 11px; line-height: 1; padding: 2px 4px; pointer-events: none;
   }
-  #pt-center { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; }
+  #pt-center { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
   #pt-table {
     position: relative;
-    width: min(100%, 900px); aspect-ratio: 1 / 1;
+    width: min(100%, 900px); flex: 0 0 auto; aspect-ratio: 1 / 1;
     display: flex; align-items: center; justify-content: center;
     background: url('items/image/牌型测试桌面.png') center / contain no-repeat;
     filter: drop-shadow(0 10px 25px rgba(0,0,0,.25));
   }
+  #pt-center.has-waits #pt-table { width: min(100%, 780px); }
+  #pt-waits {
+    width: min(100%, 780px); flex: 0 0 auto; padding: 7px 12px 8px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  #pt-waits.hidden { display: none; }
+  .pt-waits-head { color: #7a4b13; font-size: 14px; font-weight: 800; text-align: center; }
+  #pt-waits-tiles {
+    display: flex; flex-wrap: nowrap; align-items: center; justify-content: center;
+    gap: 4px; overflow-x: auto; padding: 2px 2px 3px;
+    scrollbar-width: thin; scrollbar-color: #a97f43 rgba(0,0,0,.12);
+  }
+  #pt-waits-tiles .tile { width: 40px; height: 60px; flex: 0 0 auto; }
+  #pt-waits-tiles .pt-tile-wrap { cursor: default; }
   #pt-play { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; padding: 0 12px; }
   .pt-line { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .pt-line-title { color: #ffe6a7; font-size: 15px; font-weight: 700; text-align: center; margin-bottom: 1px; text-shadow: 0 1px 2px #000; }
@@ -1838,6 +1852,10 @@
               <button id="pt-meld-cancel">取消</button>
             </div>
           </div>
+        </div>
+        <div id="pt-waits" class="pt-box hidden">
+          <div class="pt-waits-head">听牌张 <span id="pt-waits-count"></span></div>
+          <div id="pt-waits-tiles"></div>
         </div>
       </div>
       <div id="pt-right">
@@ -8458,6 +8476,39 @@ function ptRefresh(){
     el.classList.toggle('pt-empty', n <= 0);
   }
   ptUpdateActions();
+  ptRenderWaits();
+}
+function ptRenderWaits(){
+  const panel = document.getElementById('pt-waits');
+  const tilesEl = document.getElementById('pt-waits-tiles');
+  const countEl = document.getElementById('pt-waits-count');
+  const center = document.getElementById('pt-center');
+  if (!panel || !tilesEl) return;
+  const total = ptHand.length + ptMelds.length * 3;
+  let waits = [];
+  if (total === 13 && ptHand.length){
+    const seen = new Set();
+    for (const t of winningTiles(ptHand, ptMelds.length)){
+      const key = t.suit + '-' + t.rank;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      waits.push(t);
+    }
+  }
+  if (!waits.length){
+    panel.classList.add('hidden');
+    if (center) center.classList.remove('has-waits');
+    return;
+  }
+  panel.classList.remove('hidden');
+  if (center) center.classList.add('has-waits');
+  if (countEl) countEl.textContent = '（' + waits.length + ' 种）';
+  tilesEl.innerHTML = '';
+  for (const t of waits){
+    const { wrap } = ptTileWrap(t, { small:true });
+    wrap.classList.add('pt-wait-tile');
+    tilesEl.appendChild(wrap);
+  }
 }
 function ptUpdateActions(){
   const total = ptHand.length + ptMelds.length * 3;
