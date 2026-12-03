@@ -629,6 +629,10 @@
   #win-pattern-modal .acc-yi .acc > summary { color: #32E389; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px rgba(0,0,0,.85); }
   #win-pattern-modal .acc-yi > summary::before,
   #win-pattern-modal .acc-yi .acc > summary::before { color: #32E389; }
+  #win-pattern-modal .acc-xing > summary,
+  #win-pattern-modal .acc-xing .acc > summary { color: #5762FF; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px rgba(0,0,0,.85); }
+  #win-pattern-modal .acc-xing > summary::before,
+  #win-pattern-modal .acc-xing .acc > summary::before { color: #5762FF; }
   #win-pattern-modal .acc-percent .acc > summary {
     color: #FFEA00;
     text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px rgba(0,0,0,.85);
@@ -677,6 +681,10 @@
   .acc-yi .acc > summary { color: #32E389; }
   .acc-yi > summary::before,
   .acc-yi .acc > summary::before { color: #32E389; }
+  .acc-xing > summary,
+  .acc-xing .acc > summary { color: #5762FF; }
+  .acc-xing > summary::before,
+  .acc-xing .acc > summary::before { color: #5762FF; }
   .acc-lead { color: #9fc9b1; }
   #win-pattern-list .win-pattern-empty { color: #9fc9b1; font-size: 14px; text-align: center; padding: 18px 0; }
   .win-pattern-item {
@@ -2030,7 +2038,7 @@
         <details class="acc" open>
           <summary>加成得分</summary>
           <div class="acc-body">
-            <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月 / 意）+ 百分比加成得分。</p>
+            <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月 / 意 / 型）+ 百分比加成得分。</p>
             <details class="acc acc-sub acc-percent" open>
               <summary>百分比加成得分</summary>
               <div class="acc-body">
@@ -2393,6 +2401,12 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2 acc-xing" id="acc-xing">
+                  <summary>型</summary>
+                  <div class="acc-body">
+                    <p>型的整数加成会直接加到和牌得分上。</p>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -2542,7 +2556,7 @@
 
         <h3>计分</h3>
         <p><b>总得分 = 结算得分{ [（和牌得分 + 百分比加成得分） - 同色和牌惩罚 - 整数同色惩罚] ÷ 同色约数惩罚 } + 他人同色惩罚。</b></p>
-        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月 / 意）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
+        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月 / 意 / 型）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
 
         <p><b>同色和牌惩罚</b>：和牌张为同色张时，直接 <b>-25%</b>。</p>
         <p><b>自己同色惩罚</b>（按同色牌型 / 同色杠数量，杠优先；乘除档全部累乘/累除）：</p>
