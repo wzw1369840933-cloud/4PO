@@ -2445,6 +2445,18 @@
                       <summary>双喜临门 +16/组</summary>
                       <div class="acc-body"><p>相同点数的杠子出现在两种或更多不同归属花色中；每一种点数 +16。</p></div>
                     </details>
+                    <details class="acc acc-sub2">
+                      <summary>番刻 +4/副</summary>
+                      <div class="acc-body"><p>按座位与庄家关系：庄家 A / 5 / 9 / K；庄家下家 2 / 6 / 10；庄家对家 3 / 7 / J；庄家上家 4 / 8 / Q。符合点数的刻子每副 +4。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>门风刻 +4/副</summary>
+                      <div class="acc-body"><p>按座位与庄家关系：庄家 ♠A；庄家下家 ♥A；庄家对家 ♣A；庄家上家 ♦A。符合花色的 A 刻子每副 +4。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>番门杠 +8/副</summary>
+                      <div class="acc-body"><p>番刻点数的杠子，或门风刻花色的 A 杠子，每副 +8。</p></div>
+                    </details>
                   </div>
                 </details>
               </div>
@@ -5600,14 +5612,20 @@ function xingTripletInfo(item){
   for (const s in cnt) if (cnt[s] > best){ best = cnt[s]; suit = s; }
   return { suit, rank };
 }
-function detectXingYaku(p, winHand){
+function detectXingYaku(p, winHand, seat, dealer){
   const out = [];
+  const xingSeat = Number.isInteger(seat) ? seat : 0;
+  const xingDealer = Number.isInteger(dealer) ? dealer : 0;
+  const rel = ((xingSeat - xingDealer) % 4 + 4) % 4;
+  const fanRanks = [[14,5,9,13], [2,6,10], [3,7,11], [4,8,12]][rel];
+  const doorSuit = ['s','h','c','d'][rel];
   const meldObjs = p.melds || [];
   const meldTiles = meldObjs.map(m => m.tiles || []).filter(g => g.length);
   const decomps = decomposeYakuGroups(winHand || [], meldTiles);
   if (!decomps.length) return out;
   let bestFour = 0, bestBring = 0, bestGeneral = 0, bestXiangFeng = 0, bestXiangDui = 0;
   let bestWine = 0, bestDoubleJoy = 0;
+  let bestFanKe = 0, bestDoorKe = 0, bestFanGang = 0;
   let hasPeace = false;
   for (const d of decomps){
     const groups = [...meldObjs, ...d.groups];
@@ -5691,6 +5709,24 @@ function detectXingYaku(p, winHand){
     let doubleJoy = 0;
     for (const r in kongSuits) if (kongSuits[r].size >= 2) doubleJoy++;
     bestDoubleJoy = Math.max(bestDoubleJoy, doubleJoy);
+
+    let fanKe = 0, doorKe = 0, fanGang = 0;
+    for (const item of groups){
+      const tiles = item.tiles || item;
+      const info = xingTripletInfo(item);
+      if (info){
+        if (fanRanks.includes(info.rank)) fanKe++;
+        if (tiles.every(t => t.suit === doorSuit && t.rank === 14)) doorKe++;
+      }
+      if (tiles.length === 4){
+        const sameRank = tiles.every(t => t.rank === tiles[0].rank);
+        const doorAce = tiles.every(t => t.suit === doorSuit && t.rank === 14);
+        if ((sameRank && fanRanks.includes(tiles[0].rank)) || doorAce) fanGang++;
+      }
+    }
+    bestFanKe = Math.max(bestFanKe, fanKe);
+    bestDoorKe = Math.max(bestDoorKe, doorKe);
+    bestFanGang = Math.max(bestFanGang, fanGang);
   }
   if (bestFour > 0) out.push({ id:'fourInOne', name:'四归一', score:bestFour * 16, count:bestFour, cat:'xing' });
   if (bestBring > 0) out.push({ id:'allBring', name:'全都带', score:bestBring * 8, count:bestBring, cat:'xing' });
@@ -5700,6 +5736,9 @@ function detectXingYaku(p, winHand){
   if (bestXiangDui > 0) out.push({ id:'xiangDui', name:'喜相对', score:bestXiangDui * 8, count:bestXiangDui, cat:'xing' });
   if (bestWine > 0) out.push({ id:'oneCup', name:'一杯酒', score:bestWine * 4, count:bestWine, cat:'xing' });
   if (bestDoubleJoy > 0) out.push({ id:'doubleJoy', name:'双喜临门', score:bestDoubleJoy * 16, count:bestDoubleJoy, cat:'xing' });
+  if (bestFanKe > 0) out.push({ id:'fanKe', name:'番刻', score:bestFanKe * 4, count:bestFanKe, cat:'xing' });
+  if (bestDoorKe > 0) out.push({ id:'doorKe', name:'门风刻', score:bestDoorKe * 4, count:bestDoorKe, cat:'xing' });
+  if (bestFanGang > 0) out.push({ id:'fanGang', name:'番门杠', score:bestFanGang * 8, count:bestFanGang, cat:'xing' });
   return out;
 }
 function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile, opts){
@@ -5846,7 +5885,7 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, w
   }
   if (winHand && winHand.length){
     for (const y of detectYiYaku(p, winHand)) out.push(y);
-    for (const y of detectXingYaku(p, winHand)) out.push(y);
+    for (const y of detectXingYaku(p, winHand, seat, dealerSeat)) out.push(y);
   }
   if (seat === dealerSeat){
     const dealerScore = 4 * Math.pow(2, Math.max(0, dealerTenureHands - 1));
