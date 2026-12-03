@@ -248,6 +248,7 @@
   }
   #pt-waits-tiles .tile { width: 40px; height: 60px; flex: 0 0 auto; }
   #pt-waits-tiles .pt-tile-wrap { cursor: default; }
+  .pt-waits-empty { color: #9a7b52; font-size: 13px; font-weight: 700; text-align: center; padding: 8px 0; }
   #pt-play { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; padding: 0 12px; }
   .pt-line { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .pt-line-title { color: #ffe6a7; font-size: 15px; font-weight: 700; text-align: center; margin-bottom: 1px; text-shadow: 0 1px 2px #000; }
@@ -1853,7 +1854,7 @@
             </div>
           </div>
         </div>
-        <div id="pt-waits" class="pt-box hidden">
+        <div id="pt-waits" class="pt-box">
           <div class="pt-waits-head">听牌张 <span id="pt-waits-count"></span></div>
           <div id="pt-waits-tiles"></div>
         </div>
@@ -8495,15 +8496,17 @@ function ptRenderWaits(){
       waits.push(t);
     }
   }
+  if (center) center.classList.add('has-waits');
+  tilesEl.innerHTML = '';
   if (!waits.length){
-    panel.classList.add('hidden');
-    if (center) center.classList.remove('has-waits');
+    if (countEl) countEl.textContent = '';
+    const empty = document.createElement('div');
+    empty.className = 'pt-waits-empty';
+    empty.textContent = '未听牌';
+    tilesEl.appendChild(empty);
     return;
   }
-  panel.classList.remove('hidden');
-  if (center) center.classList.add('has-waits');
   if (countEl) countEl.textContent = '（' + waits.length + ' 种）';
-  tilesEl.innerHTML = '';
   for (const t of waits){
     const { wrap } = ptTileWrap(t, { small:true });
     wrap.classList.add('pt-wait-tile');
