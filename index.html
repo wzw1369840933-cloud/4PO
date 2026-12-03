@@ -2399,6 +2399,14 @@
                       <summary>混一色 +16</summary>
                       <div class="acc-body"><p>和牌牌型中只有一种颜色，但不能归属为清一色。</p></div>
                     </details>
+                    <details class="acc acc-sub2">
+                      <summary>门前清 +8</summary>
+                      <div class="acc-body"><p>鸣牌区没有吃、碰、明杠、补杠；暗杠与同色暗杠不计。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>基本功 +8</summary>
+                      <div class="acc-body"><p>和牌牌型中没有同色牌型，且本局游戏没有鸣过或修复过同色牌型。</p></div>
+                    </details>
                   </div>
                 </details>
                 <details class="acc acc-sub2 acc-xing" id="acc-xing">
@@ -3237,7 +3245,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null };
+  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null, sameColorCalled:false };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -4990,7 +4998,7 @@ function doPong(seat, tile, discarderSeat, usedTiles){
   if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
   log(p.name + ' 碰了 ' + meldTiles.map(tileText).join(''), true);
-  if (hasSubstitution(meldTiles)){ drawFromStreet = true; bannedStreetKey = tileKey(tile); } // 同色替换：出牌改为放入街牌区，且同牌禁置
+  if (hasSubstitution(meldTiles)){ p.sameColorCalled = true; drawFromStreet = true; bannedStreetKey = tileKey(tile); } // 同色替换：出牌改为放入街牌区，且同牌禁置
   p.lastWallDraw = null; // 鸣牌未摸牌，后续出牌记为手切
   currentSeat = seat;
   phase = 'discarding';
@@ -5010,7 +5018,7 @@ function doChi(seat, tile, discarderSeat, usedTiles){
   if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
   log(p.name + ' 吃了 ' + meldTiles.map(tileText).join(''), true);
-  if (hasSubstitution(meldTiles)){ drawFromStreet = true; bannedStreetKey = tileKey(tile); } // 同色替换：出牌改为放入街牌区，且同牌禁置
+  if (hasSubstitution(meldTiles)){ p.sameColorCalled = true; drawFromStreet = true; bannedStreetKey = tileKey(tile); } // 同色替换：出牌改为放入街牌区，且同牌禁置
   p.lastWallDraw = null; // 鸣牌未摸牌，后续出牌记为手切
   currentSeat = seat;
   phase = 'discarding';
@@ -5031,7 +5039,7 @@ function doKong(seat, tile, discarderSeat, usedTiles){
   if (p.isHuman) maybeOfferOpenHandMeld(p);
   claimDiscard(discarderSeat, tile);
   log(p.name + ' 明杠了 ' + tileText(tile), true);
-  if (hasSubstitution(meldTiles)){ drawFromStreet = true; bannedStreetKey = tileKey(tile); } // 同色替换：出牌改为放入街牌区，且同牌禁置
+  if (hasSubstitution(meldTiles)){ p.sameColorCalled = true; drawFromStreet = true; bannedStreetKey = tileKey(tile); } // 同色替换：出牌改为放入街牌区，且同牌禁置
   currentSeat = seat;
   pendingClaim = null; pendingDiscard = null;
   sortHands();
@@ -5509,6 +5517,12 @@ function detectYiYaku(p, winHand){
   const mixed = !clear && normal.length > 0 && colorSet.size === 1;
   if (noA) out.push({ id:'noAce', name:'无壹', score:4, cat:'yi' });
   if (noHonor) out.push({ id:'noHonor', name:'无字', score:16, cat:'yi' });
+  if ((p.melds || []).every(m => m.type === 'kong' && m.how === 'ankan')){
+    out.push({ id:'menzen', name:'门前清', score:8, cat:'yi' });
+  }
+  if (noSameColor && !p.sameColorCalled && !(p.repairCount || 0)){
+    out.push({ id:'basicSkill', name:'基本功', score:8, cat:'yi' });
+  }
   if (countOk.no6) out.push({ id:'noSix', name:'无坎', score:4, cat:'yi' });
   if (countOk.no3_9) out.push({ id:'noThreeNine', name:'无幺', score:8, cat:'yi' });
   if (countOk.no2_10) out.push({ id:'noEdge', name:'无边', score:8, cat:'yi' });
@@ -8578,7 +8592,9 @@ function ptShowWin(tsumo){
 function calcPtWinScore(tsumo, ctx){
   const melds = ptMelds.map(m => {
     const norm = normalizePatternMeld(m);
-    return { type:norm.type, tiles:m.tiles, sub:norm.sub, how:'test' };
+    const kind = String(m.kind || '');
+    const how = kind.includes('暗杠') ? 'ankan' : kind.includes('补杠') ? 'kakan' : (norm.type === 'kong' ? 'minkan' : '');
+    return { type:norm.type, tiles:m.tiles, sub:norm.sub, how };
   });
   const joker = calcJokerBonus(ptHand, melds);
   const hits = selectWinPatterns(matchWinPatterns(ctx));
