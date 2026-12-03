@@ -2261,7 +2261,7 @@
                     </details>
                     <details class="acc acc-sub2">
                       <summary>单钓 +8</summary>
-                      <div class="acc-body"><p>和牌张为单张等待，如单骑将牌或坎张。</p></div>
+                      <div class="acc-body"><p>和牌张为单张等待，如单骑将牌或坎张。同颜色同点数的不同花色算同一种听牌张。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>金钩钓 +16</summary>
@@ -5876,9 +5876,10 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, w
         out.push({ id:'flowerLong', name:'花开不断', score, count:repeat, cat:'fengxue' });
       }
     }
-    const waits = winningTilesStrict(preHand, p.melds.length);
-    const waitKeys = new Set(waits.map(tileKey));
-    if (waitKeys.size === 1 && waitKeys.has(tileKey(winTile))){
+    const waits = winningTiles(preHand, p.melds.length);
+    const waitGroup = t => suitColor(t.suit) + '-' + t.rank;
+    const waitGroups = new Set(waits.map(waitGroup));
+    if (waitGroups.size === 1 && waitGroups.has(waitGroup(winTile))){
       out.push({ id:'singleWait', name:'单钓', score:8, cat:'fengxue' });
     }
     if (goldenHook){
