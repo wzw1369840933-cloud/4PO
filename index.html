@@ -2437,6 +2437,14 @@
                       <summary>喜相对 +8/组</summary>
                       <div class="acc-body"><p>相同点数的刻子出现在两种或更多不同归属花色中；每一种点数 +8。杠子按刻子计算。</p></div>
                     </details>
+                    <details class="acc acc-sub2">
+                      <summary>一杯酒 +4/组</summary>
+                      <div class="acc-body"><p>和牌的面子里有两副含有 A；每两副 +4。将牌不参与。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>双喜临门 +16/组</summary>
+                      <div class="acc-body"><p>相同点数的杠子出现在两种或更多不同归属花色中；每一种点数 +16。</p></div>
+                    </details>
                   </div>
                 </details>
               </div>
@@ -5599,6 +5607,7 @@ function detectXingYaku(p, winHand){
   const decomps = decomposeYakuGroups(winHand || [], meldTiles);
   if (!decomps.length) return out;
   let bestFour = 0, bestBring = 0, bestGeneral = 0, bestXiangFeng = 0, bestXiangDui = 0;
+  let bestWine = 0, bestDoubleJoy = 0;
   let hasPeace = false;
   for (const d of decomps){
     const groups = [...meldObjs, ...d.groups];
@@ -5662,6 +5671,26 @@ function detectXingYaku(p, winHand){
     let xiangDui = 0;
     for (const r in tripletSuits) if (tripletSuits[r].size >= 2) xiangDui++;
     bestXiangDui = Math.max(bestXiangDui, xiangDui);
+
+    let aGroups = 0;
+    for (const item of groups){
+      const tiles = item.tiles || item;
+      if (tiles.some(t => t.rank === 14)) aGroups++;
+    }
+    bestWine = Math.max(bestWine, Math.floor(aGroups / 2));
+
+    const kongSuits = {};
+    for (const item of groups){
+      const tiles = item.tiles || item;
+      if (tiles.length !== 4) continue;
+      const info = xingTripletInfo(item);
+      if (!info) continue;
+      if (!kongSuits[info.rank]) kongSuits[info.rank] = new Set();
+      kongSuits[info.rank].add(info.suit);
+    }
+    let doubleJoy = 0;
+    for (const r in kongSuits) if (kongSuits[r].size >= 2) doubleJoy++;
+    bestDoubleJoy = Math.max(bestDoubleJoy, doubleJoy);
   }
   if (bestFour > 0) out.push({ id:'fourInOne', name:'四归一', score:bestFour * 16, count:bestFour, cat:'xing' });
   if (bestBring > 0) out.push({ id:'allBring', name:'全都带', score:bestBring * 8, count:bestBring, cat:'xing' });
@@ -5669,6 +5698,8 @@ function detectXingYaku(p, winHand){
   if (bestGeneral > 0) out.push({ id:'generalHigh', name:'一般高', score:bestGeneral * 8, count:bestGeneral, cat:'xing' });
   if (bestXiangFeng > 0) out.push({ id:'xiangFeng', name:'喜相逢', score:bestXiangFeng * 4, count:bestXiangFeng, cat:'xing' });
   if (bestXiangDui > 0) out.push({ id:'xiangDui', name:'喜相对', score:bestXiangDui * 8, count:bestXiangDui, cat:'xing' });
+  if (bestWine > 0) out.push({ id:'oneCup', name:'一杯酒', score:bestWine * 4, count:bestWine, cat:'xing' });
+  if (bestDoubleJoy > 0) out.push({ id:'doubleJoy', name:'双喜临门', score:bestDoubleJoy * 16, count:bestDoubleJoy, cat:'xing' });
   return out;
 }
 function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile, opts){
