@@ -7822,7 +7822,9 @@ function buildPatternPalette(){
   patternPaletteBuilt = true;
   let id = 300000;
   const order = [];
-  for (const s of ['s','h','d','c']) for (let r = RANK_MIN; r <= RANK_MAX; r++) order.push({ suit:s, rank:r, id:id++ });
+  const rankOrder = [14];
+  for (let r = 2; r <= 13; r++) rankOrder.push(r);
+  for (const s of ['s','h','d','c']) for (const r of rankOrder) order.push({ suit:s, rank:r, id:id++ });
   order.push({ suit:'R', rank:0, id:id++ });
   order.push({ suit:'Y', rank:0, id:id++ });
   for (const t of order){
