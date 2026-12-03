@@ -2138,7 +2138,7 @@
                     <p>地利的整数加成会直接加到和牌得分上。</p>
                     <details class="acc acc-sub2">
                       <summary>暗刻 +8/+24/+40（累计）</summary>
-                      <div class="acc-body"><p>手牌中的正常花色刻子或王牌刻子（3 张王牌），加上鸣牌区里的正常暗杠或王牌暗杠，按组数累计：2 组 +8、3 组再 +24、4 组再 +40；四组共 72 分。</p></div>
+                      <div class="acc-body"><p>手牌中的正常花色刻子或王牌刻子（3 张王牌），加上鸣牌区里的正常暗杠或王牌暗杠，按组数累计：2 组 +8、3 组再 +24、4 组再 +40；四组共 72 分。按实际和牌分解计算，同一张牌不能重复用于刻子和顺子。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>抬杠 +8/+16/+32/+64（累计）</summary>
@@ -5339,14 +5339,18 @@ function detectDiliYaku(p, winHand){
   const out = [];
   if (!diliEnabled) return out;
   const hand = winHand || p.hand || [];
-  const counts = {};
-  for (const t of hand){
-    if (isJoker(t)) continue;
-    const key = t.suit + '-' + t.rank;
-    counts[key] = (counts[key] || 0) + 1;
+  const meldGroups = (p.melds || []).map(m => m.tiles || []).filter(g => g.length >= 2);
+  let handTriplets = 0;
+  for (const d of decomposeYakuGroups(hand, meldGroups)){
+    let count = 0;
+    for (const g of d.groups){
+      if (g.length !== 3) continue;
+      if (g.every(isJoker)) count++;
+      else if (g.every(t => t.suit === g[0].suit && t.rank === g[0].rank)) count++;
+    }
+    handTriplets = Math.max(handTriplets, count);
   }
-  let concealedTriplets = Math.floor(hand.filter(isJoker).length / 3);
-  for (const k in counts) concealedTriplets += Math.floor(counts[k] / 3);
+  let concealedTriplets = handTriplets;
   let raiseKongs = 0;
   for (const m of (p.melds || [])){
     if (m.type !== 'kong') continue;
