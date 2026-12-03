@@ -147,7 +147,7 @@
   .pt-void-btn.on { background: #a31d1d; border-color: #ff6b5e; color: #fff; animation: ptVoidPulse 1.1s ease-in-out infinite; }
   .pt-openhand-row { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; flex-wrap: wrap; }
   .pt-openhand-btn.on { background: #b8860b; color: #fff; border-color: #8a5a00; }
-  .pt-luck-head { color: #F07860; font-weight: 800; font-size: 13px; margin-top: 2px; }
+  .pt-luck-head { color: #FF0000; font-weight: 800; font-size: 13px; margin-top: 2px; }
   .pt-luck-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
   .pt-luck-btn {
     border: 1px solid rgba(180,72,48,.6); background: rgba(240,120,96,.18);
@@ -155,7 +155,7 @@
     font-weight: 800; cursor: pointer;
   }
   .pt-luck-btn:hover { background: rgba(240,120,96,.32); }
-  .pt-luck-btn.on { background: #F07860; color: #2a0d08; border-color: #b83b1e; }
+  .pt-luck-btn.on { background: #FF0000; color: #2a0d08; border-color: #b83b1e; }
   .pt-dili-head { color: #b45a00; font-weight: 800; font-size: 13px; margin-top: 2px; }
   .pt-dili-row { display: flex; align-items: center; gap: 5px; width: 100%; font-size: 11px; color: #6e4200; font-weight: 700; }
   .pt-dili-row span { flex: 1; text-align: left; }
@@ -606,9 +606,9 @@
   #win-pattern-modal .acc > summary { color: #17343a; }
   #win-pattern-modal .acc > summary::before { color: #8a6a1f; }
   #win-pattern-modal .acc-tianyun > summary,
-  #win-pattern-modal .acc-tianyun .acc > summary { color: #F07860; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px rgba(0,0,0,.85); }
+  #win-pattern-modal .acc-tianyun .acc > summary { color: #FF0000; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px rgba(0,0,0,.85); }
   #win-pattern-modal .acc-tianyun > summary::before,
-  #win-pattern-modal .acc-tianyun .acc > summary::before { color: #F07860; }
+  #win-pattern-modal .acc-tianyun .acc > summary::before { color: #FF0000; }
   #win-pattern-modal .acc-dili > summary,
   #win-pattern-modal .acc-dili .acc > summary { color: #FC9321; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px rgba(0,0,0,.85); }
   #win-pattern-modal .acc-dili > summary::before,
@@ -629,6 +629,11 @@
   #win-pattern-modal .acc-yi .acc > summary { color: #32E389; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px rgba(0,0,0,.85); }
   #win-pattern-modal .acc-yi > summary::before,
   #win-pattern-modal .acc-yi .acc > summary::before { color: #32E389; }
+  #win-pattern-modal .acc-percent .acc > summary {
+    color: #FFEA00;
+    text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px rgba(0,0,0,.85);
+  }
+  #win-pattern-modal .acc-percent .acc > summary::before { color: #FFEA00; }
   #win-pattern-modal .rules-head { padding: 12px 18px; font-size: 18px; color: #ffe6a7; border-bottom: 1px solid #1d4a36; }
   #win-pattern-close {
     background: transparent; border: none; color: #cfe7d6;
@@ -649,9 +654,9 @@
   .acc-sub { margin: 6px 0 0; border-color: #F7FF8A; background: rgba(255,255,255,.03); }
   .acc-sub2 { margin: 6px 0 0; border-color: #F7FF8A; background: rgba(0,0,0,.08); }
   .acc-tianyun > summary,
-  .acc-tianyun .acc > summary { color: #F07860; }
+  .acc-tianyun .acc > summary { color: #FF0000; }
   .acc-tianyun > summary::before,
-  .acc-tianyun .acc > summary::before { color: #F07860; }
+  .acc-tianyun .acc > summary::before { color: #FF0000; }
   .acc-dili > summary,
   .acc-dili .acc > summary { color: #FC9321; }
   .acc-dili > summary::before,
@@ -2026,7 +2031,7 @@
           <summary>加成得分</summary>
           <div class="acc-body">
             <p class="acc-lead">加成得分 = 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月 / 意）+ 百分比加成得分。</p>
-            <details class="acc acc-sub" open>
+            <details class="acc acc-sub acc-percent" open>
               <summary>百分比加成得分</summary>
               <div class="acc-body">
                 <p class="acc-lead">按「和牌得分 × 百分比」计入，可叠加。目前来源：王牌、宝牌、自摸、自力更生、虚空冠军、明牌。</p>
