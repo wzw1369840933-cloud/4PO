@@ -6975,7 +6975,7 @@ function renderWinModal(){
     const who = players[info.seat] ? players[info.seat].name : '';
     const title = document.createElement('div');
     title.className = 'win-title';
-    title.textContent = '🎉 ' + who + (info.isTsumo ? ' 自摸和牌！' : ' 荣和和牌！');
+    title.textContent = '🎉 ' + who + (info.publicGold ? ' 摸金和牌！' : (info.isTsumo ? ' 自摸和牌！' : ' 荣和和牌！'));
     panel.appendChild(title);
     const sub = document.createElement('div');
     sub.className = 'win-sub';
@@ -7066,7 +7066,7 @@ function renderWinModal(){
     if (info.publicGold){
       const gb = document.createElement('div');
       gb.className = 'win-joker-bonus';
-      gb.textContent = '公牌和：按自摸算，不计自摸加成与阳牌宝牌加成';
+      gb.textContent = '摸金和：不计阳牌加成。';
       panel.appendChild(gb);
     }
     if (info.patterns && info.patterns.length && (info.patternPct || info.patternPoints)){
