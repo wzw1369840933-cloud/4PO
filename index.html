@@ -2564,7 +2564,7 @@
 
         <h3>计分</h3>
         <p><b>总得分 = 结算得分{ [（和牌得分 + 百分比加成得分） - 同色和牌惩罚 - 整数同色惩罚] ÷ 同色约数惩罚 } + 他人同色惩罚。</b></p>
-        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月 / 意 / 型）。<b>牌型得分</b> = 基础分（自摸 8 / 荣和 4）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
+        <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月 / 意 / 型）。<b>牌型得分</b> = 基础分 4（自摸不再额外 +4，改由自摸 +25% 体现）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
 
         <p><b>同色和牌惩罚</b>：和牌张为同色张时，直接 <b>-25%</b>。</p>
         <p><b>自己同色惩罚</b>（按同色牌型 / 同色杠数量，杠优先；乘除档全部累乘/累除）：</p>
@@ -5734,7 +5734,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const fengxueYaku = allRenheYaku.filter(y => y.cat === 'fengxue');
   const yiYaku = allRenheYaku.filter(y => y.cat === 'yi');
   const renheInteger = allRenheYaku.reduce((a, y) => a + y.score, 0);
-  const baseScore = isTsumo ? 8 : 4;
+  const baseScore = 4;
   const settlement = calcSettlementScore({
     baseScore,
     patternPct: patternSum.pct,
@@ -8607,7 +8607,7 @@ function calcPtWinScore(tsumo, ctx){
   const handBefore = winTile ? ptHand.filter(t => t.id !== winTile.id) : ptHand.slice();
   const sameColorWin = !!(winTile && !isNormalTile(handBefore, ptMelds.length, winTile));
   const selfGroups = countSameColorGroups(ptMelds);
-  const base = tsumo ? 8 : 4;
+  const base = 4;
   const autoDili = ptAutoDili();
   const settlement = calcSettlementScore({
     baseScore: base,
