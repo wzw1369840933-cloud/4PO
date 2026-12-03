@@ -2429,6 +2429,14 @@
                       <summary>一般高 +8/组</summary>
                       <div class="acc-body"><p>同一归属花色的两副相同点数顺子为一组，每组 +8；三副相同仍只算一组。</p></div>
                     </details>
+                    <details class="acc acc-sub2">
+                      <summary>喜相逢 +4/组</summary>
+                      <div class="acc-body"><p>相同点数的顺子出现在两种或更多不同归属花色中；每一种点数顺子 +4，三花色仍只算一组。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>喜相对 +8/组</summary>
+                      <div class="acc-body"><p>相同点数的刻子出现在两种或更多不同归属花色中；每一种点数 +8。杠子按刻子计算。</p></div>
+                    </details>
                   </div>
                 </details>
               </div>
@@ -5569,7 +5577,20 @@ function xingSequenceInfo(item){
   for (const t of tiles) cnt[t.suit] = (cnt[t.suit] || 0) + 1;
   let suit = null, best = 0;
   for (const s in cnt) if (cnt[s] > best){ best = cnt[s]; suit = s; }
-  return { suit, key: suit + '|' + vals[0] + '-' + vals[2] };
+  return { suit, pattern: vals[0] + '-' + vals[2], key: suit + '|' + vals[0] + '-' + vals[2] };
+}
+function xingTripletInfo(item){
+  const tiles = item.tiles || item;
+  if (!tiles || (tiles.length !== 3 && tiles.length !== 4)) return null;
+  if (tiles.some(isJoker)) return null;
+  if (!tiles.every(t => suitColor(t.suit) === suitColor(tiles[0].suit))) return null;
+  const rank = tiles[0].rank;
+  if (!tiles.every(t => t.rank === rank)) return null;
+  const cnt = {};
+  for (const t of tiles) cnt[t.suit] = (cnt[t.suit] || 0) + 1;
+  let suit = null, best = 0;
+  for (const s in cnt) if (cnt[s] > best){ best = cnt[s]; suit = s; }
+  return { suit, rank };
 }
 function detectXingYaku(p, winHand){
   const out = [];
@@ -5577,7 +5598,7 @@ function detectXingYaku(p, winHand){
   const meldTiles = meldObjs.map(m => m.tiles || []).filter(g => g.length);
   const decomps = decomposeYakuGroups(winHand || [], meldTiles);
   if (!decomps.length) return out;
-  let bestFour = 0, bestBring = 0, bestGeneral = 0;
+  let bestFour = 0, bestBring = 0, bestGeneral = 0, bestXiangFeng = 0, bestXiangDui = 0;
   let hasPeace = false;
   for (const d of decomps){
     const groups = [...meldObjs, ...d.groups];
@@ -5620,11 +5641,34 @@ function detectXingYaku(p, winHand){
     let general = 0;
     for (const k in seqCounts) general += Math.floor(seqCounts[k] / 2);
     bestGeneral = Math.max(bestGeneral, general);
+
+    const seqSuits = {};
+    for (const info of seqInfos){
+      if (!info) continue;
+      if (!seqSuits[info.pattern]) seqSuits[info.pattern] = new Set();
+      seqSuits[info.pattern].add(info.suit);
+    }
+    let xiangFeng = 0;
+    for (const k in seqSuits) if (seqSuits[k].size >= 2) xiangFeng++;
+    bestXiangFeng = Math.max(bestXiangFeng, xiangFeng);
+
+    const tripletSuits = {};
+    for (const item of groups){
+      const info = xingTripletInfo(item);
+      if (!info) continue;
+      if (!tripletSuits[info.rank]) tripletSuits[info.rank] = new Set();
+      tripletSuits[info.rank].add(info.suit);
+    }
+    let xiangDui = 0;
+    for (const r in tripletSuits) if (tripletSuits[r].size >= 2) xiangDui++;
+    bestXiangDui = Math.max(bestXiangDui, xiangDui);
   }
   if (bestFour > 0) out.push({ id:'fourInOne', name:'四归一', score:bestFour * 16, count:bestFour, cat:'xing' });
   if (bestBring > 0) out.push({ id:'allBring', name:'全都带', score:bestBring * 8, count:bestBring, cat:'xing' });
   if (hasPeace) out.push({ id:'peace', name:'平和', score:4, cat:'xing' });
   if (bestGeneral > 0) out.push({ id:'generalHigh', name:'一般高', score:bestGeneral * 8, count:bestGeneral, cat:'xing' });
+  if (bestXiangFeng > 0) out.push({ id:'xiangFeng', name:'喜相逢', score:bestXiangFeng * 4, count:bestXiangFeng, cat:'xing' });
+  if (bestXiangDui > 0) out.push({ id:'xiangDui', name:'喜相对', score:bestXiangDui * 8, count:bestXiangDui, cat:'xing' });
   return out;
 }
 function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile, opts){
