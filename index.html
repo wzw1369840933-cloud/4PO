@@ -2421,6 +2421,14 @@
                       <summary>全都带 +8/种</summary>
                       <div class="acc-body"><p>四副面子每一副都含有同一个点数；每有一种这样的点数 +8。将牌不参与。</p></div>
                     </details>
+                    <details class="acc acc-sub2">
+                      <summary>平和 +4</summary>
+                      <div class="acc-body"><p>和牌的四副面子全部都是顺子。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>一般高 +8/组</summary>
+                      <div class="acc-body"><p>同一归属花色的两副相同点数顺子为一组，每组 +8；三副相同仍只算一组。</p></div>
+                    </details>
                   </div>
                 </details>
               </div>
@@ -5550,13 +5558,27 @@ function detectYiYaku(p, winHand){
   if (mixed) out.push({ id:'mixedColor', name:'混一色', score:16, cat:'yi' });
   return out;
 }
+function xingSequenceInfo(item){
+  const tiles = item.tiles || item;
+  if (!tiles || tiles.length !== 3 || tiles.some(isJoker)) return null;
+  if (!tiles.every(t => suitColor(t.suit) === suitColor(tiles[0].suit))) return null;
+  const vals = tiles.map(t => t.rank === 14 ? 1 : t.rank).sort((a, b) => a - b);
+  if (new Set(vals).size !== 3) return null;
+  if (vals[0] < 1 || vals[2] > 10 || vals[1] !== vals[0] + 1 || vals[2] !== vals[1] + 1) return null;
+  const cnt = {};
+  for (const t of tiles) cnt[t.suit] = (cnt[t.suit] || 0) + 1;
+  let suit = null, best = 0;
+  for (const s in cnt) if (cnt[s] > best){ best = cnt[s]; suit = s; }
+  return { suit, key: suit + '|' + vals[0] + '-' + vals[2] };
+}
 function detectXingYaku(p, winHand){
   const out = [];
   const meldObjs = p.melds || [];
   const meldTiles = meldObjs.map(m => m.tiles || []).filter(g => g.length);
   const decomps = decomposeYakuGroups(winHand || [], meldTiles);
   if (!decomps.length) return out;
-  let bestFour = 0, bestBring = 0;
+  let bestFour = 0, bestBring = 0, bestGeneral = 0;
+  let hasPeace = false;
   for (const d of decomps){
     const groups = [...meldObjs, ...d.groups];
     const counts = {};
@@ -5587,9 +5609,22 @@ function detectXingYaku(p, winHand){
       }
       if (common) bestBring = Math.max(bestBring, common.size);
     }
+
+    const seqInfos = groups.map(xingSequenceInfo);
+    if (groups.length === 4 && seqInfos.every(Boolean)) hasPeace = true;
+    const seqCounts = {};
+    for (const info of seqInfos){
+      if (!info) continue;
+      seqCounts[info.key] = (seqCounts[info.key] || 0) + 1;
+    }
+    let general = 0;
+    for (const k in seqCounts) general += Math.floor(seqCounts[k] / 2);
+    bestGeneral = Math.max(bestGeneral, general);
   }
   if (bestFour > 0) out.push({ id:'fourInOne', name:'四归一', score:bestFour * 16, count:bestFour, cat:'xing' });
   if (bestBring > 0) out.push({ id:'allBring', name:'全都带', score:bestBring * 8, count:bestBring, cat:'xing' });
+  if (hasPeace) out.push({ id:'peace', name:'平和', score:4, cat:'xing' });
+  if (bestGeneral > 0) out.push({ id:'generalHigh', name:'一般高', score:bestGeneral * 8, count:bestGeneral, cat:'xing' });
   return out;
 }
 function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile, opts){
