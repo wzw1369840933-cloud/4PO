@@ -2138,7 +2138,7 @@
                     <p>地利的整数加成会直接加到和牌得分上。</p>
                     <details class="acc acc-sub2">
                       <summary>暗刻 +8/+24/+40（累计）</summary>
-                      <div class="acc-body"><p>手牌中的正常花色刻子或王牌刻子（3 张王牌），加上鸣牌区里的正常暗杠，按组数累计：2 组 +8、3 组再 +24、4 组再 +40；四组共 72 分。按实际和牌分解计算，同一张牌不能重复用于刻子和顺子；王牌不能暗杠。</p></div>
+                      <div class="acc-body"><p>手牌中的正常花色刻子或王牌刻子（3 张王牌），加上鸣牌区里的正常暗杠或王牌暗杠，按组数累计：2 组 +8、3 组再 +24、4 组再 +40；四组共 72 分。按实际和牌分解计算，同一张牌不能重复用于刻子和顺子。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>抬杠 +8/+16/+32/+64（累计）</summary>
@@ -2511,7 +2511,7 @@
         <ul>
           <li><b>刻子</b>：3 张同点数的牌（同花色，或同色不同花，见下）；如 ♠A♠A♠A。</li>
           <li><b>顺子</b>：3 张同花色、连续的数牌（<b>仅 2~10</b>，如 ♠234、♠8910）；A 可当作 1，与 2、3 组成顺子（♠A♠2♠3）。</li>
-          <li><b>杠</b>：4 张同点数的牌（同花色，或同色 3+1；明杠 / 暗杠 / 补杠）；王牌不能暗杠。</li>
+          <li><b>杠</b>：4 张同点数的牌（同花色，或同色 3+1；明杠 / 暗杠 / 补杠）。</li>
         </ul>
         <p><b>杠子视为刻子</b>：牌型判定中，每一副杠子都按一副刻子计算；以后所有刻子类牌型都适用。</p>
         <div class="kong-case" data-kong-group="normal"></div>
@@ -5094,7 +5094,7 @@ function doAnkan(seat){
   const p = players[seat];
   // 找到四张可成杠（同花色或同色 3+1）
   const group = findQuad(p.hand);
-  if (!group || group.tiles.some(isJoker)) return;
+  if (!group) return;
   const usedTiles = group.tiles;
   removeTiles(p.hand, usedTiles.map(t=>t.id));
   p.melds.push({ type:'kong', tiles:usedTiles, sub: group.sub, how:'ankan' });
@@ -5329,11 +5329,10 @@ function tryRob(robbers, kongSeat, sub, declineTile, robKind){
   for (const r of robbers) declareWin(r.seat, kongSeat, false, r.tile || declineTile, false, robOpts);
 }
 function findQuad(hand){
-  // 遍历每个 rank 和颜色，找 4 张可成杠（4-0 或 3-1 分布）；王牌不能暗杠
-  const pool = hand.filter(t => !isJoker(t));
+  // 遍历每个 rank 和颜色，找 4 张可成杠（4-0 或 3-1 分布）
   for (let r = RANK_MIN; r <= RANK_MAX; r++){
     for (const col of ['black','red']){
-      const tiles = pool.filter(t => t.rank === r && suitColor(t.suit) === col);
+      const tiles = hand.filter(t => t.rank === r && suitColor(t.suit) === col);
       if (tiles.length < 4) continue;
       const bySuit = {};
       for (const t of tiles) bySuit[t.suit] = (bySuit[t.suit] || 0) + 1;
@@ -5354,6 +5353,8 @@ function findQuad(hand){
       }
     }
   }
+  const jokers = hand.filter(t => isJoker(t));
+  if (jokers.length >= 4) return { tiles: jokers.slice(0, 4), sub: false };
   return null;
 }
 
@@ -5401,7 +5402,8 @@ function detectDiliYaku(p, winHand){
     if (m.type !== 'kong') continue;
     if (m.how === 'ankan' || m.how === 'kakan') raiseKongs++;
     if (m.how === 'ankan'){
-      if (!m.sub && (m.tiles || []).every(t => !isJoker(t))) concealedTriplets++;
+      if ((m.tiles || []).every(t => isJoker(t))) concealedTriplets++;
+      else if (!m.sub && (m.tiles || []).every(t => !isJoker(t))) concealedTriplets++;
     }
   }
   let ankanScore = 0;
@@ -7797,6 +7799,9 @@ function renderKongDemos(){
     joker: [
       ['王牌明杠 RRRR', '4 张全亮', 'minkan', false, [T('R',0),T('R',0),T('R',0),T('R',0)]],
       ['王牌明杠 RRRY', '4 张全亮', 'minkan', false, [T('R',0),T('R',0),T('R',0),T('Y',0)]],
+      ['王牌暗杠 RRRR', '只亮 1 张 R，其余背面', 'ankan', false, [T('R',0),T('R',0),T('R',0),T('R',0)]],
+      ['王牌暗杠 RRRY', '只亮 1 张 R，其余背面', 'ankan', false, [T('R',0),T('R',0),T('R',0),T('Y',0)]],
+      ['王牌暗杠 YYYY', '全部背面，不露 Y', 'ankan', false, [T('Y',0),T('Y',0),T('Y',0),T('Y',0)]],
       ['王牌补杠 RRRY', '补的末张 + 一张 R 亮，其余背面', 'kakan', false, [T('R',0),T('R',0),T('R',0),T('Y',0)]],
     ],
   };
@@ -8536,6 +8541,7 @@ function ptBuildMeldOptions(type){
     for (const [kind, suits] of combos){
       if (!suits.includes(type.suit)) continue;
       push(kind, suits.map(s => ({ suit:s, rank:0 })));
+      if (kind === '杠') push('暗杠', suits.map(s => ({ suit:s, rank:0 })));
     }
     const seen = new Set();
     ptMelds.forEach((m, idx) => {
