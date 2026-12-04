@@ -2129,6 +2129,14 @@
                       <summary>人和 +200</summary>
                       <div class="acc-body"><p>第一个公巡内，被其他人放铳和牌。</p></div>
                     </details>
+                    <details class="acc acc-sub2">
+                      <summary>阳听 +128</summary>
+                      <div class="acc-body"><p>第一巡、没有换牌、没有同色牌型，处于听牌状态时报虚空冠军，并成功发动。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>阴听 +88</summary>
+                      <div class="acc-body"><p>第一巡处于听牌状态时报听；本局没有弃听、也没有出现不听牌的状态，最终和牌。</p></div>
+                    </details>
                     <p class="acc-lead">真天地人和满足时，不重复计入对应的天地人和。</p>
                   </div>
                 </details>
@@ -3289,7 +3297,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null, sameColorCalled:false };
+  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null, sameColorCalled:false, yangTing:false, yinTing:false, readyGaveUp:false, readyNonTenpai:false };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -3802,6 +3810,31 @@ function countSameColorGroups(melds){
   }
   return { patternCount, kongCount, total: patternCount + kongCount };
 }
+function handHasSameColorPattern(hand, melds){
+  if (countSameColorGroups(melds || []).total > 0) return true;
+  const tiles = (hand || []).filter(t => !isJoker(t));
+  for (let i = 0; i < tiles.length; i++){
+    for (let j = i + 1; j < tiles.length; j++){
+      if (tiles[i].rank === tiles[j].rank && tiles[i].suit !== tiles[j].suit &&
+          suitColor(tiles[i].suit) === suitColor(tiles[j].suit)) return true;
+    }
+  }
+  for (let i = 0; i < tiles.length; i++){
+    for (let j = i + 1; j < tiles.length; j++){
+      for (let k = j + 1; k < tiles.length; k++){
+        const arr = [tiles[i], tiles[j], tiles[k]];
+        if (!analyzeSameColorGroup(arr).sameColor) continue;
+        if (validYakuGroup(arr)) return true;
+      }
+    }
+  }
+  return false;
+}
+function markYinTing(p){
+  if (!p || p.voidChampion) return;
+  p.yinTing = p.draws <= 1 && !p.readyGaveUp &&
+    tenpaiTiles(p.hand, p.melds.length).length > 0;
+}
 function buildSameColorTiers(kongCount, patternCount, table){
   const tiers = [];
   const k = Math.max(0, Math.min(4, kongCount | 0));
@@ -4204,8 +4237,11 @@ function toggleReady(){
   p.riichi = !p.riichi;
   if (p.riichi){
     if (!p.ippatsuDeclared){ p.ippatsuDeclared = true; p.ippatsuAt = discardCount; }
+    markYinTing(p);
   } else {
     p.ippatsuAt = null;
+    p.readyGaveUp = true;
+    p.yinTing = false;
   }
   log(p.name + (p.riichi ? ' 报听。' : ' 弃听。'), true);
   if (!wasOn && p.riichi && !p.openHandReadyOffered){
@@ -4234,6 +4270,8 @@ function maybeActivateVoidChampion(p){
   if (!hasOpenMeld(p) && tenpaiTiles(p.hand, p.melds.length).length > 0){
     p.voidChampion = true;
     p.riichi = true;
+    p.yinTing = false;
+    p.yangTing = p.draws <= 1 && !p.swapped && !handHasSameColorPattern(p.hand, p.melds);
     log(p.name + ' 进入虚空冠军：不能取消、不能鸣牌/搭、不能改手牌，之后自动摸打。', true);
     return true;
   }
@@ -4765,6 +4803,10 @@ function wallStreetDiscardFrom(seat, src){
   const p = players[seat];
   const tile = players[src].street.pop();
   p.discards.push(tile);
+  if (p.riichi && !p.voidChampion && tenpaiTiles(p.hand, p.melds.length).length === 0){
+    p.readyNonTenpai = true;
+    p.yinTing = false;
+  }
   pendingDiscard = tile;
   if (seat === 0){ drawnTileId = null; selectedTileId = null; }
   log(p.name + ' 牌堆已空，从' + (src === seat ? '自己的' : players[src].name + ' 的') + '街牌区摸 ' + tileText(tile) + ' 直接打入牌河', true);
@@ -4831,6 +4873,10 @@ function playerDiscard(seat, tileId){
     return;
   }
   p.discards.push(tile);
+  if (p.riichi && !p.voidChampion && tenpaiTiles(p.hand, p.melds.length).length === 0){
+    p.readyNonTenpai = true;
+    p.yinTing = false;
+  }
   pendingDiscard = tile;
   // 摸切/手切判定：从正常牌堆摸的牌且打出的是刚摸的牌 → 摸切，否则 → 手切
   const isTsumogiri = p.lastWallDraw != null && tile.id === p.lastWallDraw;
@@ -5364,6 +5410,8 @@ function detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin, opts){
   if (!luckEnabled || (opts && opts.publicGold)) return out;
   const meldSame = countSameColorGroups(p.melds);
   const hasSameColor = !!sameColorWin || (meldSame.patternCount + meldSame.kongCount) > 0;
+  if (p.yangTing) out.push({ id:'yangTing', name:'阳听', score:128 });
+  if (p.yinTing) out.push({ id:'yinTing', name:'阴听', score:88 });
   if (isTsumo && p.draws === 1){
     if (seat === dealerSeat){
       if (!p.swapped && !hasSameColor) out.push({ id:'trueTen', name:'真天和', score:648, trueVersion:true });
@@ -6270,9 +6318,16 @@ function aiUpdateReady(p){
   if (!p.riichi && able){
     p.riichi = true;
     if (!p.ippatsuDeclared){ p.ippatsuDeclared = true; p.ippatsuAt = discardCount; }
+    markYinTing(p);
     log(p.name + ' 报听。', true);
   }
-  else if (p.riichi && !able){ p.riichi = false; p.ippatsuAt = null; log(p.name + ' 弃听。', true); }
+  else if (p.riichi && !able){
+    p.riichi = false;
+    p.ippatsuAt = null;
+    p.readyGaveUp = true;
+    p.yinTing = false;
+    log(p.name + ' 弃听。', true);
+  }
 }
 function hasKakan(p){
   for (const m of p.melds){
@@ -9124,7 +9179,7 @@ window.__game = {
   startGame, humanClickTile, humanClaim, humanClaimOption, humanDraw, advanceTurn, streetPickFrom, canWin, canWinStrict, isNormalTile, winningTiles, winningTilesStrict, canRonAgainst, playerDraw, declareWin, onDeclineRon, applySortToSelf, patternSortTiles, doKakan, doAnkan, kongDraw, collectClaimOptions, repairCandidates, doRepair, meldMajorSuit, render, aiDoTurn, calcJokerBonus, jokerMeldBonus, isJoker, canWinWithJokers,
   startRound, nextHand, dealerAdvance, handEndsRound, recordHandResult, wallStreetDiscard, wallStreetSources, wallEndPickFrom, tileEl, meldTileSpecs, restartAction, restartCurrentHand,
   toggleSwapPick, confirmSwap, finishSwapForHuman, aiSwap, finishSwapPhase, tickSwap,
-  toggleReady, inspectReady, declareVoidChampion, voidChampionTurn, playerDiscard,
+  toggleReady, inspectReady, declareVoidChampion, maybeActivateVoidChampion, voidChampionTurn, handHasSameColorPattern, markYinTing, playerDiscard,
   getInspect(){ return inspectResult ? { ...inspectResult } : null; },
   openPatternTest, ptAddToHand, ptOpenMeld, ptAddMeld, ptRemoveHand, ptRemoveMeld, ptReset, ptShowWin,
   getPatternState(){ return { hand: ptHand.slice(), melds: ptMelds.map(m => ({ kind:m.kind, tiles:m.tiles.slice() })), counts: { ...ptCounts } }; },
