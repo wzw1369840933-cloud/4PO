@@ -1916,6 +1916,8 @@
               <button class="pt-luck-btn" data-luck="chi">地和 +328</button>
               <button class="pt-luck-btn" data-luck="trueRen">真人和 +328</button>
               <button class="pt-luck-btn" data-luck="ren">人和 +200</button>
+              <button class="pt-luck-btn" data-luck="yangTing">阳听 +128</button>
+              <button class="pt-luck-btn" data-luck="yinTing">阴听 +88</button>
             </div>
             <div class="pt-dili-head">地利</div>
             <div class="pt-dili-row">
@@ -8076,6 +8078,8 @@ const PT_LUCK = {
   chi:     { name:'地和',   score:328, pair:'trueChi' },
   trueRen: { name:'真人和', score:328, pair:'ren' },
   ren:     { name:'人和',   score:200, pair:'trueRen' },
+  yangTing:{ name:'阳听',   score:128 },
+  yinTing: { name:'阴听',   score:88 },
 };
 function ptKey(suit, rank){ return suit + '-' + rank; }
 function ptTileWrap(t, opts){
