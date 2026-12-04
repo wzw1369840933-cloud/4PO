@@ -160,6 +160,13 @@
   .pt-dili-row { display: flex; align-items: center; gap: 5px; width: 100%; font-size: 11px; color: #6e4200; font-weight: 700; }
   .pt-dili-row span { flex: 1; text-align: left; }
   .pt-dili-row b { min-width: 18px; text-align: center; color: #5a2500; }
+  .pt-dili-toggle {
+    border: 1px solid rgba(180,90,0,.65); background: rgba(252,147,33,.18);
+    color: #6e4200; border-radius: 7px; padding: 5px 8px; font-size: 11px;
+    font-weight: 800; cursor: pointer;
+  }
+  .pt-dili-toggle:hover { background: rgba(252,147,33,.32); }
+  .pt-dili-toggle.on { background: #FC9321; color: #3a1b00; border-color: #b45a00; }
   .pt-dili-step {
     width: 22px; height: 22px; padding: 0; border-radius: 6px; cursor: pointer;
     border: 1px solid rgba(180,110,20,.7); background: rgba(252,147,33,.22);
@@ -1938,6 +1945,16 @@
               <b id="pt-dili-king">0</b>
               <button class="pt-dili-step" data-dili="king" data-delta="1">＋</button>
             </div>
+            <div class="pt-dili-row">
+              <span>潜龙 +4/组</span>
+              <button class="pt-dili-toggle" id="pt-dili-qianlong">激活</button>
+            </div>
+            <div class="pt-dili-row">
+              <span>卸甲归田 +2/组</span>
+              <button class="pt-dili-step" data-dili="xiejia" data-delta="-1">−</button>
+              <b id="pt-dili-xiejia">0</b>
+              <button class="pt-dili-step" data-dili="xiejia" data-delta="1">＋</button>
+            </div>
             <div class="pt-renhe-head">人合</div>
             <div class="pt-renhe-grid">
               <button class="pt-renhe-btn" data-renhe="noHelp">不求人 +16</button>
@@ -2165,6 +2182,14 @@
                     <details class="acc acc-sub2">
                       <summary>弃王保帅 +8/张</summary>
                       <div class="acc-body"><p>自己牌河里每有一张王牌，+8。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>潜龙 +4/组</summary>
+                      <div class="acc-body"><p>手牌里每有一组王牌（R/Y 组成的将牌或面子），+4。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>卸甲归田 +2/组</summary>
+                      <div class="acc-body"><p>自己牌河里每凑齐一组同花色的 J、Q、K、A，+2；不需要连贯，已经用于计数的牌不重复计数。</p></div>
                     </details>
                     <p class="acc-lead">四个正常暗杠同时满足暗刻与抬杠：72 + 120 = 192 分。</p>
                   </div>
@@ -5437,14 +5462,19 @@ function detectDiliYaku(p, winHand){
   const hand = winHand || p.hand || [];
   const meldGroups = (p.melds || []).map(m => m.tiles || []).filter(g => g.length >= 2);
   let handTriplets = 0;
+  let jokerGroups = 0;
   for (const d of decomposeYakuGroups(hand, meldGroups)){
     let count = 0;
+    let jg = 0;
     for (const g of d.groups){
+      if (g.every(isJoker)) jg++;
       if (g.length !== 3) continue;
       if (g.every(isJoker)) count++;
       else if (g.every(t => t.suit === g[0].suit && t.rank === g[0].rank)) count++;
     }
+    if (d.pair.every(isJoker)) jg++;
     handTriplets = Math.max(handTriplets, count);
+    jokerGroups = Math.max(jokerGroups, jg);
   }
   let concealedTriplets = handTriplets;
   let raiseKongs = 0;
@@ -5486,6 +5516,20 @@ function detectDiliYaku(p, winHand){
   if (riverTriples > 0) out.push({ id:'yinGouTriplet', name:'阴沟刻', count:riverTriples, score:riverTriples * 2 });
   if (riverKongs > 0) out.push({ id:'yinGouKong', name:'阴沟杠', count:riverKongs, score:riverKongs * 4 });
   if (kings > 0) out.push({ id:'abandonKing', name:'弃王保帅', count:kings, score:kings * 8 });
+  if (jokerGroups > 0) out.push({ id:'qianlong', name:'潜龙', count:jokerGroups, score:jokerGroups * 4 });
+  let xiejia = 0;
+  for (const s of SUITS){
+    let j = 0, q = 0, k = 0, a = 0;
+    for (const t of (p.discards || [])){
+      if (t.suit !== s) continue;
+      if (t.rank === 11) j++;
+      else if (t.rank === 12) q++;
+      else if (t.rank === 13) k++;
+      else if (t.rank === 14) a++;
+    }
+    xiejia += Math.min(j, q, k, a);
+  }
+  if (xiejia > 0) out.push({ id:'xiejia', name:'卸甲归田', count:xiejia, score:xiejia * 2 });
   return out;
 }
 // ---------------- 意：花色 / 数字 / 字牌类牌型 ----------------
@@ -8041,7 +8085,7 @@ let ptHand = [], ptMelds = [], ptMeldOptions = [], ptTileSeq = 500000, ptClickTi
 let ptLastHandTileId = null, ptLastWinCtx = null, ptLastWinTsumo = false;
 let ptDoraYang = 0, ptDoraYin = 0, ptHandYang = 0, ptHandYin = 0, ptDoraBuilt = false, ptSelfReliance = false, ptVoidChampion = false, ptOpenHandOn = false, ptOpenHandPct = 200;
 let ptLuck = {};
-let ptDili = { triple:0, kong:0, king:0 };
+let ptDili = { triple:0, kong:0, king:0, qianlong:false, xiejia:0 };
 let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
 let ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
 let ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowersTogether:false, contest:0, flowerLong:0, riverFish:false, riverGold:false, seaMoon:false, mistFlower:false, sima:false, goldCaptain:false, soloShow:false, sixteenPalanquin:false, coldFishing:false, deadTreeBloom:false };
@@ -8230,7 +8274,9 @@ function ptDiliTotal(){
   const triple = ptDili.triple * 2;
   const kong = ptDili.kong * 4;
   const king = ptDili.king * 8;
-  return { total: triple + kong + king, triple, kong, king };
+  const qianlong = ptDili.qianlong ? 4 : 0;
+  const xiejia = ptDili.xiejia * 2;
+  return { total: triple + kong + king + qianlong + xiejia, triple, kong, king, qianlong, xiejia };
 }
 function ptRenheTotal(){
   let total = 0;
@@ -8368,12 +8414,24 @@ function updatePtDiliUI(){
   const t = document.getElementById('pt-dili-triple');
   const k = document.getElementById('pt-dili-kong');
   const g = document.getElementById('pt-dili-king');
+  const x = document.getElementById('pt-dili-xiejia');
   if (t) t.textContent = String(ptDili.triple);
   if (k) k.textContent = String(ptDili.kong);
   if (g) g.textContent = String(ptDili.king);
+  if (x) x.textContent = String(ptDili.xiejia);
+  const q = document.getElementById('pt-dili-qianlong');
+  if (q){
+    q.classList.toggle('on', !!ptDili.qianlong);
+    q.textContent = ptDili.qianlong ? '已激活' : '激活';
+  }
+}
+function togglePtQianlong(){
+  ptDili.qianlong = !ptDili.qianlong;
+  updatePtDiliUI();
+  if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
 }
 function changePtDili(id, delta){
-  if (!(id in ptDili)) return;
+  if (!(id in ptDili) || typeof ptDili[id] !== 'number') return;
   ptDili[id] = Math.max(0, ptDili[id] + delta);
   updatePtDiliUI();
   if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
@@ -8441,6 +8499,8 @@ function buildPtDoraControls(){
   document.querySelectorAll('.pt-dili-step').forEach(btn => {
     btn.addEventListener('click', () => changePtDili(btn.getAttribute('data-dili'), Number(btn.getAttribute('data-delta')) || 0));
   });
+  const qianlongBtn = document.getElementById('pt-dili-qianlong');
+  if (qianlongBtn) qianlongBtn.addEventListener('click', togglePtQianlong);
   document.querySelectorAll('.pt-renhe-btn').forEach(btn => {
     if (btn.disabled) return;
     btn.addEventListener('click', () => togglePtRenhe(btn.getAttribute('data-renhe')));
@@ -8963,6 +9023,8 @@ function renderPtWinScore(tsumo, ctx){
     if (r.dili.triple) parts.push('阴沟刻 ' + ptDili.triple + ' 组 +' + r.dili.triple);
     if (r.dili.kong) parts.push('阴沟杠 ' + ptDili.kong + ' 组 +' + r.dili.kong);
     if (r.dili.king) parts.push('弃王保帅 ' + ptDili.king + ' 张 +' + r.dili.king);
+    if (r.dili.qianlong) parts.push('潜龙 +' + r.dili.qianlong);
+    if (r.dili.xiejia) parts.push('卸甲归田 ' + ptDili.xiejia + ' 组 +' + r.dili.xiejia);
     dDili.textContent = '地利加成 +' + diliTotal + '（' + parts.join('、') + '）';
   }
   const dRenhe = document.createElement('div');
@@ -9104,7 +9166,7 @@ function ptReset(){
   ptOpenHandOn = false;
   ptOpenHandPct = 200;
   ptLuck = {};
-  ptDili = { triple:0, kong:0, king:0 };
+  ptDili = { triple:0, kong:0, king:0, qianlong:false, xiejia:0 };
   ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
   ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
   ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowersTogether:false, contest:0, flowerLong:0, riverFish:false, riverGold:false, seaMoon:false, mistFlower:false, sima:false, goldCaptain:false, soloShow:false, sixteenPalanquin:false, coldFishing:false, deadTreeBloom:false };
