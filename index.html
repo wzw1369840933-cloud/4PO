@@ -1558,9 +1558,10 @@
   }
   #log::before { content: ''; flex: 1 1 auto; min-height: 0; }
   #log-pager {
-    position: absolute; left: 50%; bottom: 8.5%; transform: translateX(-50%);
-    z-index: 3; display: flex; align-items: center; gap: 7px;
-    padding: 1px 8px; border-radius: 999px;
+    position: relative; left: auto; bottom: auto; transform: none;
+    z-index: 3; display: flex; align-items: center; justify-content: center; gap: 7px;
+    width: fit-content; flex: 0 0 auto; align-self: center;
+    margin: 2px auto 0; padding: 1px 8px; border-radius: 999px;
     background: rgba(239,227,204,.92); border: 1px solid rgba(122,75,19,.45);
     box-shadow: 0 1px 4px rgba(60,35,10,.18);
   }
@@ -1769,11 +1770,11 @@
     </div>
     <div id="log-panel">
       <div id="log"></div>
-      <div id="log-pager">
-        <button id="log-prev" title="上一页">‹</button>
-        <span id="log-page-label">1 / 1</span>
-        <button id="log-next" title="下一页">›</button>
-      </div>
+    </div>
+    <div id="log-pager">
+      <button id="log-prev" title="上一页">‹</button>
+      <span id="log-page-label">1 / 1</span>
+      <button id="log-next" title="下一页">›</button>
     </div>
   </div>
 
