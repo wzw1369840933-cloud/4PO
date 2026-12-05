@@ -973,6 +973,23 @@
     border: 2px solid var(--gold);
     box-shadow: 0 0 8px rgba(233,196,106,.85);
   }
+  /* 和牌瞬间：在赢家牌河靠手牌的一侧弹出和牌 UI，1.5 秒后再开结算窗 */
+  #win-ui-layer {
+    position: absolute; inset: 0; z-index: 28; pointer-events: none; overflow: hidden;
+  }
+  .win-ui-banner {
+    position: absolute; width: 230px; max-width: 32%;
+    transform: translate(-50%, -50%);
+    animation: winUiPop .38s cubic-bezier(.2,.8,.3,1.15) both;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(255,205,80,.65));
+    will-change: transform, opacity;
+  }
+  .win-ui-banner img { display: block; width: 100%; height: auto; }
+  @keyframes winUiPop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.55); }
+    70% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
   .river-zone .tile.small { width: 41px; height: 60px; }   /* 主牌河：7 张/行 × 4 行 = 28 */
   /* 左右两家牌河：牌横放（麻将习惯），旋转占位与 41×60 的牌一致 */
   .river-rot {
@@ -1811,6 +1828,7 @@
     <div id="repair-select" class="hidden"></div>
     <div id="tenpai-tab" class="hidden">▶</div>
     <div id="tenpai-tip" class="hidden"></div>
+    <div id="win-ui-layer"></div>
     <div id="sort-toggle" class="hidden">理</div>
     <div id="sort-panel" class="hidden">
       <button class="sort-btn" id="sort-btn-suit" data-mode="suit">花</button>
@@ -3288,6 +3306,7 @@ let wallEndPick = false;    // 牌堆空后：人类正在选择从谁的街牌�
 let kongPickPending = false; // street-select 窗口用于杠后补牌选择
 let kongPickSub = false;     // 杠后补牌的同色标记
 let winInfo = null;          // 和牌弹窗信息 { seat, winTile, isTsumo, discarderSeat, score, hand, melds }
+let winUiTimer = null, winModalDelayUntil = 0;
 // ---- 一圈（庄家轮转）状态 ----
 let roundActive = false;      // 是否处于「一圈」流程（单人游戏）
 let roundNo = 0;              // 第几圈
@@ -3444,6 +3463,9 @@ function buildDeckWithoutStreet(streets){
 function startGame(opts){
   opts = opts || {};
   beginLogPage();
+  if (winUiTimer){ clearTimeout(winUiTimer); winUiTimer = null; }
+  winModalDelayUntil = 0;
+  hideWinResultUi();
   openHandOffer = null;
   clearOpenHandTimer();
   openHandDeadline = 0;
@@ -6323,6 +6345,17 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     p.winTileId = null;
     log('同色和牌：' + p.name + ' 的手牌与鸣牌区（' + moved.length + ' 张）洗乱后放进街牌区，下一局保留', true);
   }
+  hideWinResultUi();
+  const winUiType = winInfo.publicGold ? '摸金' : (winInfo.isTsumo ? '自摸' : '荣和');
+  showWinResultUi(seat, winUiType);
+  winModalDelayUntil = Date.now() + 1500;
+  if (winUiTimer) clearTimeout(winUiTimer);
+  winUiTimer = setTimeout(() => {
+    winUiTimer = null;
+    winModalDelayUntil = 0;
+    hideWinResultUi();
+    renderWinModal();
+  }, 1500);
   render();
   return score;
 }
@@ -7410,11 +7443,49 @@ function renderRoundSummary(panel){
   btn.addEventListener('click', () => startRound());
   panel.appendChild(btn);
 }
+function hideWinResultUi(){
+  const layer = document.getElementById('win-ui-layer');
+  if (layer) layer.innerHTML = '';
+}
+function showWinResultUi(seat, type){
+  const layer = document.getElementById('win-ui-layer');
+  const table = document.getElementById('table');
+  const river = document.getElementById('river-' + seat);
+  if (!layer || !table) return;
+  layer.innerHTML = '';
+  const banner = document.createElement('div');
+  banner.className = 'win-ui-banner win-ui-seat-' + seat;
+  const img = document.createElement('img');
+  img.src = 'items/image/' + type + '.svg';
+  img.alt = type;
+  img.draggable = false;
+  banner.appendChild(img);
+  let left = 50, top = 50;
+  if (table && river && typeof table.getBoundingClientRect === 'function'){
+    const tr = table.getBoundingClientRect();
+    const rr = river.getBoundingClientRect();
+    if (tr.width > 0 && tr.height > 0 && rr.width > 0 && rr.height > 0){
+      const cx = (rr.left + rr.width / 2 - tr.left) / tr.width * 100;
+      const cy = (rr.top + rr.height / 2 - tr.top) / tr.height * 100;
+      left = cx;
+      top = cy;
+      if (seat === 0) top = (rr.bottom - 12 - tr.top) / tr.height * 100;
+      else if (seat === 2) top = (rr.top + 12 - tr.top) / tr.height * 100;
+      else if (seat === 1) left = (rr.right - 12 - tr.left) / tr.width * 100;
+      else if (seat === 3) left = (rr.left + 12 - tr.left) / tr.width * 100;
+    }
+  }
+  left = Math.max(14, Math.min(86, left));
+  top = Math.max(14, Math.min(86, top));
+  banner.style.left = left + '%';
+  banner.style.top = top + '%';
+  layer.appendChild(banner);
+}
 function renderWinModal(){
   const el = document.getElementById('win-modal');
   if (!el) return;
   el.innerHTML = '';
-  if (phase !== 'over'){
+  if (phase !== 'over' || (winModalDelayUntil && Date.now() < winModalDelayUntil)){
     el.classList.add('hidden');
     return;
   }
