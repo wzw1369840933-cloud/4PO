@@ -3340,7 +3340,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null, discardStreetSource:null, discardTileId:null, sameColorCalled:false, yangTing:false, yinTing:false, readyGaveUp:false, readyNonTenpai:false };
+  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null, lastStreetDrawId:null, discardStreetSource:null, discardTileId:null, sameColorCalled:false, yangTing:false, yinTing:false, readyGaveUp:false, readyNonTenpai:false };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -4354,6 +4354,7 @@ function voidChampionTurn(){
     p.wallDrawnAfterSetup = true;
     p.wallEndDraw = wasFinalWall;
     p.lastStreetSource = null;
+    p.lastStreetDrawId = null;
     if (wasFinalWall) lastWallTileDrawnId = tile.id;
     p.draws = (p.draws || 0) + 1;
     p.lastWallDraw = tile.id;
@@ -4374,6 +4375,8 @@ function voidChampionTurn(){
   const tile = players[src].street.pop();
   const fromOwn = src === seat;
   p.hand.push(tile);
+  p.lastStreetSource = src;
+  p.lastStreetDrawId = tile.id;
   p.draws = (p.draws || 0) + 1;
   p.lastWallDraw = null;
   sortHands();
@@ -4803,6 +4806,7 @@ function playerDraw(seat){
   players[seat].wallDrawnAfterSetup = true;
   players[seat].wallEndDraw = wasFinalWall;
   players[seat].lastStreetSource = null;
+  players[seat].lastStreetDrawId = null;
   if (wasFinalWall) lastWallTileDrawnId = tile.id;
   players[seat].draws = (players[seat].draws || 0) + 1;
   if (seat === 0) drawnTileId = tile.id;
@@ -4845,6 +4849,8 @@ function wallStreetDiscardFrom(seat, src){
   }
   const p = players[seat];
   const tile = players[src].street.pop();
+  p.discardStreetSource = src;
+  p.discardTileId = tile.id;
   p.discards.push(tile);
   if (p.riichi && !p.voidChampion && tenpaiTiles(p.hand, p.melds.length).length === 0){
     p.readyNonTenpai = true;
@@ -4893,9 +4899,10 @@ function playerDiscard(seat, tileId){
   p.kongDrawPending = false;
   p.kongRepeatCount = 0;
   p.wallEndDraw = false;
-  p.discardStreetSource = p.lastStreetSource;
+  p.discardStreetSource = (p.lastStreetSource != null && p.lastStreetDrawId === tile.id) ? p.lastStreetSource : null;
   p.discardTileId = tile.id;
   p.lastStreetSource = null;
+  p.lastStreetDrawId = null;
   if (wall.length === 0 && !firstDiscardAfterWallEmpty){
     firstDiscardAfterWallEmpty = { id: tile.id, seat };
   }
@@ -5072,6 +5079,7 @@ function streetDraw(seat, sourceSeat){
   p.hand.push(tile);
   p.wallEndDraw = false;
   p.lastStreetSource = sourceSeat;
+  p.lastStreetDrawId = tile.id;
   p.draws = (p.draws || 0) + 1;
   if (seat === 0) drawnTileId = tile.id;
   p.lastWallDraw = null; // 街牌区拿的牌不算正常牌堆摸牌
@@ -5118,6 +5126,7 @@ function noteKongDeclared(p){
   p.justKong = true;
   p.wallEndDraw = false;
   p.lastStreetSource = null;
+  p.lastStreetDrawId = null;
   if (lastKongAt != null && discardCount - lastKongAt <= PLAYER_COUNT) kongChain++;
   else kongChain = 1;
   lastKongAt = discardCount;
@@ -5297,6 +5306,7 @@ function kongDraw(seat, fromStreet){
   players[seat].wallDrawnAfterSetup = true;
   players[seat].wallEndDraw = wasFinalWall;
   players[seat].lastStreetSource = null;
+  players[seat].lastStreetDrawId = null;
   if (wasFinalWall) lastWallTileDrawnId = tile.id;
   players[seat].draws = (players[seat].draws || 0) + 1;
   if (seat === 0) drawnTileId = tile.id;
@@ -5314,6 +5324,7 @@ function kongDrawFromStreet(seat, sourceSeat, sub){
   p.hand.push(tile);
   p.wallEndDraw = false;
   p.lastStreetSource = sourceSeat;
+  p.lastStreetDrawId = tile.id;
   p.draws = (p.draws || 0) + 1;
   if (seat === 0) drawnTileId = tile.id;
   p.repairAllowed = true;   // 杠后补牌也可复原
@@ -5456,7 +5467,9 @@ function detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin, opts){
   const meldSame = countSameColorGroups(p.melds);
   const hasSameColor = !!sameColorWin || (meldSame.patternCount + meldSame.kongCount) > 0;
   if (p.yangTing) out.push({ id:'yangTing', name:'阳听', score:128 });
-  if (p.yinTing) out.push({ id:'yinTing', name:'阴听', score:88 });
+  if (p.yinTing && p.riichi && !p.readyGaveUp && !p.readyNonTenpai){
+    out.push({ id:'yinTing', name:'阴听', score:88 });
+  }
   if (isTsumo && p.draws === 1){
     if (seat === dealerSeat){
       if (!p.swapped && !hasSameColor) out.push({ id:'trueTen', name:'真天和', score:648, trueVersion:true });
