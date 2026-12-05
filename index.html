@@ -1405,6 +1405,13 @@
   #draw-btns .draw-pick-btn.kakan:active { background-image: url('items/bottom/GAME/补杠_点击.svg?v=3'); }
   /* 和 / 自摸：图像按钮 */
   #draw-btns .draw-pick-btn.win  { width: 126px; background-image: url('items/bottom/GAME/和_普通.svg?v=1'); }
+  #draw-btns .draw-pick-btn.win-text {
+    background-image: none !important; background-color: #e9c46a;
+    border: 2px solid #fff1b8; border-radius: 14px;
+    color: #3a1b00; font-size: 34px; font-weight: 900; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    text-shadow: 0 1px 2px rgba(255,255,255,.65);
+  }
   #draw-btns .draw-pick-btn.win:hover  { background-image: url('items/bottom/GAME/和_悬停.svg?v=1'); }
   #draw-btns .draw-pick-btn.win:active { background-image: url('items/bottom/GAME/和_点击.svg?v=1'); }
   #draw-btns .draw-pick-btn.tsumo { width: 168px; background-image: url('items/bottom/GAME/自摸_普通.svg?v=1'); }
@@ -7791,6 +7798,10 @@ function renderActions(){
     const b = document.createElement('button');
     b.className = 'draw-pick-btn ' + kind;
     b.title = label;
+    if (kind === 'win'){
+      b.classList.add('win-text');
+      b.textContent = '和';
+    }
     b.addEventListener('click', fn);
     drawBtns.appendChild(b);
     drawBtns.classList.remove('hidden');
