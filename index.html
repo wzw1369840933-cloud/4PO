@@ -7801,9 +7801,18 @@ function renderActions(){
     if (kind === 'win'){
       b.classList.add('win-image');
       const img = document.createElement('img');
-      img.src = 'items/bottom/GAME/和_普通.svg';
+      const normalSrc = 'items/bottom/GAME/和_普通.svg';
+      const hoverSrc = 'items/bottom/GAME/和_悬停.svg';
+      const clickSrc = 'items/bottom/GAME/和_点击.svg';
+      img.src = normalSrc;
       img.alt = '和';
       img.draggable = false;
+      b.addEventListener('mouseenter', () => { img.src = hoverSrc; });
+      b.addEventListener('mouseleave', () => { img.src = normalSrc; });
+      b.addEventListener('mousedown', () => { img.src = clickSrc; });
+      b.addEventListener('mouseup', () => { img.src = hoverSrc; });
+      b.addEventListener('touchstart', () => { img.src = clickSrc; }, { passive:true });
+      b.addEventListener('touchend', () => { img.src = normalSrc; });
       b.appendChild(img);
     }
     b.addEventListener('click', fn);
