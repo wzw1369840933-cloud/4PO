@@ -1946,10 +1946,6 @@
               <button class="pt-dili-step" data-dili="king" data-delta="1">＋</button>
             </div>
             <div class="pt-dili-row">
-              <span>潜龙 +4/组</span>
-              <button class="pt-dili-toggle" id="pt-dili-qianlong">激活</button>
-            </div>
-            <div class="pt-dili-row">
               <span>卸甲归田 +2/组</span>
               <button class="pt-dili-step" data-dili="xiejia" data-delta="-1">−</button>
               <b id="pt-dili-xiejia">0</b>
@@ -2241,6 +2237,26 @@
                     <details class="acc acc-sub2">
                       <summary>连败 +8 起（每多一次×2）</summary>
                       <div class="acc-body"><p>连续至少两局未和牌后，下一局和牌 +8；连续三局 +16、四局 +32，以此类推。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>老少逢 +8/组</summary>
+                      <div class="acc-body"><p>同一种归属花色同时有 A23 与 8910 两副顺子；每一种花色 +8。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>贰拾 +8/组（杠子额外+2）</summary>
+                      <div class="acc-body"><p>同一种归属花色同时有 2 的刻子和 10 的刻子；每一种花色 +8，其中每有一副杠子额外 +2。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>吉相连 +4/组</summary>
+                      <div class="acc-body"><p>两副顺子拼成六张牌连续的点数；每两副 +4。每副顺子最多用一次。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>喜相连 +8/组</summary>
+                      <div class="acc-body"><p>同一种归属花色的两副顺子拼成六张牌连续的点数；每组 +8。每副顺子最多用一次。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>双字 +4（杠子额外+2）</summary>
+                      <div class="acc-body"><p>两副字牌刻子 +4；每多两副再 +4。其中有杠子时每副额外 +2。</p></div>
                     </details>
                   </div>
                 </details>
@@ -5706,7 +5722,7 @@ function xingTripletInfo(item){
   for (const t of tiles) cnt[t.suit] = (cnt[t.suit] || 0) + 1;
   let suit = null, best = 0;
   for (const s in cnt) if (cnt[s] > best){ best = cnt[s]; suit = s; }
-  return { suit, rank };
+  return { suit, rank, kong: tiles.length === 4 };
 }
 function detectXingYaku(p, winHand, seat, dealer){
   const out = [];
@@ -5835,6 +5851,81 @@ function detectXingYaku(p, winHand, seat, dealer){
   if (bestFanKe > 0) out.push({ id:'fanKe', name:'番刻', score:bestFanKe * 4, count:bestFanKe, cat:'xing' });
   if (bestDoorKe > 0) out.push({ id:'doorKe', name:'门风刻', score:bestDoorKe * 4, count:bestDoorKe, cat:'xing' });
   if (bestFanGang > 0) out.push({ id:'fanGang', name:'番门杠', score:bestFanGang * 8, count:bestFanGang, cat:'xing' });
+  return out;
+}
+function maxSequencePairs(infos, sameSuit){
+  let best = 0;
+  const used = new Array(infos.length).fill(false);
+  const start = info => Number(info.pattern.split('-')[0]);
+  const dfs = (i, count) => {
+    if (i >= infos.length){ best = Math.max(best, count); return; }
+    if (used[i]){ dfs(i + 1, count); return; }
+    dfs(i + 1, count);
+    for (let j = i + 1; j < infos.length; j++){
+      if (used[j]) continue;
+      if (sameSuit && infos[j].suit !== infos[i].suit) continue;
+      if (Math.abs(start(infos[j]) - start(infos[i])) !== 3) continue;
+      used[i] = true; used[j] = true;
+      dfs(i + 1, count + 1);
+      used[i] = false; used[j] = false;
+    }
+  };
+  dfs(0, 0);
+  return best;
+}
+function detectRenheShapeYaku(p, winHand){
+  const out = [];
+  const meldObjs = p.melds || [];
+  const meldTiles = meldObjs.map(m => m.tiles || []).filter(g => g.length);
+  const decomps = decomposeYakuGroups(winHand || [], meldTiles);
+  if (!decomps.length) return out;
+  let bestLao = 0, bestEr = 0, bestJi = 0, bestXi = 0, bestShuang = 0;
+  for (const d of decomps){
+    const groups = [...meldObjs, ...d.groups];
+    const seqs = groups.map(xingSequenceInfo).filter(Boolean);
+    const trips = groups.map(xingTripletInfo).filter(Boolean);
+
+    const seqBySuit = {};
+    for (const info of seqs){
+      if (!seqBySuit[info.suit]) seqBySuit[info.suit] = [];
+      seqBySuit[info.suit].push(info);
+    }
+    let lao = 0;
+    for (const s in seqBySuit){
+      const patterns = new Set(seqBySuit[s].map(info => info.pattern));
+      if (patterns.has('1-3') && patterns.has('8-10')) lao++;
+    }
+    bestLao = Math.max(bestLao, lao);
+
+    const twoTen = {};
+    for (const info of trips){
+      if (info.rank !== 2 && info.rank !== 10) continue;
+      if (!twoTen[info.rank]) twoTen[info.rank] = {};
+      if (!twoTen[info.rank][info.suit]) twoTen[info.rank][info.suit] = { kong:0 };
+      if (info.kong) twoTen[info.rank][info.suit].kong++;
+    }
+    let er = 0;
+    for (const s of new Set([...Object.keys(twoTen[2] || {}), ...Object.keys(twoTen[10] || {})])){
+      if (!twoTen[2] || !twoTen[2][s] || !twoTen[10] || !twoTen[10][s]) continue;
+      er += 8 + (twoTen[2][s].kong + twoTen[10][s].kong) * 2;
+    }
+    bestEr = Math.max(bestEr, er);
+
+    bestJi = Math.max(bestJi, maxSequencePairs(seqs, false) * 4);
+    let xi = 0;
+    for (const s in seqBySuit) xi += maxSequencePairs(seqBySuit[s], true);
+    bestXi = Math.max(bestXi, xi * 8);
+
+    const honors = trips.filter(info => info.rank >= 11);
+    const kongs = honors.filter(info => info.kong).length;
+    const shuang = Math.floor(honors.length / 2) * 4 + kongs * 2;
+    bestShuang = Math.max(bestShuang, shuang);
+  }
+  if (bestLao > 0) out.push({ id:'laoshao', name:'老少逢', score:bestLao * 8, count:bestLao });
+  if (bestEr > 0) out.push({ id:'ershi', name:'贰拾', score:bestEr, count:bestEr });
+  if (bestJi > 0) out.push({ id:'jixiang', name:'吉相连', score:bestJi, count:bestJi / 4 });
+  if (bestXi > 0) out.push({ id:'xixiang', name:'喜相连', score:bestXi, count:bestXi / 8 });
+  if (bestShuang > 0) out.push({ id:'shuangzi', name:'双字', score:bestShuang, count:bestShuang });
   return out;
 }
 function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile, opts){
@@ -5983,6 +6074,7 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, w
   if (winHand && winHand.length){
     for (const y of detectYiYaku(p, winHand)) out.push(y);
     for (const y of detectXingYaku(p, winHand, seat, dealerSeat)) out.push(y);
+    for (const y of detectRenheShapeYaku(p, winHand)) out.push(y);
   }
   if (seat === dealerSeat){
     const dealerScore = 4 * Math.pow(2, Math.max(0, dealerTenureHands - 1));
@@ -9268,7 +9360,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
