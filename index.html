@@ -3340,7 +3340,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null, sameColorCalled:false, yangTing:false, yinTing:false, readyGaveUp:false, readyNonTenpai:false };
+  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null, discardStreetSource:null, discardTileId:null, sameColorCalled:false, yangTing:false, yinTing:false, readyGaveUp:false, readyNonTenpai:false };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -4893,6 +4893,8 @@ function playerDiscard(seat, tileId){
   p.kongDrawPending = false;
   p.kongRepeatCount = 0;
   p.wallEndDraw = false;
+  p.discardStreetSource = p.lastStreetSource;
+  p.discardTileId = tile.id;
   p.lastStreetSource = null;
   if (wall.length === 0 && !firstDiscardAfterWallEmpty){
     firstDiscardAfterWallEmpty = { id: tile.id, seat };
@@ -6003,9 +6005,10 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, w
     }
     let streetSourceForWin = p.lastStreetSource;
     if (streetSourceForWin == null && !isTsumo && discarderSeat != null && players[discarderSeat]){
-      const st = players[discarderSeat].street || [];
-      const lastStreetTile = st[st.length - 1];
-      if (lastStreetTile && lastStreetTile.id === winTile.id) streetSourceForWin = discarderSeat;
+      const d = players[discarderSeat];
+      if (d.discardStreetSource != null && d.discardTileId === winTile.id){
+        streetSourceForWin = d.discardStreetSource;
+      }
     }
     if (streetSourceForWin != null && streetSourceForWin !== seat){
       out.push({ id:'mistFlower', name:'雾里探花', score:24, cat:'fengxue' });
