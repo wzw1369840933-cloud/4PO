@@ -3340,7 +3340,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null, lastStreetDrawId:null, discardStreetSource:null, discardTileId:null, sameColorCalled:false, yangTing:false, yinTing:false, readyGaveUp:false, readyNonTenpai:false };
+  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null, lastStreetDrawId:null, lastStreetWasLast:false, discardStreetSource:null, discardTileId:null, discardStreetWasLast:false, sameColorCalled:false, yangTing:false, yinTing:false, readyGaveUp:false, readyNonTenpai:false };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -4355,6 +4355,7 @@ function voidChampionTurn(){
     p.wallEndDraw = wasFinalWall;
     p.lastStreetSource = null;
     p.lastStreetDrawId = null;
+    p.lastStreetWasLast = false;
     if (wasFinalWall) lastWallTileDrawnId = tile.id;
     p.draws = (p.draws || 0) + 1;
     p.lastWallDraw = tile.id;
@@ -4372,11 +4373,13 @@ function voidChampionTurn(){
   const sources = voidStreetSources(seat);
   if (!sources.length){ gameDraw(); return; }
   const src = sources[0];
+  const wasLastStreetTile = players[src].street.length === 1;
   const tile = players[src].street.pop();
   const fromOwn = src === seat;
   p.hand.push(tile);
   p.lastStreetSource = src;
   p.lastStreetDrawId = tile.id;
+  p.lastStreetWasLast = wasLastStreetTile;
   p.draws = (p.draws || 0) + 1;
   p.lastWallDraw = null;
   sortHands();
@@ -4807,6 +4810,7 @@ function playerDraw(seat){
   players[seat].wallEndDraw = wasFinalWall;
   players[seat].lastStreetSource = null;
   players[seat].lastStreetDrawId = null;
+  players[seat].lastStreetWasLast = false;
   if (wasFinalWall) lastWallTileDrawnId = tile.id;
   players[seat].draws = (players[seat].draws || 0) + 1;
   if (seat === 0) drawnTileId = tile.id;
@@ -4848,8 +4852,10 @@ function wallStreetDiscardFrom(seat, src){
     return;
   }
   const p = players[seat];
+  const wasLastStreetTile = players[src].street.length === 1;
   const tile = players[src].street.pop();
   p.discardStreetSource = src;
+  p.discardStreetWasLast = wasLastStreetTile;
   p.discardTileId = tile.id;
   p.discards.push(tile);
   if (p.riichi && !p.voidChampion && tenpaiTiles(p.hand, p.melds.length).length === 0){
@@ -4900,9 +4906,11 @@ function playerDiscard(seat, tileId){
   p.kongRepeatCount = 0;
   p.wallEndDraw = false;
   p.discardStreetSource = (p.lastStreetSource != null && p.lastStreetDrawId === tile.id) ? p.lastStreetSource : null;
+  p.discardStreetWasLast = p.discardStreetSource != null && p.lastStreetWasLast;
   p.discardTileId = tile.id;
   p.lastStreetSource = null;
   p.lastStreetDrawId = null;
+  p.lastStreetWasLast = false;
   if (wall.length === 0 && !firstDiscardAfterWallEmpty){
     firstDiscardAfterWallEmpty = { id: tile.id, seat };
   }
@@ -5075,11 +5083,13 @@ function streetDraw(seat, sourceSeat){
   }
   // 防御：指定来源的街牌区已空（例如被别家先拿走了）时，退回正常摸牌
   if (!players[sourceSeat] || players[sourceSeat].street.length === 0){ playerDraw(seat); return; }
+  const wasLastStreetTile = players[sourceSeat].street.length === 1;
   const tile = players[sourceSeat].street.pop();
   p.hand.push(tile);
   p.wallEndDraw = false;
   p.lastStreetSource = sourceSeat;
   p.lastStreetDrawId = tile.id;
+  p.lastStreetWasLast = wasLastStreetTile;
   p.draws = (p.draws || 0) + 1;
   if (seat === 0) drawnTileId = tile.id;
   p.lastWallDraw = null; // 街牌区拿的牌不算正常牌堆摸牌
@@ -5127,6 +5137,7 @@ function noteKongDeclared(p){
   p.wallEndDraw = false;
   p.lastStreetSource = null;
   p.lastStreetDrawId = null;
+  p.lastStreetWasLast = false;
   if (lastKongAt != null && discardCount - lastKongAt <= PLAYER_COUNT) kongChain++;
   else kongChain = 1;
   lastKongAt = discardCount;
@@ -5307,6 +5318,7 @@ function kongDraw(seat, fromStreet){
   players[seat].wallEndDraw = wasFinalWall;
   players[seat].lastStreetSource = null;
   players[seat].lastStreetDrawId = null;
+  players[seat].lastStreetWasLast = false;
   if (wasFinalWall) lastWallTileDrawnId = tile.id;
   players[seat].draws = (players[seat].draws || 0) + 1;
   if (seat === 0) drawnTileId = tile.id;
@@ -5320,11 +5332,13 @@ function kongDrawFromStreet(seat, sourceSeat, sub){
   const p = players[seat];
   // 防御：指定来源的街牌区已空（例如被别家先拿走了）时，退回正常摸牌
   if (!players[sourceSeat] || players[sourceSeat].street.length === 0){ playerDraw(seat); return; }
+  const wasLastStreetTile = players[sourceSeat].street.length === 1;
   const tile = players[sourceSeat].street.pop();
   p.hand.push(tile);
   p.wallEndDraw = false;
   p.lastStreetSource = sourceSeat;
   p.lastStreetDrawId = tile.id;
+  p.lastStreetWasLast = wasLastStreetTile;
   p.draws = (p.draws || 0) + 1;
   if (seat === 0) drawnTileId = tile.id;
   p.repairAllowed = true;   // 杠后补牌也可复原
@@ -6017,16 +6031,18 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, w
       out.push({ id:'seaMoon', name:'海底捞月', score:36, cat:'fengxue' });
     }
     let streetSourceForWin = p.lastStreetSource;
+    let streetWasLastForWin = !!p.lastStreetWasLast;
     if (streetSourceForWin == null && !isTsumo && discarderSeat != null && players[discarderSeat]){
       const d = players[discarderSeat];
       if (d.discardStreetSource != null && d.discardTileId === winTile.id){
         streetSourceForWin = d.discardStreetSource;
+        streetWasLastForWin = !!d.discardStreetWasLast;
       }
     }
-    if (streetSourceForWin != null && streetSourceForWin !== seat){
+    if (streetSourceForWin != null && streetWasLastForWin && streetSourceForWin !== seat){
       out.push({ id:'mistFlower', name:'雾里探花', score:24, cat:'fengxue' });
     }
-    if (streetSourceForWin != null && streetSourceForWin === seat){
+    if (streetSourceForWin != null && streetWasLastForWin && streetSourceForWin === seat){
       out.push({ id:'sima', name:'司马老贼', score:64, cat:'fengxue' });
     }
     if (publicGold && publicPhase.lastYinTile && tileKey(publicPhase.lastYinTile) === tileKey(winTile)){
