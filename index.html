@@ -1557,6 +1557,21 @@
     flex-direction: column;
   }
   #log::before { content: ''; flex: 1 1 auto; min-height: 0; }
+  #log-pager {
+    position: absolute; left: 50%; bottom: 8.5%; transform: translateX(-50%);
+    z-index: 3; display: flex; align-items: center; gap: 7px;
+    padding: 1px 8px; border-radius: 999px;
+    background: rgba(239,227,204,.92); border: 1px solid rgba(122,75,19,.45);
+    box-shadow: 0 1px 4px rgba(60,35,10,.18);
+  }
+  #log-pager button {
+    width: 24px; height: 22px; padding: 0; border: none; border-radius: 50%;
+    background: transparent; color: #7a4b13; font-size: 18px; font-weight: 900;
+    line-height: 1; cursor: pointer;
+  }
+  #log-pager button:hover { background: rgba(169,127,67,.2); }
+  #log-pager button:disabled { color: rgba(122,75,19,.3); cursor: default; background: transparent; }
+  #log-page-label { min-width: 42px; text-align: center; color: #5c3a17; font-size: 11px; font-weight: 800; }
   #log .win { color: #8a5a12; font-weight: 800; }
   #log .suit-red { color: #b3271e; font-weight: 700; }
   #log .suit-black { color: #241f1a; }
@@ -1754,6 +1769,11 @@
     </div>
     <div id="log-panel">
       <div id="log"></div>
+      <div id="log-pager">
+        <button id="log-prev" title="上一页">‹</button>
+        <span id="log-page-label">1 / 1</span>
+        <button id="log-next" title="下一页">›</button>
+      </div>
     </div>
   </div>
 
@@ -3422,6 +3442,7 @@ function buildDeckWithoutStreet(streets){
 // opts: { dealer, streets } —— 不传时保持旧行为（庄家 0、街牌区为空），方便测试
 function startGame(opts){
   opts = opts || {};
+  beginLogPage();
   openHandOffer = null;
   clearOpenHandTimer();
   openHandDeadline = 0;
@@ -7975,9 +7996,28 @@ function addBtn(parent, label, cls, handler){
 }
 
 function log(msg, important){
-  const el = document.getElementById('log');
-  const div = document.createElement('div');
-  if (important) div.classList.add('hl');
+  if (!logPages.length) beginLogPage();
+  const page = logPages[logPageIndex];
+  page.entries.push({ msg, important: !!important });
+  if (logPageIndex === logPages.length - 1) renderLogPage();
+  else updateLogPager();
+}
+
+let logPages = [], logPageIndex = -1;
+function logPageKey(){ return roundNo + '-' + handNo; }
+function beginLogPage(){
+  const key = logPageKey();
+  const last = logPages[logPages.length - 1];
+  if (last && last.key === key){
+    last.entries = [];
+    logPageIndex = logPages.length - 1;
+  } else {
+    logPages.push({ key, entries: [] });
+    logPageIndex = logPages.length - 1;
+  }
+  renderLogPage();
+}
+function appendLogMessage(div, msg){
   const parts = msg.split(/([♠♥♦♣])/);
   for (const part of parts){
     if (part === '♠' || part === '♣'){
@@ -7994,15 +8034,42 @@ function log(msg, important){
       div.appendChild(document.createTextNode(part));
     }
   }
-  el.appendChild(div);
+}
+function renderLogPage(){
+  const el = document.getElementById('log');
+  if (!el) return;
+  el.innerHTML = '';
+  const page = logPages[logPageIndex];
+  if (!page){ updateLogPager(); return; }
+  for (const entry of page.entries){
+    const div = document.createElement('div');
+    if (entry.important) div.classList.add('hl');
+    appendLogMessage(div, entry.msg);
+    el.appendChild(div);
+  }
   el.scrollTop = el.scrollHeight;
+  updateLogPager();
+}
+function updateLogPager(){
+  const label = document.getElementById('log-page-label');
+  const prev = document.getElementById('log-prev');
+  const next = document.getElementById('log-next');
+  if (label) label.textContent = logPages.length ? ((logPageIndex + 1) + ' / ' + logPages.length) : '0 / 0';
+  if (prev) prev.disabled = logPageIndex <= 0;
+  if (next) next.disabled = logPageIndex >= logPages.length - 1;
+}
+function changeLogPage(delta){
+  if (!logPages.length) return;
+  logPageIndex = Math.max(0, Math.min(logPages.length - 1, logPageIndex + delta));
+  renderLogPage();
 }
 
 // ---------------- 启动 ----------------
 document.getElementById('restart').addEventListener('click', () => {
-  document.getElementById('log').innerHTML = '';
   restartAction();
 });
+document.getElementById('log-prev').addEventListener('click', () => changeLogPage(-1));
+document.getElementById('log-next').addEventListener('click', () => changeLogPage(1));
 document.getElementById('swap-btn').addEventListener('click', () => confirmSwap());
 document.getElementById('ready-btn').addEventListener('click', () => toggleReady());
 document.getElementById('void-btn').addEventListener('click', () => declareVoidChampion());
@@ -9344,6 +9411,8 @@ function enterSingleGame(){
   document.getElementById('menu-screen').classList.add('hidden');
   document.getElementById('game-screen').classList.remove('hidden');
   document.getElementById('log').innerHTML = '';
+  logPages = [];
+  logPageIndex = -1;
   fitGameStage();
   startRound();
 }
