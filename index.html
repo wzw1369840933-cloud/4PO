@@ -2130,11 +2130,11 @@
                     </details>
                     <details class="acc acc-sub2">
                       <summary>真地和 +480</summary>
-                      <div class="acc-body"><p>非庄家，没有换牌且没有同色牌型，摸本局自己的第一张牌时自摸和牌。</p></div>
+                      <div class="acc-body"><p>第一巡且本局自己的第一次摸牌时自摸和牌；同时没有换牌、没有同色牌型。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>地和 +328</summary>
-                      <div class="acc-body"><p>非庄家，摸本局自己的第一张牌时自摸和牌。</p></div>
+                      <div class="acc-body"><p>第一巡且本局自己的第一次摸牌时自摸和牌。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>真人和 +328</summary>
@@ -5474,7 +5474,7 @@ function detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin, opts){
     if (seat === dealerSeat){
       if (!p.swapped && !hasSameColor) out.push({ id:'trueTen', name:'真天和', score:648, trueVersion:true });
       else out.push({ id:'ten', name:'天和', score:480, trueVersion:false });
-    } else {
+    } else if (discardCount < PLAYER_COUNT){
       if (!p.swapped && !hasSameColor) out.push({ id:'trueChi', name:'真地和', score:480, trueVersion:true });
       else out.push({ id:'chi', name:'地和', score:328, trueVersion:false });
     }
