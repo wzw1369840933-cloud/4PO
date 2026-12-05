@@ -3875,7 +3875,7 @@ function handHasSameColorPattern(hand, melds){
 }
 function markYinTing(p){
   if (!p || p.voidChampion) return;
-  p.yinTing = p.draws <= 1 && !p.readyGaveUp &&
+  p.yinTing = discardCount < PLAYER_COUNT && !p.readyGaveUp &&
     tenpaiTiles(p.hand, p.melds.length).length > 0;
 }
 function buildSameColorTiers(kongCount, patternCount, table){
@@ -4314,7 +4314,7 @@ function maybeActivateVoidChampion(p){
     p.voidChampion = true;
     p.riichi = true;
     p.yinTing = false;
-    p.yangTing = p.draws <= 1 && !p.swapped && !handHasSameColorPattern(p.hand, p.melds);
+    p.yangTing = discardCount < PLAYER_COUNT && !p.swapped && !handHasSameColorPattern(p.hand, p.melds);
     log(p.name + ' 进入虚空冠军：不能取消、不能鸣牌/搭、不能改手牌，之后自动摸打。', true);
     return true;
   }
