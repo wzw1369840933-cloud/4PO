@@ -2238,26 +2238,6 @@
                       <summary>连败 +8 起（每多一次×2）</summary>
                       <div class="acc-body"><p>连续至少两局未和牌后，下一局和牌 +8；连续三局 +16、四局 +32，以此类推。</p></div>
                     </details>
-                    <details class="acc acc-sub2">
-                      <summary>老少逢 +8/组</summary>
-                      <div class="acc-body"><p>同一种归属花色同时有 A23 与 8910 两副顺子；每一种花色 +8。</p></div>
-                    </details>
-                    <details class="acc acc-sub2">
-                      <summary>贰拾 +8/组（杠子额外+2）</summary>
-                      <div class="acc-body"><p>同一种归属花色同时有 2 的刻子和 10 的刻子；每一种花色 +8，其中每有一副杠子额外 +2。</p></div>
-                    </details>
-                    <details class="acc acc-sub2">
-                      <summary>吉相连 +4/组</summary>
-                      <div class="acc-body"><p>两副顺子拼成六张牌连续的点数；每两副 +4。每副顺子最多用一次。</p></div>
-                    </details>
-                    <details class="acc acc-sub2">
-                      <summary>喜相连 +8/组</summary>
-                      <div class="acc-body"><p>同一种归属花色的两副顺子拼成六张牌连续的点数；每组 +8。每副顺子最多用一次。</p></div>
-                    </details>
-                    <details class="acc acc-sub2">
-                      <summary>双字 +4（杠子额外+2）</summary>
-                      <div class="acc-body"><p>两副字牌刻子 +4；每多两副再 +4。其中有杠子时每副额外 +2。</p></div>
-                    </details>
                   </div>
                 </details>
                 <details class="acc acc-sub2 acc-sanjie" id="acc-sanjie">
@@ -2507,6 +2487,26 @@
                     <details class="acc acc-sub2">
                       <summary>番门杠 +8/副</summary>
                       <div class="acc-body"><p>番刻点数的杠子，或门风刻花色的 A 杠子，每副 +8。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>老少逢 +8/组</summary>
+                      <div class="acc-body"><p>同一种归属花色同时有 A23 与 8910 两副顺子；每一种花色 +8。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>贰拾 +8/组（杠子额外+2）</summary>
+                      <div class="acc-body"><p>同一种归属花色同时有 2 的刻子和 10 的刻子；每一种花色 +8，其中每有一副杠子额外 +2。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>吉相连 +4/组</summary>
+                      <div class="acc-body"><p>两副顺子拼成六张牌连续的点数；每两副 +4。每副顺子最多用一次。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>喜相连 +8/组</summary>
+                      <div class="acc-body"><p>同一种归属花色的两副顺子拼成六张牌连续的点数；每组 +8。每副顺子最多用一次。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>双字 +4（杠子额外+2）</summary>
+                      <div class="acc-body"><p>两副字牌刻子 +4；每多两副再 +4。其中有杠子时每副额外 +2。</p></div>
                     </details>
                   </div>
                 </details>
@@ -5922,11 +5922,11 @@ function detectRenheShapeYaku(p, winHand){
     const shuang = Math.floor(honors.length / 2) * 4 + kongs * 2;
     bestShuang = Math.max(bestShuang, shuang);
   }
-  if (bestLao > 0) out.push({ id:'laoshao', name:'老少逢', score:bestLao * 8, count:bestLao });
-  if (bestEr > 0) out.push({ id:'ershi', name:'贰拾', score:bestEr, count:bestEr });
-  if (bestJi > 0) out.push({ id:'jixiang', name:'吉相连', score:bestJi, count:bestJi / 4 });
-  if (bestXi > 0) out.push({ id:'xixiang', name:'喜相连', score:bestXi, count:bestXi / 8 });
-  if (bestShuang > 0) out.push({ id:'shuangzi', name:'双字', score:bestShuang, count:bestShuang });
+  if (bestLao > 0) out.push({ id:'laoshao', name:'老少逢', score:bestLao * 8, count:bestLao, cat:'xing' });
+  if (bestEr > 0) out.push({ id:'ershi', name:'贰拾', score:bestEr, count:bestEr, cat:'xing' });
+  if (bestJi > 0) out.push({ id:'jixiang', name:'吉相连', score:bestJi, count:bestJi / 4, cat:'xing' });
+  if (bestXi > 0) out.push({ id:'xixiang', name:'喜相连', score:bestXi, count:bestXi / 8, cat:'xing' });
+  if (bestShuang > 0) out.push({ id:'shuangzi', name:'双字', score:bestShuang, count:bestShuang, cat:'xing' });
   return out;
 }
 function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile, opts){
@@ -9032,7 +9032,7 @@ function calcPtWinScore(tsumo, ctx){
     return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
   })();
   const autoXing = (() => {
-    const yaku = detectXingYaku({ melds }, ptHand);
+    const yaku = [...detectXingYaku({ melds }, ptHand), ...detectRenheShapeYaku({ melds }, ptHand)];
     return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
   })();
   const winTile = ctx.winTile || null;
