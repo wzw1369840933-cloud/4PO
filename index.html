@@ -533,6 +533,14 @@
   #tile-label-toggle.on { background: #1f7a4d; color: #fff; border-color: #6fcf97; }
 
   /* 设置：显示分辨率（折叠，只等比缩放 1708×961 画布，不改牌桌布局） */
+  #volume-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 9px; border: 1px solid #2f6b4f; border-radius: 8px;
+    background: rgba(255,255,255,.06); color: #d7ecdf; font-size: 12px; font-weight: 700;
+  }
+  #volume-row span { flex: 0 0 auto; }
+  #volume-slider { flex: 1 1 auto; min-width: 0; accent-color: #6fcf97; cursor: pointer; }
+  #volume-value { flex: 0 0 38px; text-align: right; color: #ffe6a7; font-variant-numeric: tabular-nums; }
   #res-toggle {
     padding: 8px 12px; font-size: 13px; font-weight: 700;
     border: 1px solid #2f6b4f; border-radius: 8px;
@@ -1861,6 +1869,12 @@
         <div class="set-title">测试设置</div>
         <button id="ai-test-toggle">AI 只摸打（不鸣牌/不搭）：关</button>
         <button id="tile-label-toggle">牌河/鸣牌区/宝牌区显示牌面小字：关</button>
+        <div class="set-title" style="margin-top:4px">音频设置</div>
+        <div id="volume-row">
+          <span>音量</span>
+          <input id="volume-slider" type="range" min="0" max="100" step="1" value="60">
+          <b id="volume-value">60%</b>
+        </div>
         <div class="set-title" style="margin-top:4px">显示设置</div>
         <button id="res-toggle">显示分辨率：自动 ▾</button>
         <div id="res-list" class="hidden">
@@ -3308,17 +3322,152 @@ let kongPickSub = false;     // 杠后补牌的同色标记
 let winInfo = null;          // 和牌弹窗信息 { seat, winTile, isTsumo, discarderSeat, score, hand, melds }
 let winUiTimer = null, winModalDelayUntil = 0;
 let winSound = null;
+const SOUND_DIR = 'items/sound/';
+const MENU_BGM_FILE = '菜单与多人.flac';
+const GAME_BGM_FILES = ['BGM1.flac','BGM2.flac','BGM3.flac','BGM4.flac','BGM5.flac','BGM6.flac'];
+const RIICHI_TRACK_FILES = ['报听1.flac','报听2.flac','报听3.flac','报听4.flac'];
+let audioVolume = 0.6;
+try {
+  const savedVolume = localStorage.getItem('4po_volume');
+  if (savedVolume != null && Number.isFinite(Number(savedVolume))) audioVolume = Math.max(0, Math.min(1, Number(savedVolume)));
+} catch (e) { /* 忽略存储不可用 */ }
+const audioRegistry = new Set();
+let menuAudio = null, gameAudio = null, riichiAudio = null;
+let gameBgmQueue = [], riichiQueue = [];
+let gameMusicStoppedForWin = false;
+function registerAudio(a){
+  if (!a) return null;
+  try { a.volume = audioVolume; } catch (e) {}
+  audioRegistry.add(a);
+  return a;
+}
+function audioCreate(file, loop){
+  if (typeof Audio === 'undefined') return null;
+  try {
+    const a = new Audio(SOUND_DIR + file);
+    a.preload = 'auto';
+    a.loop = !!loop;
+    return registerAudio(a);
+  } catch (e) { return null; }
+}
+function safeAudioPlay(a){
+  if (!a) return;
+  try {
+    const p = a.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch (e) { /* 自动播放限制 */ }
+}
+function setAudioVolume(v, persist){
+  audioVolume = Math.max(0, Math.min(1, Number(v) || 0));
+  for (const a of audioRegistry){
+    try { a.volume = audioVolume; } catch (e) {}
+  }
+  if (winSound){ try { winSound.volume = audioVolume; } catch (e) {} }
+  updateVolumeUI();
+  if (persist !== false){
+    try { localStorage.setItem('4po_volume', String(audioVolume)); } catch (e) {}
+  }
+}
+function updateVolumeUI(){
+  const slider = document.getElementById('volume-slider');
+  const label = document.getElementById('volume-value');
+  const pct = Math.round(audioVolume * 100);
+  if (slider) slider.value = String(pct);
+  if (label) label.textContent = pct + '%';
+}
+function takeRandomFile(queue, allFiles){
+  if (!queue.length) queue.push(...allFiles);
+  return queue.splice(Math.floor(Math.random() * queue.length), 1)[0];
+}
 function playWinSound(){
   if (typeof Audio === 'undefined') return;
   try {
     if (!winSound){
-      winSound = new Audio('items/sound/和牌音效.wav');
+      winSound = new Audio(SOUND_DIR + '和牌音效.wav');
       winSound.preload = 'auto';
+      registerAudio(winSound);
     }
+    winSound.volume = audioVolume;
     winSound.currentTime = 0;
     const playing = winSound.play();
     if (playing && typeof playing.catch === 'function') playing.catch(() => {});
   } catch (e) { /* 浏览器可能禁止自动播放，静默失败 */ }
+}
+function stopMenuMusic(){
+  if (menuAudio){ try { menuAudio.pause(); } catch (e) {} }
+}
+function playMenuMusic(){
+  if (typeof Audio === 'undefined') return;
+  if (menuAudio && !menuAudio.paused) return;
+  if (!menuAudio) menuAudio = audioCreate(MENU_BGM_FILE, true);
+  safeAudioPlay(menuAudio);
+}
+function stopGameMusic(){
+  if (gameAudio){ try { gameAudio.pause(); } catch (e) {} }
+}
+function stopRiichiMusic(){
+  if (riichiAudio){
+    riichiAudio.onended = null;
+    try { riichiAudio.pause(); } catch (e) {}
+    riichiAudio = null;
+  }
+}
+function playNextGameBgm(){
+  if (typeof Audio === 'undefined') return;
+  if (gameMusicStoppedForWin) return;
+  const file = takeRandomFile(gameBgmQueue, GAME_BGM_FILES);
+  if (gameAudio){ try { gameAudio.pause(); } catch (e) {} }
+  gameAudio = audioCreate(file, false);
+  if (!gameAudio) return;
+  gameAudio.onended = () => {
+    if (!gameMusicStoppedForWin) playNextGameBgm();
+  };
+  gameAudio.onerror = () => {
+    if (!gameMusicStoppedForWin) playNextGameBgm();
+  };
+  safeAudioPlay(gameAudio);
+}
+function startGameMusic(){
+  if (typeof Audio === 'undefined') return;
+  stopMenuMusic();
+  stopRiichiMusic();
+  gameMusicStoppedForWin = false;
+  gameBgmQueue = [];
+  riichiQueue = [];
+  playNextGameBgm();
+}
+function stopMusicForWin(){
+  gameMusicStoppedForWin = true;
+  stopGameMusic();
+  stopRiichiMusic();
+}
+function resumeGameMusicAfterWin(){
+  if (!gameMusicStoppedForWin) return;
+  gameMusicStoppedForWin = false;
+  if (gameAudio) safeAudioPlay(gameAudio);
+  else if (typeof Audio !== 'undefined') playNextGameBgm();
+}
+function playRiichiMusic(){
+  if (typeof Audio === 'undefined' || gameMusicStoppedForWin) return;
+  const gameScreen = document.getElementById('game-screen');
+  if (gameScreen && gameScreen.classList.contains('hidden')) return;
+  if (gameAudio) { try { gameAudio.pause(); } catch (e) {} }
+  stopRiichiMusic();
+  const file = takeRandomFile(riichiQueue, RIICHI_TRACK_FILES);
+  const a = audioCreate(file, false);
+  if (!a) return;
+  riichiAudio = a;
+  a.onended = () => {
+    if (riichiAudio === a) riichiAudio = null;
+    if (!gameMusicStoppedForWin){
+      if (gameAudio) safeAudioPlay(gameAudio);
+      else playNextGameBgm();
+    }
+  };
+  safeAudioPlay(a);
+}
+function notifyRiichiMusic(){
+  playRiichiMusic();
 }
 // ---- 一圈（庄家轮转）状态 ----
 let roundActive = false;      // 是否处于「一圈」流程（单人游戏）
@@ -3479,6 +3628,10 @@ function startGame(opts){
   if (winUiTimer){ clearTimeout(winUiTimer); winUiTimer = null; }
   winModalDelayUntil = 0;
   hideWinResultUi();
+  const gameScreenForAudio = document.getElementById('game-screen');
+  if (gameMusicStoppedForWin && gameScreenForAudio && !gameScreenForAudio.classList.contains('hidden')){
+    resumeGameMusicAfterWin();
+  }
   openHandOffer = null;
   clearOpenHandTimer();
   openHandDeadline = 0;
@@ -4345,6 +4498,7 @@ function toggleReady(){
   if (p.riichi){
     if (!p.ippatsuDeclared){ p.ippatsuDeclared = true; p.ippatsuAt = discardCount; }
     markYinTing(p);
+    notifyRiichiMusic();
   } else {
     p.ippatsuAt = null;
     p.readyGaveUp = true;
@@ -4379,6 +4533,7 @@ function maybeActivateVoidChampion(p){
     p.riichi = true;
     p.yinTing = false;
     p.yangTing = discardCount < PLAYER_COUNT && !p.swapped && !handHasSameColorPattern(p.hand, p.melds);
+    notifyRiichiMusic();
     log(p.name + ' 进入虚空冠军：不能取消、不能鸣牌/搭、不能改手牌，之后自动摸打。', true);
     return true;
   }
@@ -6359,6 +6514,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     log('同色和牌：' + p.name + ' 的手牌与鸣牌区（' + moved.length + ' 张）洗乱后放进街牌区，下一局保留', true);
   }
   hideWinResultUi();
+  stopMusicForWin();
   const winUiType = winInfo.publicGold ? '摸金' : (winInfo.isTsumo ? '自摸' : '荣和');
   showWinResultUi(seat, winUiType);
   winModalDelayUntil = Date.now() + 1500;
@@ -6565,6 +6721,7 @@ function aiUpdateReady(p){
     p.riichi = true;
     if (!p.ippatsuDeclared){ p.ippatsuDeclared = true; p.ippatsuAt = discardCount; }
     markYinTing(p);
+    notifyRiichiMusic();
     log(p.name + ' 报听。', true);
   }
   else if (p.riichi && !able){
@@ -8301,6 +8458,11 @@ document.getElementById('settings-btn').addEventListener('click', () => {
   const m = document.getElementById('settings-menu');
   if (m.classList.contains('hidden')) m.classList.remove('hidden'); else m.classList.add('hidden');
 });
+const volumeSlider = document.getElementById('volume-slider');
+updateVolumeUI();
+if (volumeSlider){
+  volumeSlider.addEventListener('input', () => setAudioVolume(Number(volumeSlider.value) / 100));
+}
 document.getElementById('res-toggle').addEventListener('click', () => {
   const list = document.getElementById('res-list');
   if (!list) return;
@@ -9501,6 +9663,7 @@ function enterSingleGame(){
   logPageIndex = -1;
   fitGameStage();
   startRound();
+  startGameMusic();
 }
 function backToMenu(){
   const ps = document.getElementById('pattern-screen');
@@ -9515,11 +9678,22 @@ function backToMenu(){
   }
   document.getElementById('game-screen').classList.add('hidden');
   document.getElementById('menu-screen').classList.remove('hidden');
+  stopGameMusic();
+  stopRiichiMusic();
+  if (menuAudio) { try { menuAudio.currentTime = 0; } catch (e) {} }
+  playMenuMusic();
 }
 document.getElementById('menu-btn-single').addEventListener('click', enterSingleGame);
 document.getElementById('menu-btn-multi').addEventListener('click', () => showMenuToast('多人游戏暂未开放'));
 document.getElementById('menu-btn-test').addEventListener('click', openPatternTest);
 document.getElementById('back-menu').addEventListener('click', backToMenu);
+if (document && typeof document.addEventListener === 'function'){
+  document.addEventListener('pointerdown', () => {
+    const menu = document.getElementById('menu-screen');
+    if (menu && !menu.classList.contains('hidden')) playMenuMusic();
+  }, { passive: true });
+}
+playMenuMusic();
 // 牌型测试页里的「重新开始」只重置测试区，不重开后台单人对局
 document.getElementById('restart').addEventListener('click', (e) => {
   const ps = document.getElementById('pattern-screen');
