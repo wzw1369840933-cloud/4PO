@@ -3307,6 +3307,19 @@ let kongPickPending = false; // street-select 窗口用于杠后补牌选择
 let kongPickSub = false;     // 杠后补牌的同色标记
 let winInfo = null;          // 和牌弹窗信息 { seat, winTile, isTsumo, discarderSeat, score, hand, melds }
 let winUiTimer = null, winModalDelayUntil = 0;
+let winSound = null;
+function playWinSound(){
+  if (typeof Audio === 'undefined') return;
+  try {
+    if (!winSound){
+      winSound = new Audio('items/sound/和牌音效.wav');
+      winSound.preload = 'auto';
+    }
+    winSound.currentTime = 0;
+    const playing = winSound.play();
+    if (playing && typeof playing.catch === 'function') playing.catch(() => {});
+  } catch (e) { /* 浏览器可能禁止自动播放，静默失败 */ }
+}
 // ---- 一圈（庄家轮转）状态 ----
 let roundActive = false;      // 是否处于「一圈」流程（单人游戏）
 let roundNo = 0;              // 第几圈
@@ -7448,6 +7461,7 @@ function hideWinResultUi(){
   if (layer) layer.innerHTML = '';
 }
 function showWinResultUi(seat, type){
+  playWinSound();
   const layer = document.getElementById('win-ui-layer');
   const table = document.getElementById('table');
   const river = document.getElementById('river-' + seat);
