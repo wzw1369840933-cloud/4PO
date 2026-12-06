@@ -3335,6 +3335,7 @@ const audioRegistry = new Set();
 let menuAudio = null, gameAudio = null, riichiAudio = null;
 let gameBgmQueue = [], riichiQueue = [];
 let gameMusicStoppedForWin = false;
+let riichiMusicActive = false, currentRiichiFile = null;
 function registerAudio(a){
   if (!a) return null;
   try { a.volume = audioVolume; } catch (e) {}
@@ -3406,11 +3407,30 @@ function stopGameMusic(){
   if (gameAudio){ try { gameAudio.pause(); } catch (e) {} }
 }
 function stopRiichiMusic(){
+  riichiMusicActive = false;
+  currentRiichiFile = null;
   if (riichiAudio){
     riichiAudio.onended = null;
     try { riichiAudio.pause(); } catch (e) {}
     riichiAudio = null;
   }
+}
+function hasRiichiPlayers(){
+  return Array.isArray(players) && players.some(p => !!(p && p.riichi));
+}
+function endRiichiMusic(){
+  const wasActive = riichiMusicActive;
+  stopRiichiMusic();
+  if (!wasActive || gameMusicStoppedForWin) return;
+  const gameScreen = document.getElementById('game-screen');
+  if (!gameScreen || gameScreen.classList.contains('hidden')) return;
+  if (gameAudio) safeAudioPlay(gameAudio);
+  else playNextGameBgm();
+}
+function refreshRiichiMusic(){
+  if (!riichiMusicActive) return;
+  if (!hasRiichiPlayers()) endRiichiMusic();
+  else if (!riichiAudio) playRiichiMusic(true);
 }
 function playNextGameBgm(){
   if (typeof Audio === 'undefined') return;
@@ -3447,27 +3467,45 @@ function resumeGameMusicAfterWin(){
   if (gameAudio) safeAudioPlay(gameAudio);
   else if (typeof Audio !== 'undefined') playNextGameBgm();
 }
-function playRiichiMusic(){
+function playRiichiMusic(forceSwitch){
   if (typeof Audio === 'undefined' || gameMusicStoppedForWin) return;
   const gameScreen = document.getElementById('game-screen');
   if (gameScreen && gameScreen.classList.contains('hidden')) return;
+  if (!hasRiichiPlayers()) return;
+  if (riichiMusicActive && !forceSwitch) return;
   if (gameAudio) { try { gameAudio.pause(); } catch (e) {} }
-  stopRiichiMusic();
-  const file = takeRandomFile(riichiQueue, RIICHI_TRACK_FILES);
+  if (riichiAudio){
+    riichiAudio.onended = null;
+    try { riichiAudio.pause(); } catch (e) {}
+    riichiAudio = null;
+  }
+  const alternatives = RIICHI_TRACK_FILES.filter(f => f !== currentRiichiFile);
+  let pool = alternatives.length ? alternatives : RIICHI_TRACK_FILES;
+  if (!riichiQueue.some(f => f !== currentRiichiFile)) riichiQueue = pool.slice();
+  let file = takeRandomFile(riichiQueue, pool);
+  if (file === currentRiichiFile && pool.length > 1) file = takeRandomFile(riichiQueue, pool);
+  currentRiichiFile = file;
   const a = audioCreate(file, false);
   if (!a) return;
+  riichiMusicActive = true;
   riichiAudio = a;
   a.onended = () => {
-    if (riichiAudio === a) riichiAudio = null;
-    if (!gameMusicStoppedForWin){
-      if (gameAudio) safeAudioPlay(gameAudio);
-      else playNextGameBgm();
-    }
+    if (riichiAudio !== a) return;
+    riichiAudio = null;
+    if (gameMusicStoppedForWin){ riichiMusicActive = false; return; }
+    if (hasRiichiPlayers()) playRiichiMusic(true);
+    else endRiichiMusic();
+  };
+  a.onerror = () => {
+    if (riichiAudio !== a) return;
+    riichiAudio = null;
+    if (!gameMusicStoppedForWin && hasRiichiPlayers()) playRiichiMusic(true);
+    else endRiichiMusic();
   };
   safeAudioPlay(a);
 }
 function notifyRiichiMusic(){
-  playRiichiMusic();
+  playRiichiMusic(true);
 }
 // ---- 一圈（庄家轮转）状态 ----
 let roundActive = false;      // 是否处于「一圈」流程（单人游戏）
@@ -3632,6 +3670,7 @@ function startGame(opts){
   if (gameMusicStoppedForWin && gameScreenForAudio && !gameScreenForAudio.classList.contains('hidden')){
     resumeGameMusicAfterWin();
   }
+  if (riichiMusicActive) endRiichiMusic();
   openHandOffer = null;
   clearOpenHandTimer();
   openHandDeadline = 0;
@@ -4503,6 +4542,7 @@ function toggleReady(){
     p.ippatsuAt = null;
     p.readyGaveUp = true;
     p.yinTing = false;
+    refreshRiichiMusic();
   }
   log(p.name + (p.riichi ? ' 报听。' : ' 弃听。'), true);
   if (!wasOn && p.riichi && !p.openHandReadyOffered){
@@ -6729,6 +6769,7 @@ function aiUpdateReady(p){
     p.ippatsuAt = null;
     p.readyGaveUp = true;
     p.yinTing = false;
+    refreshRiichiMusic();
     log(p.name + ' 弃听。', true);
   }
 }
@@ -9678,6 +9719,10 @@ function backToMenu(){
   }
   document.getElementById('game-screen').classList.add('hidden');
   document.getElementById('menu-screen').classList.remove('hidden');
+  if (winUiTimer){ clearTimeout(winUiTimer); winUiTimer = null; }
+  winModalDelayUntil = 0;
+  hideWinResultUi();
+  gameMusicStoppedForWin = false;
   stopGameMusic();
   stopRiichiMusic();
   if (menuAudio) { try { menuAudio.currentTime = 0; } catch (e) {} }
