@@ -3040,6 +3040,23 @@ function looseFiveGroups(tiles, need){
   }
   return false;
 }
+function isStandardHePattern(tiles, melds){
+  const all = (tiles || []).slice();
+  for (const m of (melds || [])){
+    if (Array.isArray(m)) all.push(...m);
+    else if (m && m.tiles) all.push(...m.tiles);
+  }
+  if (all.length !== 14) return false;
+  return decomposeYakuGroups(all, []).length > 0;
+}
+function resolveScorePattern(tiles, melds, allowSpecial){
+  const he = isStandardHePattern(tiles, melds) ? { id:'he', name:'和', bonus:4 } : null;
+  const sp = allowSpecial ? specialScorePattern(tiles, melds) : null;
+  // 多个得分牌型同时成立时取基本分最高者；同分时「和」优先于「五门八派」
+  if (he && (!sp || sp.bonus <= he.bonus)) return { special:null, he };
+  if (sp) return { special:sp, he };
+  return { special:null, he };
+}
 function specialScorePattern(tiles, melds){
   const all = (tiles || []).slice();
   for (const m of (melds || [])){
@@ -6522,7 +6539,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const ownStreet = !!fromOwnStreet;
   const winHand = p.hand.slice();
   if (winTile && !winHand.some(t => t.id === winTile.id)) winHand.push(winTile);
-  const special = seat === 0 ? specialScorePattern(winHand, p.melds) : null;
+  const special = resolveScorePattern(winHand, p.melds, seat === 0).special;
   // 和牌张是否靠同色替代完成（也是同色和牌惩罚 -25% 的判定）
   const handBeforeWin = p.hand.filter(t => !(winTile && t.id === winTile.id));
   const sameColorWin = !!(winTile && !isNormalTile(handBeforeWin, p.melds.length, winTile));
@@ -9551,7 +9568,7 @@ function ptShowWin(tsumo){
   const title = document.getElementById('pt-win-title');
   if (title) title.textContent = tsumo ? '🎉 自摸和牌！' : '🎉 和牌成功！';
   const sub = document.getElementById('pt-win-sub');
-  const ptSpecial = specialScorePattern(ptHand, ptMelds);
+  const ptSpecial = resolveScorePattern(ptHand, ptMelds, true).special;
   if (sub) sub.textContent = '和牌类型：' + (ptSpecial ? ('得分牌型 · ' + ptSpecial.name) : '标准型（4 面子 + 1 将）') + ' · ' + (tsumo ? '自摸' : '和牌') + ' · 手牌 ' + ptHand.length + ' 张 / 鸣牌 ' + ptMelds.length + ' 组';
   const handEl = document.getElementById('pt-win-hand');
   if (handEl){
@@ -9588,7 +9605,7 @@ function calcPtWinScore(tsumo, ctx){
     const how = kind.includes('暗杠') ? 'ankan' : kind.includes('补杠') ? 'kakan' : (norm.type === 'kong' ? 'minkan' : '');
     return { type:norm.type, tiles:m.tiles, sub:norm.sub, how };
   });
-  const special = specialScorePattern(ptHand, ptMelds);
+  const special = resolveScorePattern(ptHand, ptMelds, true).special;
   const joker = calcJokerBonus(ptHand, melds);
   const hits = selectWinPatterns(matchWinPatterns(ctx));
   const sum = sumWinPatterns(hits);
