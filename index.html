@@ -689,6 +689,7 @@
   .acc[open] > summary::before { transform: rotate(90deg); }
   .acc-body { padding: 2px 14px 12px; color: #d7ecdf; font-size: 13px; line-height: 1.6; }
   .acc-body p { margin: 4px 0; }
+  .acc-body p.acc-example { margin: 2px 0 0; font-size: 12.5px; line-height: 1.5; opacity: .88; }
   .acc-sub { margin: 6px 0 0; border-color: #F7FF8A; background: rgba(255,255,255,.03); }
   .acc-sub2 { margin: 6px 0 0; border-color: #F7FF8A; background: rgba(0,0,0,.08); }
   .acc-tianyun > summary,
@@ -2615,15 +2616,27 @@
               <div class="acc-body">
                 <details class="acc acc-sub2">
                   <summary>五门八派 +0/2/4</summary>
-                  <div class="acc-body"><p>门清：四组不看花色的牌型 + 王牌将牌：RY +0 / YY +2 / RR +4。只计自摸与虚空冠军加成，不计其他加成与同色惩罚。</p></div>
+                  <div class="acc-body">
+                    <p>门清：四组不看花色的牌型 + 王牌将牌：RY +0 / YY +2 / RR +4。只计自摸与虚空冠军加成，不计其他加成与同色惩罚。</p>
+                    <p class="acc-example">示例1：AAA 234 888 456 + RY（+0）</p>
+                    <p class="acc-example">示例2：AA 234 888 456 + RR，听 A（+4）</p>
+                  </div>
                 </details>
                 <details class="acc acc-sub2">
                   <summary>三教九流 +0/2/4</summary>
-                  <div class="acc-body"><p>门清：2～10 + JQK + A/AY/AR：AA +0 / AY +2 / AR +4。只计自摸与虚空冠军加成，不计其他加成与同色惩罚。</p></div>
+                  <div class="acc-body">
+                    <p>门清：2～10 + JQK + A/AY/AR：AA +0 / AY +2 / AR +4。只计自摸与虚空冠军加成，不计其他加成与同色惩罚。</p>
+                    <p class="acc-example">示例1：234 567 8910 JQK A，听 A / Y / R（+0 / +2 / +4）</p>
+                    <p class="acc-example">示例2：34 567 8910 JQK A Y，听 2（+2）</p>
+                  </div>
                 </details>
                 <details class="acc acc-sub2">
                   <summary>十佬闭灯 +1/4/7/10</summary>
-                  <div class="acc-body"><p>AA + 2～9 + 1010 + A10 将或王牌将：A10 +1 / RY +4 / YY +7 / RR +10。不计任何加成与同色惩罚。</p></div>
+                  <div class="acc-body">
+                    <p>AA + 2～9 + 1010 + A10 将或王牌将：A10 +1 / RY +4 / YY +7 / RR +10。不计任何加成与同色惩罚。</p>
+                    <p class="acc-example">示例1：AA 234 567 89 1010 + 10A（+1）</p>
+                    <p class="acc-example">示例2：AA 234 567 89 1010 + RR（+10）</p>
+                  </div>
                 </details>
               </div>
             </details>
@@ -2634,9 +2647,15 @@
                   <summary>步步高 +8</summary>
                   <div class="acc-body">
                     <p>四副依次递增一位数或两位数的顺子 + 将牌：+8。</p>
+                    <p class="acc-example">示例1：♠234 + ♠345 + ♥456 + ♦567 + 将牌（+8）</p>
+                    <p class="acc-example">示例2：♠234 + ♠456 + ♥678 + ♦8910 + 将牌（+8）</p>
                     <details class="acc acc-sub2">
                       <summary>四步高 +16</summary>
-                      <div class="acc-body"><p>四种花色各一副依次递增一位数或两位数的顺子 + 将牌：+16。</p></div>
+                      <div class="acc-body">
+                        <p>四种花色各一副依次递增一位数或两位数的顺子 + 将牌：+16。</p>
+                        <p class="acc-example">示例1：♠234 + ♣345 + ♥456 + ♦567 + 将牌（+16）</p>
+                        <p class="acc-example">示例2：♠234 + ♣456 + ♥678 + ♦8910 + 将牌（+16）</p>
+                      </div>
                     </details>
                   </div>
                 </details>
@@ -2644,13 +2663,23 @@
                   <summary>一条龙 +8</summary>
                   <div class="acc-body">
                     <p>3 副连接顺子的数牌 + 一个其他牌型 + 将牌：+8。</p>
+                    <p class="acc-example">示例1：♠234 + ♠567 + ♠8910 + 其他牌型 + 将牌（+8）</p>
+                    <p class="acc-example">示例2：♠234 + ♠567 + ♥8910 + 其他牌型 + 将牌（+8）</p>
                     <details class="acc acc-sub2">
                       <summary>花龙 +16</summary>
-                      <div class="acc-body"><p>不同花色的 3 副连接顺子的数牌 + 一个其他牌型 + 将牌：+16。</p></div>
+                      <div class="acc-body">
+                        <p>不同花色的 3 副连接顺子的数牌 + 一个其他牌型 + 将牌：+16。</p>
+                        <p class="acc-example">示例1：♠234 + ♣567 + ♥8910 + 其他牌型 + 将牌（+16）</p>
+                        <p class="acc-example">示例2：♠234 + ♣5♠6♣7 + ♥8910 + 其他牌型 + 将牌（+16）</p>
+                      </div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>清龙 +24</summary>
-                      <div class="acc-body"><p>一种颜色的 3 副连接顺子的数牌 + 一个其他牌型 + 将牌：+24。</p></div>
+                      <div class="acc-body">
+                        <p>一种颜色的 3 副连接顺子的数牌 + 一个其他牌型 + 将牌：+24。</p>
+                        <p class="acc-example">示例1：♠234 + ♣567 + ♣8910 + 其他牌型 + 将牌（+24）</p>
+                        <p class="acc-example">示例2：♠234 + ♠5♠6♣7 + ♠8910 + 其他牌型 + 将牌（+24）</p>
+                      </div>
                     </details>
                   </div>
                 </details>
