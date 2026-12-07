@@ -2640,6 +2640,20 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2">
+                  <summary>一条龙 +8</summary>
+                  <div class="acc-body">
+                    <p>3 副连接顺子的数牌 + 一个其他牌型 + 将牌：+8。</p>
+                    <details class="acc acc-sub2">
+                      <summary>花龙 +16</summary>
+                      <div class="acc-body"><p>不同花色的 3 副连接顺子的数牌 + 一个其他牌型 + 将牌：+16。</p></div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>清龙 +24</summary>
+                      <div class="acc-body"><p>一种颜色的 3 副连接顺子的数牌 + 一个其他牌型 + 将牌：+24。</p></div>
+                    </details>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -3096,6 +3110,56 @@ function starSequenceInfo(group){
   }
   return { start:vals[0], suit:startTile.suit };
 }
+function dragonGroupSuit(group){
+  const counts = {};
+  for (const t of group) counts[t.suit] = (counts[t.suit] || 0) + 1;
+  let bestSuit = group[0].suit, best = -1;
+  for (const s in counts){
+    if (counts[s] > best){ best = counts[s]; bestSuit = s; }
+  }
+  return bestSuit;
+}
+function dragonScorePattern(tiles, melds){
+  const all = (tiles || []).slice();
+  for (const m of (melds || [])){
+    if (Array.isArray(m)) all.push(...m);
+    else if (m && m.tiles) all.push(...m.tiles);
+  }
+  if (all.length !== 14) return null;
+  let best = null;
+  const consider = (cand) => {
+    if (cand && (!best || cand.bonus > best.bonus)) best = cand;
+  };
+  for (const d of decomposeYakuGroups(all, [])){
+    if (!d.groups || d.groups.length !== 4) continue;
+    for (let a = 0; a < 2; a++){
+      for (let b = a + 1; b < 3; b++){
+        for (let c = b + 1; c < 4; c++){
+          const idx = [a,b,c];
+          const groups = idx.map(i => d.groups[i]);
+          const infos = groups.map(starSequenceInfo);
+          if (infos.some(x => !x)) continue;
+          const starts = infos.map(x => x.start).sort((x,y) => x-y);
+          const isDragon = (starts[0] === 1 && starts[1] === 4 && starts[2] === 7)
+                        || (starts[0] === 2 && starts[1] === 5 && starts[2] === 8);
+          if (!isDragon) continue;
+          const seqTiles = groups.flat();
+          const sameSuit = new Set(seqTiles.map(t => t.suit)).size === 1;
+          const sameColor = new Set(seqTiles.map(t => suitColor(t.suit))).size === 1;
+          const seqSuits = new Set(groups.map(dragonGroupSuit));
+          if (sameColor && !sameSuit){
+            consider({ id:'qinglong', name:'清龙', bonus:24 });
+          } else if (seqSuits.size === 3){
+            consider({ id:'hualong', name:'花龙', bonus:16 });
+          } else {
+            consider({ id:'yitiaolong', name:'一条龙', bonus:8 });
+          }
+        }
+      }
+    }
+  }
+  return best;
+}
 function starScorePattern(tiles, melds){
   const all = (tiles || []).slice();
   for (const m of (melds || [])){
@@ -3115,9 +3179,13 @@ function starScorePattern(tiles, melds){
     }
     if (!stepped) continue;
     const suits = new Set(infos.map(x => x.suit));
-    if (suits.size === 4) return { id:'sibugao', name:'四步高', bonus:16 };
-    best = { id:'bubugao', name:'步步高', bonus:8 };
+    const cand = (suits.size === 4)
+      ? { id:'sibugao', name:'四步高', bonus:16 }
+      : { id:'bubugao', name:'步步高', bonus:8 };
+    if (!best || cand.bonus > best.bonus) best = cand;
   }
+  const dragon = dragonScorePattern(tiles, melds);
+  if (dragon && (!best || dragon.bonus > best.bonus)) best = dragon;
   return best;
 }
 function resolveScorePattern(tiles, melds, allowSpecial){
@@ -10072,7 +10140,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
