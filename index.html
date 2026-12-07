@@ -2594,11 +2594,11 @@
               <div class="acc-body">
                 <details class="acc acc-sub2">
                   <summary>五门八派</summary>
-                  <div class="acc-body"><p>四组不看花色的面子 + 王牌将牌：RY +0 / YY +2 / RR +4。只计自摸与虚空冠军加成，不计其他加成与同色惩罚。</p></div>
+                  <div class="acc-body"><p>门清：四组不看花色的面子 + 王牌将牌：RY +0 / YY +2 / RR +4。只计自摸与虚空冠军加成，不计其他加成与同色惩罚。</p></div>
                 </details>
                 <details class="acc acc-sub2">
                   <summary>三教九流</summary>
-                  <div class="acc-body"><p>2～10 + JQK + A/AY/AR：AA +0 / AY +2 / AR +4。只计自摸与虚空冠军加成，不计其他加成与同色惩罚。</p></div>
+                  <div class="acc-body"><p>门清：2～10 + JQK + A/AY/AR：AA +0 / AY +2 / AR +4。只计自摸与虚空冠军加成，不计其他加成与同色惩罚。</p></div>
                 </details>
                 <details class="acc acc-sub2">
                   <summary>十佬闭灯</summary>
@@ -3025,6 +3025,12 @@ function specialScorePattern(tiles, melds){
     else if (m && m.tiles) all.push(...m.tiles);
   }
   if (all.length !== 14) return null;
+  const concealed = (melds || []).every(m => {
+    if (Array.isArray(m)) return false;
+    const type = m.type || (String(m.kind || '').includes('杠') ? 'kong' : '');
+    const how = m.how || (String(m.kind || '').includes('暗杠') ? 'ankan' : '');
+    return type === 'kong' && how === 'ankan';
+  });
   const counts = {};
   const jokers = [];
   for (const t of all){
@@ -3048,7 +3054,7 @@ function specialScorePattern(tiles, melds){
     }
   }
   // 三教九流：2～10 + JQK + AA / A+Y / A+R
-  if (base210 && jsqk && onlyRanks([2,3,4,5,6,7,8,9,10,11,12,13,14])){
+  if (base210 && jsqk && onlyRanks([2,3,4,5,6,7,8,9,10,11,12,13,14]) && concealed){
     if (num(14) === 2 && jokers.length === 0){
       return { id:'sanjiao', name:'三教九流', bonus:0, allowPct:true, pair:'AA' };
     }
@@ -3058,7 +3064,8 @@ function specialScorePattern(tiles, melds){
       if (word === 'R') return { id:'sanjiao', name:'三教九流', bonus:4, allowPct:true, pair:'AR' };
     }
   }
-  // 五门八派：四组不限花色面子 + 王牌将
+  // 五门八派：四组不限花色面子 + 王牌将（必须门清）
+  if (!concealed) return null;
   for (const d of decomposeYakuGroups(all, [])){
     if (!d.pair.every(isJoker)) continue;
     const word = jokerWord(d.pair);
