@@ -2629,7 +2629,18 @@
             </details>
             <details class="acc acc-sub2 acc-star">
               <summary>★</summary>
-              <div class="acc-body"><p>牌型说明待补充。</p></div>
+              <div class="acc-body">
+                <details class="acc acc-sub2">
+                  <summary>步步高</summary>
+                  <div class="acc-body">
+                    <p>四副依次递增一位数或两位数的顺子 + 将牌：+8。</p>
+                    <details class="acc acc-sub2">
+                      <summary>四步高</summary>
+                      <div class="acc-body"><p>四种花色各一副依次递增一位数或两位数的顺子 + 将牌：+16。</p></div>
+                    </details>
+                  </div>
+                </details>
+              </div>
             </details>
           </div>
         </details>
@@ -3074,13 +3085,48 @@ function isStandardHePattern(tiles, melds){
   if (all.length !== 14) return false;
   return decomposeYakuGroups(all, []).length > 0;
 }
+function starSequenceInfo(group){
+  if (!group || group.length !== 3 || group.some(isJoker)) return null;
+  if (!validYakuGroup(group)) return null;
+  const vals = group.map(t => t.rank === 14 ? 1 : t.rank).sort((a,b) => a-b);
+  if (vals[0] < 1 || vals[2] > 10 || vals[1] !== vals[0] + 1 || vals[2] !== vals[1] + 1) return null;
+  let startTile = group[0];
+  for (const t of group){
+    if ((t.rank === 14 ? 1 : t.rank) < (startTile.rank === 14 ? 1 : startTile.rank)) startTile = t;
+  }
+  return { start:vals[0], suit:startTile.suit };
+}
+function starScorePattern(tiles, melds){
+  const all = (tiles || []).slice();
+  for (const m of (melds || [])){
+    if (Array.isArray(m)) all.push(...m);
+    else if (m && m.tiles) all.push(...m.tiles);
+  }
+  if (all.length !== 14) return null;
+  let best = null;
+  for (const d of decomposeYakuGroups(all, [])){
+    if (!d.groups || d.groups.length !== 4) continue;
+    const infos = d.groups.map(starSequenceInfo);
+    if (infos.some(x => !x)) continue;
+    const starts = infos.map(x => x.start).sort((a,b) => a-b);
+    let stepped = false;
+    for (const step of [1,2]){
+      if (starts.every((s, i) => i === 0 || s === starts[i-1] + step)){ stepped = true; break; }
+    }
+    if (!stepped) continue;
+    const suits = new Set(infos.map(x => x.suit));
+    if (suits.size === 4) return { id:'sibugao', name:'四步高', bonus:16 };
+    best = { id:'bubugao', name:'步步高', bonus:8 };
+  }
+  return best;
+}
 function resolveScorePattern(tiles, melds, allowSpecial){
   const he = isStandardHePattern(tiles, melds) ? { id:'he', name:'和', bonus:4 } : null;
+  const star = starScorePattern(tiles, melds);
   const sp = allowSpecial ? specialScorePattern(tiles, melds) : null;
-  // 多个得分牌型同时成立时取基本分最高者；同分时「和」优先于「五门八派」
-  if (he && (!sp || sp.bonus <= he.bonus)) return { special:null, he };
-  if (sp) return { special:sp, he };
-  return { special:null, he };
+  const base = (star && (!he || star.bonus > he.bonus)) ? star : he;
+  if (sp && (!base || sp.bonus > base.bonus)) return { special:sp, basePattern:null, he };
+  return { special:null, basePattern:base, he };
 }
 function specialScorePattern(tiles, melds){
   const all = (tiles || []).slice();
@@ -3160,7 +3206,10 @@ function canWin(hand, numMelds, allowFaceSeq, allowColorPair, melds, excludeSpec
   const target = 4 - numMelds;
   if (target < 0) return false;
   if (hand.length === 14 - 3 * numMelds && specialScorePattern(hand, melds)){
-    if (excludeSpecial) return false;
+    if (excludeSpecial){
+      const resolved = resolveScorePattern(hand, melds, false);
+      return !!(resolved.basePattern && resolved.basePattern.id !== 'he');
+    }
     return true;
   }
   // 手牌里有王牌：用万能牌求解器（R/Y 可补任意花色与点数）
@@ -6564,7 +6613,9 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const ownStreet = !!fromOwnStreet;
   const winHand = p.hand.slice();
   if (winTile && !winHand.some(t => t.id === winTile.id)) winHand.push(winTile);
-  const special = resolveScorePattern(winHand, p.melds, seat === 0).special;
+  const resolvedScorePattern = resolveScorePattern(winHand, p.melds, seat === 0);
+  const special = resolvedScorePattern.special;
+  const basePattern = resolvedScorePattern.basePattern;
   // 和牌张是否靠同色替代完成（也是同色和牌惩罚 -25% 的判定）
   const handBeforeWin = p.hand.filter(t => !(winTile && t.id === winTile.id));
   const sameColorWin = !!(winTile && !isNormalTile(handBeforeWin, p.melds.length, winTile));
@@ -6597,7 +6648,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const yiYaku = allRenheYaku.filter(y => y.cat === 'yi');
   const xingYaku = allRenheYaku.filter(y => y.cat === 'xing');
   const renheInteger = allRenheYaku.reduce((a, y) => a + y.score, 0);
-  const baseScore = special ? special.bonus : 4;
+  const baseScore = special ? special.bonus : (basePattern ? basePattern.bonus : 4);
   const scoreSameColorWin = special ? false : sameColorWin;
   const scoreSelfGroups = special ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
   const scoreOtherGroups = special ? null : otherGroups;
@@ -6640,7 +6691,10 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
                  + (yiYaku.length ? ('意 ' + yiYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (xingYaku.length ? ('型 ' + xingYaku.map(y => y.name + ' +' + y.score).join('、') + '，') : '')
                  + (patternHits.length && (patternSum.pct || patternSum.points) ? ('牌型加成 ' + (patternSum.pct ? '+' + patternSum.pct + '%' : '') + (patternSum.points ? (patternSum.pct ? ' +' : '+') + patternSum.points + '分' : '') + '（' + patternNames + '），') : '');
-  log('🎉 ' + p.name + ' ' + winName + ' 和牌！' + tileTxt + bonusTxt + '得分 ' + signedScoreText(score), true);
+  const scorePatternTxt = (basePattern && basePattern.id !== 'he')
+    ? ('得分牌型 ' + basePattern.name + '（基础分 ' + basePattern.bonus + '），')
+    : '';
+  log('🎉 ' + p.name + ' ' + winName + ' 和牌！' + tileTxt + scorePatternTxt + bonusTxt + '得分 ' + signedScoreText(score), true);
   if (!special && (sameColorWin || selfGroups.total || (otherGroups && otherGroups.total))){
     const parts = [];
     if (sameColorWin) parts.push('同色和牌惩罚 -' + settlement.sameColorWinPenalty);
@@ -6691,6 +6745,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     baseScore,
     integerBonusScore: settlement.integerBonusScore,
     specialPattern: special,
+    basePattern,
     luckYaku: special ? [] : luckYaku,
     diliYaku: special ? [] : diliYaku,
     diliInteger: special ? 0 : diliInteger,
@@ -7957,6 +8012,13 @@ function renderWinModal(){
       ob.className = 'win-joker-bonus';
       ob.textContent = '明牌加成 +' + info.openHandPct + '%';
       panel.appendChild(ob);
+    }
+    if (info.basePattern && info.basePattern.id !== 'he'){
+      const bb = document.createElement('div');
+      bb.className = 'win-joker-bonus';
+      bb.style.color = '#2BED61';
+      bb.textContent = '得分牌型：' + info.basePattern.name + ' +' + info.basePattern.bonus + '（独立基础分）';
+      panel.appendChild(bb);
     }
     if (info.specialPattern){
       const sb = document.createElement('div');
@@ -9593,8 +9655,12 @@ function ptShowWin(tsumo){
   const title = document.getElementById('pt-win-title');
   if (title) title.textContent = tsumo ? '🎉 自摸和牌！' : '🎉 和牌成功！';
   const sub = document.getElementById('pt-win-sub');
-  const ptSpecial = resolveScorePattern(ptHand, ptMelds, true).special;
-  if (sub) sub.textContent = '和牌类型：' + (ptSpecial ? ('得分牌型 · ' + ptSpecial.name) : '标准型（4 面子 + 1 将）') + ' · ' + (tsumo ? '自摸' : '和牌') + ' · 手牌 ' + ptHand.length + ' 张 / 鸣牌 ' + ptMelds.length + ' 组';
+  const ptResolvedScore = resolveScorePattern(ptHand, ptMelds, true);
+  const ptSpecial = ptResolvedScore.special;
+  const ptBasePattern = ptResolvedScore.basePattern;
+  const ptTypeName = ptSpecial ? ('得分牌型 · ' + ptSpecial.name)
+    : (ptBasePattern && ptBasePattern.id !== 'he' ? ('得分牌型 · ' + ptBasePattern.name) : '标准型（4 面子 + 1 将）');
+  if (sub) sub.textContent = '和牌类型：' + ptTypeName + ' · ' + (tsumo ? '自摸' : '和牌') + ' · 手牌 ' + ptHand.length + ' 张 / 鸣牌 ' + ptMelds.length + ' 组';
   const handEl = document.getElementById('pt-win-hand');
   if (handEl){
     handEl.innerHTML = '';
@@ -9630,7 +9696,9 @@ function calcPtWinScore(tsumo, ctx){
     const how = kind.includes('暗杠') ? 'ankan' : kind.includes('补杠') ? 'kakan' : (norm.type === 'kong' ? 'minkan' : '');
     return { type:norm.type, tiles:m.tiles, sub:norm.sub, how };
   });
-  const special = resolveScorePattern(ptHand, ptMelds, true).special;
+  const resolvedPtScore = resolveScorePattern(ptHand, ptMelds, true);
+  const special = resolvedPtScore.special;
+  const basePattern = resolvedPtScore.basePattern;
   const joker = calcJokerBonus(ptHand, melds);
   const hits = selectWinPatterns(matchWinPatterns(ctx));
   const sum = sumWinPatterns(hits);
@@ -9648,7 +9716,7 @@ function calcPtWinScore(tsumo, ctx){
   const selfGroups = countSameColorGroups(ptMelds);
   const scoreSameColorWin = special ? false : sameColorWin;
   const scoreSelfGroups = special ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
-  const base = special ? special.bonus : 4;
+  const base = special ? special.bonus : (basePattern ? basePattern.bonus : 4);
   const autoDili = ptAutoDili();
   const settlement = calcSettlementScore({
     baseScore: base,
@@ -9670,6 +9738,7 @@ function calcPtWinScore(tsumo, ctx){
     score: settlement.settlementScore,
     patterns: special ? [] : hits,
     special,
+    basePattern,
     jokerPct: special ? 0 : joker.pct,
     jokerParts: special ? [] : (joker.parts || []),
     jokerScore: special ? 0 : Math.round(settlement.handScore * joker.pct / 100),
@@ -9702,6 +9771,13 @@ function renderPtWinScore(tsumo, ctx){
   d1.className = 'pt-score-detail';
   d1.textContent = '牌型得分 ' + r.patternScore + ' + 整数加成 ' + r.integerBonusScore + ' = 和牌得分 ' + r.handScore
     + '　·　百分比加成 ' + signedScoreText(r.percentBonusScore);
+  if (r.basePattern && r.basePattern.id !== 'he'){
+    const dsb = document.createElement('div');
+    dsb.className = 'pt-score-detail';
+    dsb.style.color = '#2BED61';
+    dsb.textContent = '得分牌型：' + r.basePattern.name + ' +' + r.basePattern.bonus + '（独立基础分）';
+    host.appendChild(dsb);
+  }
   if (r.special){
     const ds = document.createElement('div');
     ds.className = 'pt-score-detail';
@@ -9996,7 +10072,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
