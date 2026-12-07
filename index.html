@@ -6505,7 +6505,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const yiYaku = allRenheYaku.filter(y => y.cat === 'yi');
   const xingYaku = allRenheYaku.filter(y => y.cat === 'xing');
   const renheInteger = allRenheYaku.reduce((a, y) => a + y.score, 0);
-  const baseScore = 4;
+  const baseScore = special ? special.bonus : 4;
   const scoreSameColorWin = special ? false : sameColorWin;
   const scoreSelfGroups = special ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
   const scoreOtherGroups = special ? null : otherGroups;
@@ -6513,7 +6513,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     baseScore,
     patternPct: special ? 0 : patternSum.pct,
     patternPoints: special ? 0 : patternSum.points,
-    integerBonusScore: special ? special.bonus : (luckInteger + diliInteger + renheInteger),
+    integerBonusScore: special ? 0 : (luckInteger + diliInteger + renheInteger),
     jokerPct: special ? 0 : jokerBonus.pct,
     doraPct: special ? 0 : doraBonus.pct,
     tsumoPct: special ? ((special.allowPct && isTsumo && !opts.noTsumoPct) ? 25 : 0)
