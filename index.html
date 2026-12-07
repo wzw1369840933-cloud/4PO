@@ -3067,10 +3067,13 @@ function specialScorePattern(tiles, melds){
   }
   return null;
 }
-function canWin(hand, numMelds, allowFaceSeq, allowColorPair, melds){
+function canWin(hand, numMelds, allowFaceSeq, allowColorPair, melds, excludeSpecial){
   const target = 4 - numMelds;
   if (target < 0) return false;
-  if (hand.length === 14 - 3 * numMelds && specialScorePattern(hand, melds)) return true;
+  if (hand.length === 14 - 3 * numMelds && specialScorePattern(hand, melds)){
+    if (excludeSpecial) return false;
+    return true;
+  }
   // 手牌里有王牌：用万能牌求解器（R/Y 可补任意花色与点数）
   if (countJokers(hand) > 0) return canWinWithJokers(hand, numMelds);
   // 同花色将牌
@@ -3219,7 +3222,7 @@ function claimRank(type, sub, offset){
   return 999;
 }
 // 该玩家当前手牌的和牌张（听牌提示用）
-function winningTiles(hand, numMelds, melds){
+function winningTiles(hand, numMelds, melds, excludeSpecial){
   const result = [];
   const seen = new Set();
   for (const s of SUITS){
@@ -3227,7 +3230,7 @@ function winningTiles(hand, numMelds, melds){
       const key = s + '-' + r;
       if (seen.has(key)) continue;
       // 同色面子（含单钓同色将牌）
-      if (canWin(hand.concat([{ suit:s, rank:r }]), numMelds, false, true, melds)){
+      if (canWin(hand.concat([{ suit:s, rank:r }]), numMelds, false, true, melds, excludeSpecial)){
         seen.add(key);
         result.push({ suit:s, rank:r });
       }
@@ -3235,7 +3238,7 @@ function winningTiles(hand, numMelds, melds){
   }
   // 王牌本身也可以成为和张
   for (const js of ['R','Y']){
-    if (canWin(hand.concat([{ suit: js, rank: 0 }]), numMelds, false, true, melds)) result.push({ suit: js, rank: 0 });
+    if (canWin(hand.concat([{ suit: js, rank: 0 }]), numMelds, false, true, melds, excludeSpecial)) result.push({ suit: js, rank: 0 });
   }
   return result;
 }
@@ -3252,15 +3255,15 @@ function winningTilesStrict(hand, numMelds, melds){
   return result;
 }
 // 听牌提示：hand 可能含“刚摸的一张”，先还原成 13-3m 的等待态再算可和牌
-function tenpaiTiles(hand, numMelds, melds){
+function tenpaiTiles(hand, numMelds, melds, excludeSpecial){
   const waiting = 13 - 3 * numMelds;
-  if (hand.length === waiting) return winningTiles(hand, numMelds, melds);
+  if (hand.length === waiting) return winningTiles(hand, numMelds, melds, excludeSpecial);
   if (hand.length === waiting + 1){
     const seen = new Set();
     const result = [];
     for (let i = 0; i < hand.length; i++){
       const rest = hand.slice(0, i).concat(hand.slice(i + 1));
-      for (const w of winningTiles(rest, numMelds, melds)){
+      for (const w of winningTiles(rest, numMelds, melds, excludeSpecial)){
         const key = w.suit + '-' + w.rank;
         if (!seen.has(key)){ seen.add(key); result.push(w); }
       }
@@ -3704,7 +3707,7 @@ function canRonAgainst(seat, tile){
   if (!p || !tile) return false;
   if (!p.riichi && !canWinWithoutReady(seat, false)) return false;   // 第一公巡可不报听
   if (ronBlocked(seat, tile)) return false;
-  return canWin(p.hand.concat([tile]), p.melds.length, false, true, p.melds);
+  return canWin(p.hand.concat([tile]), p.melds.length, false, true, p.melds, !p.isHuman);
 }
 
 // 是否存在任意一张“正常（非替代）关键牌”
@@ -4676,7 +4679,7 @@ function voidStreetSources(seat){
 function voidAutoDiscard(seat, drawnTile){
   const p = players[seat];
   if (!p || !p.voidChampion) return;
-  const candidates = p.hand.filter(t => tenpaiTiles(p.hand.filter(x => x.id !== t.id), p.melds.length, p.melds).length > 0);
+  const candidates = p.hand.filter(t => tenpaiTiles(p.hand.filter(x => x.id !== t.id), p.melds.length, p.melds, true).length > 0);
   const pick = (drawnTile && candidates.find(t => t.id === drawnTile.id)) || candidates[0] || drawnTile || p.hand[p.hand.length - 1];
   if (!pick) return;
   log(p.name + ' 虚空冠军自动打出 ' + tileText(pick));
@@ -4703,7 +4706,7 @@ function voidChampionTurn(){
     p.draws = (p.draws || 0) + 1;
     p.lastWallDraw = tile.id;
     sortHands();
-    if (canWin(p.hand, p.melds.length, false, true, p.melds)){
+    if (canWin(p.hand, p.melds.length, false, true, p.melds, !p.isHuman)){
       phase = 'claim';
       drawnTileId = tile.id;
       pendingClaim = { seat, type:'tsumo', winTile:tile, fromOwnStreet:false };
@@ -4726,7 +4729,7 @@ function voidChampionTurn(){
   p.draws = (p.draws || 0) + 1;
   p.lastWallDraw = null;
   sortHands();
-  if (canWin(p.hand, p.melds.length, false, true, p.melds)){
+  if (canWin(p.hand, p.melds.length, false, true, p.melds, !p.isHuman)){
     phase = 'claim';
     drawnTileId = null;
     pendingClaim = { seat, type:'tsumo', tsumoDiscarder:fromOwn ? null : src, winTile:tile, fromOwnStreet:fromOwn };
@@ -4740,7 +4743,7 @@ function inspectReady(target){
   if (phase !== 'discarding' || swapActive) return;
   const p = players[target];
   if (!p || target === 0 || !p.riichi || p.revealed) return;
-  const waits = tenpaiTiles(p.hand, p.melds.length, p.melds);
+  const waits = tenpaiTiles(p.hand, p.melds.length, p.melds, !p.isHuman);
   const genuine = waits.length > 0;
   p.revealed = true;
   stopClaimCountdown();
@@ -5163,7 +5166,7 @@ function playerDraw(seat){
   sortHands();
   // 自摸检测（自摸允许同色将牌）。注意：自摸不受振听 / 同色振听 / 搭惩罚限制，
   // 这三种状态只禁止「荣和」，所以这里刻意不调 canRonAgainst。
-  if ((players[seat].riichi || canWinWithoutReady(seat, true)) && canWin(players[seat].hand, players[seat].melds.length, false, true, players[seat].melds)){
+  if ((players[seat].riichi || canWinWithoutReady(seat, true)) && canWin(players[seat].hand, players[seat].melds.length, false, true, players[seat].melds, !players[seat].isHuman)){
     if (players[seat].isHuman){
       phase = 'claim'; pendingClaim = { seat, type:'tsumo', winTile: tile, fromOwnStreet: false };
       render();
@@ -5446,8 +5449,8 @@ function streetDraw(seat, sourceSeat){
   const fromOwnStreet = sourceSeat === seat;
   // 牌已 push 进手牌：不能再用 canRonAgainst（会重复加牌），只查状态 + 现有手牌牌型
   const streetWinOk = (p.riichi || canWinWithoutReady(seat, fromOwnStreet))
-    && (fromOwnStreet ? canWin(p.hand, p.melds.length, false, true, p.melds)
-                      : (!ronBlocked(seat, tile) && canWin(p.hand, p.melds.length, false, true, p.melds)));
+    && (fromOwnStreet ? canWin(p.hand, p.melds.length, false, true, p.melds, !p.isHuman)
+                      : (!ronBlocked(seat, tile) && canWin(p.hand, p.melds.length, false, true, p.melds, !p.isHuman)));
   if (streetWinOk){
     if (p.isHuman){
       phase = 'claim'; pendingClaim = { seat, type:'tsumo', tsumoDiscarder: fromOwnStreet ? null : sourceSeat, winTile: tile, fromOwnStreet };
@@ -5705,8 +5708,8 @@ function kongAfterDraw(seat, sourceSeat, fromOwn, tile){
   // 牌已 push 进手牌：同上，只查状态 + 现有手牌牌型
   players[seat].kongDrawPending = true;
   const kongWinOk = (players[seat].riichi || canWinWithoutReady(seat, fromOwn))
-    && (fromOwn ? canWin(players[seat].hand, players[seat].melds.length, false, true, players[seat].melds)
-                : (!ronBlocked(seat, tile) && canWin(players[seat].hand, players[seat].melds.length, false, true, players[seat].melds)));
+    && (fromOwn ? canWin(players[seat].hand, players[seat].melds.length, false, true, players[seat].melds, !players[seat].isHuman)
+                : (!ronBlocked(seat, tile) && canWin(players[seat].hand, players[seat].melds.length, false, true, players[seat].melds, !players[seat].isHuman)));
   if (kongWinOk){
     if (players[seat].isHuman){
       phase = 'claim';
@@ -6437,7 +6440,7 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, w
         out.push({ id:'flowerLong', name:'花开不断', score, count:repeat, cat:'fengxue' });
       }
     }
-    const waits = winningTiles(preHand, p.melds.length, p.melds);
+    const waits = winningTiles(preHand, p.melds.length, p.melds, !p.isHuman);
     const waitGroup = t => suitColor(t.suit) + '-' + t.rank;
     const waitGroups = new Set(waits.map(waitGroup));
     if (waitGroups.size === 1 && waitGroups.has(waitGroup(winTile))){
@@ -6472,7 +6475,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const ownStreet = !!fromOwnStreet;
   const winHand = p.hand.slice();
   if (winTile && !winHand.some(t => t.id === winTile.id)) winHand.push(winTile);
-  const special = specialScorePattern(winHand, p.melds);
+  const special = seat === 0 ? specialScorePattern(winHand, p.melds) : null;
   // 和牌张是否靠同色替代完成（也是同色和牌惩罚 -25% 的判定）
   const handBeforeWin = p.hand.filter(t => !(winTile && t.id === winTile.id));
   const sameColorWin = !!(winTile && !isNormalTile(handBeforeWin, p.melds.length, winTile));
@@ -6683,7 +6686,7 @@ function tileMatchesWait(tile, waits){
 function goldWaitFor(p, yangOnly){
   if (!doraEnabled || !doraState || !p || p.voidChampion || !p.riichi) return null;
   if (yangOnly && doraState.yangDisabled) return null;
-  const waits = winningTiles(p.hand, p.melds.length, p.melds);
+  const waits = winningTiles(p.hand, p.melds.length, p.melds, !p.isHuman);
   if (!waits.length) return null;
   for (const d of doraState.tiles){
     if (!d.faceUp) continue;
@@ -6839,7 +6842,7 @@ function aiDoTurn(){
   let discard;
   if (p.riichi){
     // 报听后必须保持听牌：只在「打出后仍听牌」的牌里挑
-    const keep = p.hand.filter(t => winningTiles(p.hand.filter(x => x.id !== t.id), p.melds.length, p.melds).length > 0);
+    const keep = p.hand.filter(t => winningTiles(p.hand.filter(x => x.id !== t.id), p.melds.length, p.melds, true).length > 0);
     discard = keep.length
       ? (aiChooseDiscard(keep, drawFromStreet ? bannedStreetKey : null) || keep[0])
       : (aiChooseDiscard(p.hand, drawFromStreet ? bannedStreetKey : null) || p.hand[p.hand.length - 1]);
@@ -6851,7 +6854,7 @@ function aiDoTurn(){
 // AI 报听 / 弃听：只在真正能听牌时报听，不会诈听
 function aiUpdateReady(p){
   if (aiTestMode || !p || p.isHuman) return;
-  const able = tenpaiTiles(p.hand, p.melds.length, p.melds).length > 0;
+  const able = tenpaiTiles(p.hand, p.melds.length, p.melds, true).length > 0;
   if (!p.riichi && able){
     p.riichi = true;
     if (!p.ippatsuDeclared){ p.ippatsuDeclared = true; p.ippatsuAt = discardCount; }
@@ -9501,7 +9504,8 @@ function ptShowWin(tsumo){
   const title = document.getElementById('pt-win-title');
   if (title) title.textContent = tsumo ? '🎉 自摸和牌！' : '🎉 和牌成功！';
   const sub = document.getElementById('pt-win-sub');
-  if (sub) sub.textContent = '和牌类型：标准型（4 面子 + 1 将） · ' + (tsumo ? '自摸' : '和牌') + ' · 手牌 ' + ptHand.length + ' 张 / 鸣牌 ' + ptMelds.length + ' 组';
+  const ptSpecial = specialScorePattern(ptHand, ptMelds);
+  if (sub) sub.textContent = '和牌类型：' + (ptSpecial ? ('得分牌型 · ' + ptSpecial.name) : '标准型（4 面子 + 1 将）') + ' · ' + (tsumo ? '自摸' : '和牌') + ' · 手牌 ' + ptHand.length + ' 张 / 鸣牌 ' + ptMelds.length + ' 组';
   const handEl = document.getElementById('pt-win-hand');
   if (handEl){
     handEl.innerHTML = '';
@@ -9537,6 +9541,7 @@ function calcPtWinScore(tsumo, ctx){
     const how = kind.includes('暗杠') ? 'ankan' : kind.includes('补杠') ? 'kakan' : (norm.type === 'kong' ? 'minkan' : '');
     return { type:norm.type, tiles:m.tiles, sub:norm.sub, how };
   });
+  const special = specialScorePattern(ptHand, ptMelds);
   const joker = calcJokerBonus(ptHand, melds);
   const hits = selectWinPatterns(matchWinPatterns(ctx));
   const sum = sumWinPatterns(hits);
@@ -9552,45 +9557,48 @@ function calcPtWinScore(tsumo, ctx){
   const handBefore = winTile ? ptHand.filter(t => t.id !== winTile.id) : ptHand.slice();
   const sameColorWin = !!(winTile && !isNormalTile(handBefore, ptMelds.length, winTile));
   const selfGroups = countSameColorGroups(ptMelds);
-  const base = 4;
+  const scoreSameColorWin = special ? false : sameColorWin;
+  const scoreSelfGroups = special ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
+  const base = special ? special.bonus : 4;
   const autoDili = ptAutoDili();
   const settlement = calcSettlementScore({
     baseScore: base,
-    patternPct: sum.pct,
-    patternPoints: sum.points,
-    integerBonusScore: ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total + ptSanjieTotal().total + ptFengxueTotal().total + autoYi.total + autoXing.total,
-    jokerPct: joker.pct,
-    doraPct: ptDoraPct(),
-    tsumoPct: tsumo ? 25 : 0,
-    selfReliancePct: (tsumo && ptSelfReliance) ? 25 : 0,
-    voidChampionPct: ptVoidChampion ? 50 : 0,
-    openHandPct: ptOpenHandOn ? ptOpenHandPct : 0,
-    sameColorWin,
-    selfGroups,
+    patternPct: special ? 0 : sum.pct,
+    patternPoints: special ? 0 : sum.points,
+    integerBonusScore: special ? 0 : (ptLuckTotal().total + ptDiliTotal().total + autoDili.total + ptRenheTotal().total + ptSanjieTotal().total + ptFengxueTotal().total + autoYi.total + autoXing.total),
+    jokerPct: special ? 0 : joker.pct,
+    doraPct: special ? 0 : ptDoraPct(),
+    tsumoPct: special ? ((special.allowPct && tsumo) ? 25 : 0) : (tsumo ? 25 : 0),
+    selfReliancePct: special ? 0 : ((tsumo && ptSelfReliance) ? 25 : 0),
+    voidChampionPct: special ? ((special.allowPct && ptVoidChampion) ? 50 : 0) : (ptVoidChampion ? 50 : 0),
+    openHandPct: special ? 0 : (ptOpenHandOn ? ptOpenHandPct : 0),
+    sameColorWin: scoreSameColorWin,
+    selfGroups: scoreSelfGroups,
     otherGroups: null,
   });
   return {
     ...settlement,
     score: settlement.settlementScore,
-    patterns: hits,
-    jokerPct: joker.pct,
-    jokerParts: joker.parts || [],
-    jokerScore: Math.round(settlement.handScore * joker.pct / 100),
-    doraScore: Math.round(settlement.handScore * ptDoraPct() / 100),
+    patterns: special ? [] : hits,
+    special,
+    jokerPct: special ? 0 : joker.pct,
+    jokerParts: special ? [] : (joker.parts || []),
+    jokerScore: special ? 0 : Math.round(settlement.handScore * joker.pct / 100),
+    doraScore: special ? 0 : Math.round(settlement.handScore * ptDoraPct() / 100),
     doraYang: ptDoraYang,
     doraYin: ptDoraYin,
     doraHandYang: ptHandYang,
     doraHandYin: ptHandYin,
-    sameColorWin,
-    selfGroups,
+    sameColorWin: scoreSameColorWin,
+    selfGroups: scoreSelfGroups,
     base,
-    luck: ptLuckTotal(),
-    dili: { ...ptDiliTotal(), auto: autoDili },
-    renhe: ptRenheTotal(),
-    sanjie: ptSanjieTotal(),
-    fengxue: ptFengxueTotal(),
-    yi: autoYi,
-    xing: autoXing,
+    luck: special ? { total:0, names:[], yaku:[] } : ptLuckTotal(),
+    dili: special ? { total:0, names:[], yaku:[], auto:{ total:0, yaku:[] } } : { ...ptDiliTotal(), auto: autoDili },
+    renhe: special ? { total:0, names:[], yaku:[] } : ptRenheTotal(),
+    sanjie: special ? { total:0, names:[], yaku:[] } : ptSanjieTotal(),
+    fengxue: special ? { total:0, names:[], yaku:[] } : ptFengxueTotal(),
+    yi: special ? { total:0, yaku:[] } : autoYi,
+    xing: special ? { total:0, yaku:[] } : autoXing,
   };
 }
 function renderPtWinScore(tsumo, ctx){
@@ -9605,6 +9613,13 @@ function renderPtWinScore(tsumo, ctx){
   d1.className = 'pt-score-detail';
   d1.textContent = '牌型得分 ' + r.patternScore + ' + 整数加成 ' + r.integerBonusScore + ' = 和牌得分 ' + r.handScore
     + '　·　百分比加成 ' + signedScoreText(r.percentBonusScore);
+  if (r.special){
+    const ds = document.createElement('div');
+    ds.className = 'pt-score-detail';
+    ds.style.color = '#B0A397';
+    ds.textContent = '得分牌型：' + r.special.name + ' +' + r.special.bonus + '（独立基础分）';
+    host.appendChild(ds);
+  }
   const dJoker = document.createElement('div');
   dJoker.className = 'pt-score-detail';
   dJoker.textContent = '王牌加成 +' + r.jokerScore + ' 分（' + r.jokerPct + '%）';
