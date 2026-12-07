@@ -287,9 +287,10 @@
   }
   #pt-meld-window.hidden { display: none; }
   #pt-meld-panel {
+    position: relative;
     width: min(620px, 92%); max-height: 82%; overflow-y: auto;
     background: #0d2f22; border: 2px solid #e9c46a; border-radius: 14px;
-    padding: 14px 18px; display: flex; flex-direction: column; gap: 10px;
+    padding: 14px 58px 14px 18px; display: flex; flex-direction: column; gap: 10px;
     box-shadow: 0 12px 30px rgba(0,0,0,.55);
   }
   .pt-meld-head { color: #ffe6a7; font-size: 18px; font-weight: 800; text-align: center; }
@@ -303,9 +304,16 @@
   .pt-meld-opt .pt-kind { color: #ffe6a7; font-weight: 800; width: 58px; flex: 0 0 auto; font-size: 14px; }
   .pt-meld-opt .tile { width: 36px; height: 54px; }
   #pt-meld-cancel {
-    align-self: center; margin-top: 2px; padding: 6px 22px;
-    background: #b8860b; color: #fff; border: 1px solid #ffd166;
-    border-radius: 8px; font-weight: 700; cursor: pointer;
+    position: absolute; top: 8px; right: 8px; z-index: 2;
+    width: 46px; height: 46px; padding: 0; border: 0;
+    background: transparent url('items/bottom/GAME/过_放弃_关闭_普通.PNG') center / contain no-repeat;
+    font-size: 0; color: transparent; cursor: pointer;
+  }
+  #pt-meld-cancel:hover {
+    background-image: url('items/bottom/GAME/过_放弃_关闭_悬停.PNG');
+  }
+  #pt-meld-cancel:active {
+    background-image: url('items/bottom/GAME/过_放弃_关闭_点击.PNG');
   }
   #pt-win-modal {
     position: fixed; inset: 0; z-index: 400;
@@ -1946,7 +1954,7 @@
             <div id="pt-meld-panel">
               <div class="pt-meld-head">选择鸣牌方式</div>
               <div id="pt-meld-options"></div>
-              <button id="pt-meld-cancel">取消</button>
+              <button id="pt-meld-cancel" type="button" title="取消" aria-label="取消">取消</button>
             </div>
           </div>
         </div>
