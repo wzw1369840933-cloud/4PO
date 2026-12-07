@@ -2594,7 +2594,7 @@
               <div class="acc-body">
                 <details class="acc acc-sub2">
                   <summary>五门八派</summary>
-                  <div class="acc-body"><p>门清：四组不看花色的面子 + 王牌将牌：RY +0 / YY +2 / RR +4。只计自摸与虚空冠军加成，不计其他加成与同色惩罚。</p></div>
+                  <div class="acc-body"><p>门清：四组不看花色的牌型 + 王牌将牌：RY +0 / YY +2 / RR +4。只计自摸与虚空冠军加成，不计其他加成与同色惩罚。</p></div>
                 </details>
                 <details class="acc acc-sub2">
                   <summary>三教九流</summary>
@@ -3018,6 +3018,28 @@ function calcJokerBonus(hand, melds){
   return { pct, parts };
 }
 
+function looseFiveGroup(tiles){
+  const js = tiles.filter(isJoker).length;
+  if (js > 0) return js === 3; // 王牌不能补顺子缺张；只能三张王牌自成一组
+  const vals = tiles.map(t => t.rank === 14 ? 1 : t.rank);
+  if (vals.every(v => v === vals[0])) return true;
+  const v = vals.slice().sort((a,b) => a-b);
+  return v[0] >= 1 && v[2] <= 10 && v[1] === v[0] + 1 && v[2] === v[1] + 1;
+}
+function looseFiveGroups(tiles, need){
+  if (need === 0) return tiles.length === 0;
+  if (tiles.length !== need * 3) return false;
+  const first = tiles[0];
+  for (let i = 1; i < tiles.length - 1; i++){
+    for (let j = i + 1; j < tiles.length; j++){
+      const g = [first, tiles[i], tiles[j]];
+      if (!looseFiveGroup(g)) continue;
+      const used = new Set([first.id, tiles[i].id, tiles[j].id]);
+      if (looseFiveGroups(tiles.filter(t => !used.has(t.id)), need - 1)) return true;
+    }
+  }
+  return false;
+}
 function specialScorePattern(tiles, melds){
   const all = (tiles || []).slice();
   for (const m of (melds || [])){
@@ -3064,13 +3086,31 @@ function specialScorePattern(tiles, melds){
       if (word === 'R') return { id:'sanjiao', name:'三教九流', bonus:4, allowPct:true, pair:'AR' };
     }
   }
-  // 五门八派：四组不限花色面子 + 王牌将（必须门清）
+  // 五门八派：四组不限花色牌型 + 王牌将（必须门清）
   if (!concealed) return null;
   for (const d of decomposeYakuGroups(all, [])){
     if (!d.pair.every(isJoker)) continue;
     const word = jokerWord(d.pair);
     const bonus = word === 'RY' ? 0 : word === 'YY' ? 2 : word === 'RR' ? 4 : -1;
     if (bonus >= 0) return { id:'wumen', name:'五门八派', bonus, allowPct:true, pair:word };
+  }
+  // 普通分解不认「王牌补面子」时，用宽松牌型分解再找一次
+  const jokersAll = all.filter(isJoker);
+  let looseBonus = null;
+  for (let i = 0; i < jokersAll.length - 1; i++){
+    for (let j = i + 1; j < jokersAll.length; j++){
+      const pair = [jokersAll[i], jokersAll[j]];
+      const word = jokerWord(pair);
+      const bonus = word === 'RY' ? 0 : word === 'YY' ? 2 : word === 'RR' ? 4 : -1;
+      if (bonus < 0) continue;
+      const used = new Set([pair[0].id, pair[1].id]);
+      const rest = all.filter(t => !used.has(t.id));
+      if (!looseFiveGroups(rest, 4)) continue;
+      if (looseBonus == null || bonus < looseBonus) looseBonus = bonus;
+    }
+  }
+  if (looseBonus != null){
+    return { id:'wumen', name:'五门八派', bonus:looseBonus, allowPct:true, pair:looseBonus === 0 ? 'RY' : looseBonus === 2 ? 'YY' : 'RR' };
   }
   return null;
 }
