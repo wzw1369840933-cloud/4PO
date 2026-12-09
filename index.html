@@ -2705,6 +2705,30 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2">
+                  <summary>对对胡 +8</summary>
+                  <div class="acc-body">
+                    <p>四副刻子 + 将牌：+8。</p>
+                    <p class="acc-example">示例1：♠2♠2♠2 + ♠5♠5♠5 + ♦6♦6♦6 + ♣9♣9♣9 + 将牌。</p>
+                    <p class="acc-example">示例2：♠2♠2♠2♠2 + ♠5♠5♠5 + ♦6♦6♦6 + ♥9♥9♥9 + 将牌。</p>
+                    <details class="acc acc-sub2">
+                      <summary>四花对对 +16</summary>
+                      <div class="acc-body">
+                        <p>四种花色四副刻子 + 将牌：+16。</p>
+                        <p class="acc-example">示例1：♠2♠2♠2 + ♥5♥5♥5 + ♦6♦6♦6 + ♣9♣9♣9 + 将牌。</p>
+                        <p class="acc-example">示例2：♠2♠2♠2♠2 + ♥5♥5♥5 + ♦6♦6♦6 + ♣9♣9♣9♣9 + 将牌。</p>
+                      </div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>一色碰碰胡 +24</summary>
+                      <div class="acc-body">
+                        <p>一种颜色的四副刻子 + 将牌：+24。</p>
+                        <p class="acc-example">示例1：♠2♠2♠2 + ♠5♠5♠5 + ♣6♣6♣6 + ♣9♣9♣9 + 将牌。</p>
+                        <p class="acc-example">示例2：♠2♠2♠2♠2 + ♠5♠5♠5 + ♠6♠6♠6♠6 + ♠9♠9♠9 + 将牌。</p>
+                      </div>
+                    </details>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -3241,13 +3265,43 @@ function doubleSequenceScorePattern(tiles, melds){
   }
   return best;
 }
+function tripletScorePattern(tiles, melds){
+  const all = (tiles || []).slice();
+  for (const m of (melds || [])){
+    let mt = Array.isArray(m) ? m : (m && m.tiles ? m.tiles : []);
+    const isKong = !Array.isArray(m) && (m.type === 'kong' || String(m.kind || '').includes('杠'));
+    if (isKong) mt = mt.slice(0, 3);
+    all.push(...mt);
+  }
+  if (all.length !== 14) return null;
+  let best = null;
+  for (const d of decomposeYakuGroups(all, [])){
+    if (!d.groups || d.groups.length !== 4) continue;
+    const groupInfo = [];
+    let ok = true;
+    for (const g of d.groups){
+      const non = g.filter(t => !isJoker(t));
+      if (non.length && !non.every(t => t.rank === non[0].rank)){ ok = false; break; }
+      if (non.length && !validYakuGroup(g)){ ok = false; break; }
+      if (non.length === 0){ groupInfo.push({ suit:null, color:null }); continue; }
+      groupInfo.push({ suit:dragonGroupSuit(g), color:suitColor(non[0].suit) });
+    }
+    if (!ok) continue;
+    const colors = new Set(groupInfo.map(x => x.color).filter(Boolean));
+    const suits = new Set(groupInfo.map(x => x.suit).filter(Boolean));
+    if (colors.size === 1 && groupInfo.every(x => x.color)) return { id:'yisekeke', name:'一色碰碰胡', bonus:24 };
+    if (suits.size === 4) return { id:'sihuakiki', name:'四花对对', bonus:16 };
+    best = { id:'duiduihu', name:'对对胡', bonus:8 };
+  }
+  return best;
+}
 function starScorePattern(tiles, melds){
   const all = (tiles || []).slice();
   for (const m of (melds || [])){
     if (Array.isArray(m)) all.push(...m);
     else if (m && m.tiles) all.push(...m.tiles);
   }
-  if (all.length !== 14) return null;
+  if (all.length !== 14) return tripletScorePattern(tiles, melds);
   let best = null;
   for (const d of decomposeYakuGroups(all, [])){
     if (!d.groups || d.groups.length !== 4) continue;
@@ -3269,6 +3323,8 @@ function starScorePattern(tiles, melds){
   if (dragon && (!best || dragon.bonus > best.bonus)) best = dragon;
   const dbl = doubleSequenceScorePattern(tiles, melds);
   if (dbl && (!best || dbl.bonus > best.bonus)) best = dbl;
+  const triplet = tripletScorePattern(tiles, melds);
+  if (triplet && (!best || triplet.bonus > best.bonus)) best = triplet;
   return best;
 }
 function resolveScorePattern(tiles, melds, allowSpecial){
@@ -10223,7 +10279,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
