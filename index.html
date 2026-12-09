@@ -2695,6 +2695,14 @@
                         <p class="acc-example">示例2：♠2♠3♠4 + ♦5♦6♦7 + ♥2♥3♥4 + ♣5♣6♣7 + 将牌。</p>
                       </div>
                     </details>
+                    <details class="acc acc-sub2">
+                      <summary>一色双顺 +24</summary>
+                      <div class="acc-body">
+                        <p>一种颜色的 2 组相连或首尾相连的相同顺子 + 将牌：+24。</p>
+                        <p class="acc-example">示例1：♠2♠3♠4 + ♠4♠5♠6 + ♣2♣3♣4 + ♣4♣5♣6 + 将牌。</p>
+                        <p class="acc-example">示例2：♠2♠3♠4 + ♠5♠6♠7 + ♠2♠3♠4 + ♠5♠6♠7 + 将牌。</p>
+                      </div>
+                    </details>
                   </div>
                 </details>
               </div>
@@ -3226,6 +3234,8 @@ function doubleSequenceScorePattern(tiles, melds){
     const gap = starts[1] - starts[0];
     if (gap !== 2 && gap !== 3) continue;
     const suits = new Set(infos.map(x => x.suit));
+    const colors = new Set(d.groups.flat().map(t => suitColor(t.suit)));
+    if (colors.size === 1) return { id:'yiseshuangshun', name:'一色双顺', bonus:24 };
     if (suits.size === 4) return { id:'shuangshuangshun', name:'双双顺', bonus:16 };
     best = { id:'lianshuangshun', name:'连双顺', bonus:8 };
   }
