@@ -2575,7 +2575,7 @@
                       <div class="acc-body"><p>按座位与庄家关系：庄家 ♠A；庄家下家 ♥A；庄家对家 ♣A；庄家上家 ♦A。符合花色的 A 刻子每副 +4。</p></div>
                     </details>
                     <details class="acc acc-sub2">
-                      <summary>番门杠 +8/副</summary>
+                      <summary>番风杠 +8/副</summary>
                       <div class="acc-body"><p>番刻点数的杠子，或门风刻花色的 A 杠子，每副 +8。</p></div>
                     </details>
                     <details class="acc acc-sub2">
@@ -6885,7 +6885,7 @@ function detectXingYaku(p, winHand, seat, dealer){
   if (bestDoubleJoy > 0) out.push({ id:'doubleJoy', name:'双喜临门', score:bestDoubleJoy * 16, count:bestDoubleJoy, cat:'xing' });
   if (bestFanKe > 0) out.push({ id:'fanKe', name:'番刻', score:bestFanKe * 4, count:bestFanKe, cat:'xing' });
   if (bestDoorKe > 0) out.push({ id:'doorKe', name:'门风刻', score:bestDoorKe * 4, count:bestDoorKe, cat:'xing' });
-  if (bestFanGang > 0) out.push({ id:'fanGang', name:'番门杠', score:bestFanGang * 8, count:bestFanGang, cat:'xing' });
+  if (bestFanGang > 0) out.push({ id:'fanGang', name:'番风杠', score:bestFanGang * 8, count:bestFanGang, cat:'xing' });
   return out;
 }
 function maxSequencePairs(infos, sameSuit){
