@@ -2287,7 +2287,7 @@
                     </details>
                     <details class="acc acc-sub2">
                       <summary>潜龙 +4/组</summary>
-                      <div class="acc-body"><p>手牌里每有一组王牌（R/Y 组成的将牌或面子），+4。</p></div>
+                      <div class="acc-body"><p>每有一组同时包含 R 和 Y 的王牌将牌或面子 +4。YY / RR 不计；RYY 计 1 组，RRYY 计 2 组。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>卸甲归田 +2/组</summary>
@@ -6756,18 +6756,29 @@ function detectDiliYaku(p, winHand, groupsOverride){
   let handTriplets = 0;
   let jokerGroups = 0;
   const decomps = groupsOverride ? [{ groups:groupsOverride, pair:[] }] : decomposeYakuGroups(hand, meldGroups);
+  const jokerPairsIn = (tiles) => {
+    const r = (tiles || []).filter(t => isJoker(t) && t.suit === 'R').length;
+    const y = (tiles || []).filter(t => isJoker(t) && t.suit === 'Y').length;
+    return Math.min(r, y);
+  };
   for (const d of decomps){
     let count = 0;
     let jg = 0;
     for (const g of d.groups){
-      if (g.every(isJoker)) jg++;
+      if (g.every(isJoker)) jg += jokerPairsIn(g);
       if (g.length !== 3) continue;
       if (g.every(isJoker)) count++;
       else if (g.every(t => t.suit === g[0].suit && t.rank === g[0].rank)) count++;
     }
-    if (d.pair.every(isJoker)) jg++;
+    if (d.pair.every(isJoker)) jg += jokerPairsIn(d.pair);
     handTriplets = Math.max(handTriplets, count);
     jokerGroups = Math.max(jokerGroups, jg);
+  }
+  if (!groupsOverride){
+    for (const m of (p.melds || [])){
+      const mt = m.tiles || [];
+      if (mt.length && mt.every(isJoker)) jokerGroups += jokerPairsIn(mt);
+    }
   }
   let concealedTriplets = handTriplets;
   let raiseKongs = 0;
