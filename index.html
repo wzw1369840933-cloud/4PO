@@ -9626,7 +9626,7 @@ let ptLastHandTileId = null, ptLastWinCtx = null, ptLastWinTsumo = false;
 let ptDoraYang = 0, ptDoraYin = 0, ptHandYang = 0, ptHandYin = 0, ptDoraBuilt = false, ptSelfReliance = false, ptVoidChampion = false, ptOpenHandOn = false, ptOpenHandPct = 200;
 let ptLuck = {};
 let ptDili = { triple:0, kong:0, king:0, qianlong:false, xiejia:0 };
-let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
+let ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:1, loss:0 };
 let ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
 let ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowersTogether:false, contest:0, flowerLong:0, riverFish:false, riverGold:false, seaMoon:false, mistFlower:false, sima:false, goldCaptain:false, soloShow:false, sixteenPalanquin:false, coldFishing:false, deadTreeBloom:false };
 
@@ -10746,7 +10746,7 @@ function ptReset(){
   ptOpenHandPct = 200;
   ptLuck = {};
   ptDili = { triple:0, kong:0, king:0, qianlong:false, xiejia:0 };
-  ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:0, loss:0 };
+  ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:1, loss:0 };
   ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
   ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowersTogether:false, contest:0, flowerLong:0, riverFish:false, riverGold:false, seaMoon:false, mistFlower:false, sima:false, goldCaptain:false, soloShow:false, sixteenPalanquin:false, coldFishing:false, deadTreeBloom:false };
 
@@ -10767,7 +10767,7 @@ function ptReset(){
   for (const t of ptTypes) ptCounts[ptKey(t.suit, t.rank)] = 4;
   ptCloseMeldWindow();
   ptHideWin();
-  ptSetHint('单击左侧牌加入手牌；双击左侧牌选择鸣牌；双击手牌或鸣牌组退回');
+  ptSetHint('单击左侧牌加入手牌；双击左侧牌选择鸣牌；双击手牌或鸣牌组退回；测试中你视为庄家');
   ptRefresh();
 }
 function enterSingleGame(){
