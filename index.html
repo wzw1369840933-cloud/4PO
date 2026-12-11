@@ -2875,6 +2875,22 @@
                     <p class="acc-example">示例2：♠2♠2♠2 + ♥4♥4♥4 + ♦6♦6♦6 + 其他牌型 + 将牌。</p>
                   </div>
                 </details>
+                <details class="acc acc-sub2">
+                  <summary>节节高 +16</summary>
+                  <div class="acc-body">
+                    <p>四副依次递增一位数或两位数的刻子 + 将牌：+16。</p>
+                    <p class="acc-example">示例1：♠2♠2♠2 + ♣3♣3♣3 + ♦4♦4♦4 + ♦5♦5♦5 + 将牌。</p>
+                    <p class="acc-example">示例2：♠2♠2♠2 + ♣4♣4♣4 + ♦6♦6♦6♦6 + ♦8♦8♦8 + 将牌。</p>
+                    <details class="acc acc-sub2">
+                      <summary>四花节节高 +24</summary>
+                      <div class="acc-body">
+                        <p>四种花色四副依次递增一位数或两位数的刻子 + 将牌：+24。</p>
+                        <p class="acc-example">示例1：♠2♠2♠2 + ♥3♥3♥3 + ♦4♦4♦4 + ♣5♣5♣5 + 将牌。</p>
+                        <p class="acc-example">示例2：♠2♠2♠2 + ♥4♥4♥4 + ♦6♦6♦6 + ♣8♣8♣8♣8 + 将牌。</p>
+                      </div>
+                    </details>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -3509,6 +3525,38 @@ function mixedTerminalScorePattern(tiles, melds){
   }
   return best;
 }
+function fourStepScorePattern(tiles, melds){
+  const all = (tiles || []).slice();
+  for (const m of (melds || [])){
+    let mt = Array.isArray(m) ? m : (m && m.tiles ? m.tiles : []);
+    const isKong = !Array.isArray(m) && (m.type === 'kong' || String(m.kind || '').includes('杠'));
+    if (isKong) mt = mt.slice(0, 3);
+    all.push(...mt);
+  }
+  if (all.length !== 14) return null;
+  let best = null;
+  for (const d of decomposeYakuGroups(all, [])){
+    if (!d.groups || d.groups.length !== 4) continue;
+    const trips = [];
+    let ok = true;
+    for (const g of d.groups){
+      const non = g.filter(t => !isJoker(t));
+      if (non.length !== 3 || !non.every(t => t.rank === non[0].rank) || !validYakuGroup(g)){ ok = false; break; }
+      trips.push({ rank:non[0].rank, suit:dragonGroupSuit(g) });
+    }
+    if (!ok) continue;
+    const ranks = trips.map(x => x.rank).sort((a,b) => a-b);
+    const step = ranks[1] - ranks[0];
+    if ((step !== 1 && step !== 2)
+        || ranks[2] - ranks[1] !== step
+        || ranks[3] - ranks[2] !== step) continue;
+    const cand = (new Set(trips.map(x => x.suit)).size === 4)
+      ? { id:'sihuajiejiegao', name:'四花节节高', bonus:24 }
+      : { id:'jiejiegao', name:'节节高', bonus:16 };
+    if (!best || cand.bonus > best.bonus) best = cand;
+  }
+  return best;
+}
 function threeFlowerTripleStepScorePattern(tiles, melds){
   const all = (tiles || []).slice();
   for (const m of (melds || [])){
@@ -3650,8 +3698,9 @@ function starScorePattern(tiles, melds, seat, dealer){
     const tstep = tripleStepScorePattern(tiles, melds);
     const moyao = mixedTerminalScorePattern(tiles, melds);
     const flowerStep = threeFlowerTripleStepScorePattern(tiles, melds);
+    const jiejie = fourStepScorePattern(tiles, melds);
     let cand = null;
-    for (const x of [fan, triplet, tseq, tstep, moyao, flowerStep]) if (x && (!cand || x.bonus > cand.bonus)) cand = x;
+    for (const x of [fan, triplet, tseq, tstep, moyao, flowerStep, jiejie]) if (x && (!cand || x.bonus > cand.bonus)) cand = x;
     return cand;
   }
   const fan = fanTripletScorePattern(tiles, melds, seat, dealer);
@@ -3659,6 +3708,7 @@ function starScorePattern(tiles, melds, seat, dealer){
   const tstep = tripleStepScorePattern(tiles, melds);
   const moyao = mixedTerminalScorePattern(tiles, melds);
   const flowerStep = threeFlowerTripleStepScorePattern(tiles, melds);
+  const jiejie = fourStepScorePattern(tiles, melds);
   let best = null;
   for (const d of decomposeYakuGroups(all, [])){
     if (!d.groups || d.groups.length !== 4) continue;
@@ -3687,6 +3737,7 @@ function starScorePattern(tiles, melds, seat, dealer){
   if (tstep && (!best || tstep.bonus > best.bonus)) best = tstep;
   if (moyao && (!best || moyao.bonus > best.bonus)) best = moyao;
   if (flowerStep && (!best || flowerStep.bonus > best.bonus)) best = flowerStep;
+  if (jiejie && (!best || jiejie.bonus > best.bonus)) best = jiejie;
   return best;
 }
 function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer){
@@ -10812,7 +10863,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
