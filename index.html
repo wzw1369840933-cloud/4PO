@@ -298,10 +298,11 @@
     width: min(620px, 92%);
   }
   #pt-meld-panel {
-    width: 100%; max-height: 82vh; overflow-y: auto;
+    width: 100%; height: min(600px, 82vh); max-height: 82vh; overflow-y: auto;
     background: #0d2f22; border: 2px solid #e9c46a; border-radius: 14px;
     padding: 14px 18px; display: flex; flex-direction: column; gap: 10px;
     box-shadow: 0 12px 30px rgba(0,0,0,.55);
+    scrollbar-width: thin; scrollbar-color: #e9c46a rgba(0,0,0,.18);
   }
   .pt-meld-head { color: #ffe6a7; font-size: 18px; font-weight: 800; text-align: center; }
   #pt-meld-options { display: flex; flex-direction: column; gap: 8px; }
