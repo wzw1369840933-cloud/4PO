@@ -1951,7 +1951,7 @@
     <div id="pattern-stage">
       <div id="pt-left" class="pt-box">
         <div class="pt-title">选牌栏</div>
-        <div id="pt-hint" class="pt-note pt-left-note">单击左侧牌加入手牌；双击左侧牌选择鸣牌；双击手牌或鸣牌组退回</div>
+        <div id="pt-hint" class="pt-note pt-left-note">单击左侧牌加入手牌；双击左侧牌选择鸣牌；双击手牌或鸣牌组退回；测试中你视为庄家</div>
         <div id="pt-cards"></div>
       </div>
       <div id="pt-center">
@@ -10500,7 +10500,7 @@ function calcPtWinScore(tsumo, ctx){
   const autoXing = (() => {
     const yaku = isPi ? []
       : (broadwayInfo ? detectBroadwayXing({ melds }, ptHand, 0, 0, broadwayInfo.groups)
-        : [...detectXingYaku({ melds }, ptHand), ...detectRenheShapeYaku({ melds }, ptHand)]);
+        : [...detectXingYaku({ melds }, ptHand, 0, 0), ...detectRenheShapeYaku({ melds }, ptHand)]);
     return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
   })();
   const winTile = ctx.winTile || null;
