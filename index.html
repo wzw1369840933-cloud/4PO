@@ -2898,6 +2898,14 @@
                     <p>两个番风杠 + 两个其他牌型 + 将牌：+16。番风杠按与庄家的相对座位计算。</p>
                     <p class="acc-example">示例1 庄家位：♠A♠A♠A♠A + ♥5♥5♥5♥5 + 其他牌型 + 其他牌型 + 将牌。</p>
                     <p class="acc-example">示例2 庄家对家位：♠3♠3♠3♠3 + ♥7♥7♥7♥7 + 其他牌型 + 其他牌型 + 将牌。</p>
+                    <details class="acc acc-sub2">
+                      <summary>一色双番杠 +24</summary>
+                      <div class="acc-body">
+                        <p>一种颜色两个番风杠 + 两个其他牌型 + 将牌：+24。</p>
+                        <p class="acc-example">示例1 庄家位：♠A♠A♠A♠A + ♣5♣5♣5♣5 + 其他牌型 + 其他牌型 + 将牌。</p>
+                        <p class="acc-example">示例2 庄家对家位：♠3♠3♠3♠3 + ♠7♠7♠7♠7 + 其他牌型 + 其他牌型 + 将牌。</p>
+                      </div>
+                    </details>
                   </div>
                 </details>
               </div>
@@ -3668,14 +3676,25 @@ function twoFanKongScorePattern(tiles, melds, seat, dealer){
   const doorSuit = ['s','h','c','d'][rel];
   for (const d of patternGroupDecomps(tiles, melds)){
     if (!d.groups || d.groups.length !== 4) continue;
-    let fanKongs = 0;
+    const fanKongs = [];
     for (const g of d.groups){
       const info = xingTripletInfo(g);
       if (!info || !info.kong) continue;
       const allDoorAce = info.rank === 14 && (g.tiles || g).every(t => !isJoker(t) && t.suit === doorSuit && t.rank === 14);
-      if (fanRanks.includes(info.rank) || allDoorAce) fanKongs++;
+      if (fanRanks.includes(info.rank) || allDoorAce){
+        const tiles = g.tiles || g;
+        fanKongs.push({ rank:info.rank, color:suitColor(tiles[0].suit) });
+      }
     }
-    if (fanKongs >= 2) return { id:'shuangfangang', name:'双番杠', bonus:16 };
+    if (fanKongs.length < 2) continue;
+    for (let i = 0; i < fanKongs.length - 1; i++){
+      for (let j = i + 1; j < fanKongs.length; j++){
+        if (fanKongs[i].color === fanKongs[j].color){
+          return { id:'yiseshuangfangang', name:'一色双番杠', bonus:24 };
+        }
+      }
+    }
+    return { id:'shuangfangang', name:'双番杠', bonus:16 };
   }
   return null;
 }
