@@ -205,12 +205,19 @@
     0%, 100% { box-shadow: 0 0 4px rgba(255,60,60,.5); }
     50% { box-shadow: 0 0 16px rgba(255,0,0,.95); }
   }
-  #pt-left { width: 360px; flex: 0 0 360px; }
+  #pt-left { width: 430px; flex: 0 0 430px; }
   #pt-cards {
     flex: 1 1 auto; overflow-y: auto; padding: 2px;
-    display: grid; grid-template-columns: repeat(6, 1fr);
+    display: grid; grid-template-columns: repeat(7, 1fr);
     gap: 5px 4px; justify-items: center; align-content: start;
   }
+  .pt-grid-break { width: 0; height: 0; }
+  .pt-joker-row {
+    grid-column: 1 / -1;
+    display: flex; justify-content: center; align-items: flex-start; gap: 4px;
+    margin-top: 2px;
+  }
+  .pt-joker-row .pt-tile-wrap { width: auto; }
   #pt-cards .tile { width: 40px; height: 60px; position: relative; cursor: pointer; transition: transform .12s ease; }
   #pt-cards .tile:hover { transform: translateY(-3px); }
   .pt-tile-wrap { display: flex; flex-direction: column; align-items: center; gap: 1px; flex: 0 0 auto; }
@@ -9521,13 +9528,9 @@ function buildPatternPalette(){
   if (!host || patternPaletteBuilt) return;
   patternPaletteBuilt = true;
   let id = 300000;
-  const order = [];
   const rankOrder = [14];
   for (let r = 2; r <= 13; r++) rankOrder.push(r);
-  for (const s of ['s','h','d','c']) for (const r of rankOrder) order.push({ suit:s, rank:r, id:id++ });
-  order.push({ suit:'R', rank:0, id:id++ });
-  order.push({ suit:'Y', rank:0, id:id++ });
-  for (const t of order){
+  const addPaletteTile = (t, parent) => {
     const { wrap, tile } = ptTileWrap(t, { small:true });
     tile.classList.add('pt-card');
     tile.title = tileText(t);
@@ -9535,7 +9538,7 @@ function buildPatternPalette(){
     cnt.className = 'pt-count';
     cnt.textContent = '4';
     tile.appendChild(cnt);
-    host.appendChild(wrap);
+    parent.appendChild(wrap);
     ptPaletteEls[ptKey(t.suit, t.rank)] = wrap;
     ptTypes.push({ suit:t.suit, rank:t.rank });
     wrap.addEventListener('click', () => {
@@ -9551,7 +9554,18 @@ function buildPatternPalette(){
       if (ptClickTimer){ clearTimeout(ptClickTimer); ptClickTimer = null; }
       ptOpenMeld({ suit:t.suit, rank:t.rank });
     });
+  };
+  for (const s of ['s','h','d','c']){
+    for (const r of rankOrder) addPaletteTile({ suit:s, rank:r, id:id++ }, host);
+    const br = document.createElement('div');
+    br.className = 'pt-grid-break';
+    host.appendChild(br);
   }
+  const jokerRow = document.createElement('div');
+  jokerRow.className = 'pt-joker-row';
+  host.appendChild(jokerRow);
+  addPaletteTile({ suit:'R', rank:0, id:id++ }, jokerRow);
+  addPaletteTile({ suit:'Y', rank:0, id:id++ }, jokerRow);
 }
 function ptDoraPct(){ return ptDoraYang * ptHandYang * 25 + ptDoraYin * ptHandYin * 50; }
 function updatePtDoraUI(){
