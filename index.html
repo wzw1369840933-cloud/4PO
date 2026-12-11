@@ -7377,7 +7377,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const baseScore = special ? special.bonus : (basePattern ? basePattern.bonus : 4);
   const scoreSameColorWin = (special || isPi || isBroadway) ? false : sameColorWin;
   const scoreSelfGroups = (special || isPi || isBroadway) ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
-  const scoreOtherGroups = (special || isPi || isBroadway) ? null : otherGroups;
+  const scoreOtherGroups = otherGroups;
   const settlement = calcSettlementScore({
     baseScore,
     patternPct: special ? 0 : patternSum.pct,
@@ -7421,10 +7421,11 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     ? ('得分牌型 ' + basePattern.name + '（基础分 ' + basePattern.bonus + '），')
     : '';
   log('🎉 ' + p.name + ' ' + winName + ' 和牌！' + tileTxt + scorePatternTxt + bonusTxt + '得分 ' + signedScoreText(score), true);
-  if (!special && !isPi && !isBroadway && (sameColorWin || selfGroups.total || (otherGroups && otherGroups.total))){
+  const hasSelfPenalty = !special && !isPi && !isBroadway && (sameColorWin || selfGroups.total);
+  if (hasSelfPenalty || (otherGroups && otherGroups.total)){
     const parts = [];
-    if (sameColorWin) parts.push('同色和牌惩罚 -' + settlement.sameColorWinPenalty);
-    if (selfGroups.total) parts.push('同色牌型 ' + selfGroups.patternCount + ' 组 / 同色杠 ' + selfGroups.kongCount + ' 组：整数 ' + settlement.sameColorIntegerPenalty + (settlement.sameColorMultiplierLabel ? '，' + settlement.sameColorMultiplierLabel : ''));
+    if (!special && !isPi && !isBroadway && sameColorWin) parts.push('同色和牌惩罚 -' + settlement.sameColorWinPenalty);
+    if (!special && !isPi && !isBroadway && selfGroups.total) parts.push('同色牌型 ' + selfGroups.patternCount + ' 组 / 同色杠 ' + selfGroups.kongCount + ' 组：整数 ' + settlement.sameColorIntegerPenalty + (settlement.sameColorMultiplierLabel ? '，' + settlement.sameColorMultiplierLabel : ''));
     if (otherGroups && otherGroups.total) parts.push('放铳方同色惩罚：+' + settlement.otherSameColor.integerBonus + (settlement.otherSameColor.multiplierLabel ? '，' + settlement.otherSameColor.multiplierLabel : ''));
     log('结算明细：' + parts.join('；') + '。', true);
   }
@@ -7505,7 +7506,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     sameColorMultiplierLabel: settlement.sameColorMultiplierLabel,
     otherSameColor: settlement.otherSameColor,
     selfSameColorGroups: (special || isPi || isBroadway) ? { patternCount:0, kongCount:0, total:0 } : selfGroups,
-    otherSameColorGroups: (special || isPi || isBroadway) ? null : otherGroups,
+    otherSameColorGroups: otherGroups,
     hand: p.hand.slice(),
     melds: p.melds.map(m => ({ type: m.type, sub: !!m.sub, how: m.how || 'minkan', tiles: m.tiles.slice() })),
   };
