@@ -3719,7 +3719,25 @@ function canThreeValidGroups(tiles, need){
   }
   return false;
 }
-function isBroadwayWinningTiles(tiles, melds){
+function findThreeValidGroups(tiles){
+  const dfs = (rest, need, acc) => {
+    if (need === 0) return rest.length === 0 ? acc.slice() : null;
+    if (rest.length !== need * 3) return null;
+    const first = rest[0];
+    for (let i = 1; i < rest.length - 1; i++){
+      for (let j = i + 1; j < rest.length; j++){
+        const g = [first, rest[i], rest[j]];
+        if (!validYakuGroup(g)) continue;
+        const used = new Set([first.id, rest[i].id, rest[j].id]);
+        const out = dfs(rest.filter(t => !used.has(t.id)), need - 1, acc.concat([g]));
+        if (out) return out;
+      }
+    }
+    return null;
+  };
+  return dfs(tiles, 3, []);
+}
+function findBroadwayGroups(tiles, melds){
   const all = (tiles || []).slice();
   for (const m of (melds || [])){
     let mt = Array.isArray(m) ? m : (m && m.tiles ? m.tiles : []);
@@ -3727,24 +3745,64 @@ function isBroadwayWinningTiles(tiles, melds){
     if (isKong) mt = mt.slice(0, 3);
     all.push(...mt);
   }
-  if (all.length !== 14) return false;
+  if (all.length !== 14) return null;
   const coreRanks = [10, 11, 12, 13, 14];
   const coreChoices = coreRanks.map(r => all.filter(t => !isJoker(t) && t.rank === r));
-  if (coreChoices.some(xs => !xs.length)) return false;
+  if (coreChoices.some(xs => !xs.length)) return null;
   const used = new Set();
-  const choose = (idx) => {
+  const choose = (idx, core) => {
     if (idx === coreChoices.length){
-      return canThreeValidGroups(all.filter(t => !used.has(t.id)), 3);
+      const groups = findThreeValidGroups(all.filter(t => !used.has(t.id)));
+      return groups ? { groups, core } : null;
     }
     for (const t of coreChoices[idx]){
       if (used.has(t.id)) continue;
       used.add(t.id);
-      if (choose(idx + 1)) return true;
+      const out = choose(idx + 1, core.concat([t]));
+      if (out) return out;
       used.delete(t.id);
     }
-    return false;
+    return null;
   };
-  return choose(0);
+  return choose(0, []);
+}
+function isBroadwayWinningTiles(tiles, melds){
+  return !!findBroadwayGroups(tiles, melds);
+}
+function detectBroadwayYi(p, groups, core){
+  const out = [];
+  const all = [...(groups || []).flat(), ...(core || [])];
+  const normal = all.filter(t => !isJoker(t));
+  const suits = new Set(normal.map(t => t.suit));
+  const colors = new Set(normal.map(t => suitColor(t.suit)));
+  const allConcealed = (p && p.melds ? p.melds : []).every(m => m.type === 'kong'
+    && (m.how === 'ankan' || String(m.kind || '').includes('暗杠')));
+  if (allConcealed) out.push({ id:'menzen', name:'门前清', score:8, cat:'yi' });
+  if (suits.size === 1) out.push({ id:'pureSuit', name:'清一色', score:48, cat:'yi' });
+  else if (colors.size === 1) out.push({ id:'mixedColor', name:'混一色', score:16, cat:'yi' });
+  if (suits.size === 3) out.push({ id:'missingSuit', name:'缺一', score:4, cat:'yi' });
+  if (suits.size === 4) out.push({ id:'allSuits', name:'全齐', score:8, cat:'yi' });
+  const groupsClass = (groups || []).map(classifyYakuGroup);
+  const realNumberGroups = groupsClass.filter(g => !g.joker && g.number);
+  if (realNumberGroups.length && groupsClass.every(g => !g.sameColor)
+      && !p.sameColorCalled && !(p.repairCount || 0)){
+    out.push({ id:'basicSkill', name:'基本功', score:8, cat:'yi' });
+  }
+  if (realNumberGroups.length){
+    const allPred = pred => realNumberGroups.every(g => pred(g.values));
+    if (allPred(v => !v.includes(6))) out.push({ id:'noSix', name:'无坎', score:4, cat:'yi' });
+    if (allPred(v => !v.includes(3) && !v.includes(9))) out.push({ id:'noThreeNine', name:'无幺', score:8, cat:'yi' });
+    if (allPred(v => !v.includes(2) && !v.includes(10))) out.push({ id:'noEdge', name:'无边', score:8, cat:'yi' });
+    if (allPred(v => v.every(x => x >= 2 && x <= 4))) out.push({ id:'allSmall', name:'全小', score:16, cat:'yi' });
+    if (allPred(v => v.every(x => x >= 5 && x <= 7))) out.push({ id:'allMiddle', name:'全中', score:16, cat:'yi' });
+    if (allPred(v => v.every(x => x >= 8 && x <= 10))) out.push({ id:'allBig', name:'全大', score:16, cat:'yi' });
+    if (allPred(v => v.every(x => x % 2 === 0))) out.push({ id:'allEven', name:'全双', score:16, cat:'yi' });
+    if (allPred(v => v.every(x => x % 2 === 1))) out.push({ id:'allOdd', name:'全单', score:16, cat:'yi' });
+  }
+  return out;
+}
+function detectBroadwayXing(p, winHand, seat, dealer, groups){
+  return [...detectXingYaku(p, winHand, seat, dealer, groups), ...detectRenheShapeYaku(p, winHand, groups)];
 }
 function isPiWinningTiles(tiles){
   if (!tiles || tiles.length !== 14) return false;
@@ -6640,14 +6698,15 @@ function detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin, opts){
 function hasOpenMeld(p){
   return (p && p.melds ? p.melds : []).some(m => !(m.type === 'kong' && m.how === 'ankan'));
 }
-function detectDiliYaku(p, winHand){
+function detectDiliYaku(p, winHand, groupsOverride){
   const out = [];
   if (!diliEnabled) return out;
   const hand = winHand || p.hand || [];
   const meldGroups = (p.melds || []).map(m => m.tiles || []).filter(g => g.length >= 2);
   let handTriplets = 0;
   let jokerGroups = 0;
-  for (const d of decomposeYakuGroups(hand, meldGroups)){
+  const decomps = groupsOverride ? [{ groups:groupsOverride, pair:[] }] : decomposeYakuGroups(hand, meldGroups);
+  for (const d of decomps){
     let count = 0;
     let jg = 0;
     for (const g of d.groups){
@@ -6893,7 +6952,7 @@ function xingTripletInfo(item){
   for (const s in cnt) if (cnt[s] > best){ best = cnt[s]; suit = s; }
   return { suit, rank, kong: tiles.length === 4 };
 }
-function detectXingYaku(p, winHand, seat, dealer){
+function detectXingYaku(p, winHand, seat, dealer, groupsOverride){
   const out = [];
   const xingSeat = Number.isInteger(seat) ? seat : 0;
   const xingDealer = Number.isInteger(dealer) ? dealer : 0;
@@ -6902,14 +6961,14 @@ function detectXingYaku(p, winHand, seat, dealer){
   const doorSuit = ['s','h','c','d'][rel];
   const meldObjs = p.melds || [];
   const meldTiles = meldObjs.map(m => m.tiles || []).filter(g => g.length);
-  const decomps = decomposeYakuGroups(winHand || [], meldTiles);
+  const decomps = groupsOverride ? [{ groups:groupsOverride, pair:[] }] : decomposeYakuGroups(winHand || [], meldTiles);
   if (!decomps.length) return out;
   let bestFour = 0, bestBring = 0, bestGeneral = 0, bestXiangFeng = 0, bestXiangDui = 0;
   let bestWine = 0, bestDoubleJoy = 0;
   let bestFanKe = 0, bestDoorKe = 0, bestFanGang = 0;
   let hasPeace = false;
   for (const d of decomps){
-    const groups = [...meldObjs, ...d.groups];
+    const groups = groupsOverride ? groupsOverride : [...meldObjs, ...d.groups];
     const counts = {};
     for (const item of groups){
       if (item.type === 'kong') continue; // 杠出去的 4 张不参与四归一
@@ -7042,15 +7101,15 @@ function maxSequencePairs(infos, sameSuit){
   dfs(0, 0);
   return best;
 }
-function detectRenheShapeYaku(p, winHand){
+function detectRenheShapeYaku(p, winHand, groupsOverride){
   const out = [];
   const meldObjs = p.melds || [];
   const meldTiles = meldObjs.map(m => m.tiles || []).filter(g => g.length);
-  const decomps = decomposeYakuGroups(winHand || [], meldTiles);
+  const decomps = groupsOverride ? [{ groups:groupsOverride, pair:[] }] : decomposeYakuGroups(winHand || [], meldTiles);
   if (!decomps.length) return out;
   let bestLao = 0, bestEr = 0, bestJi = 0, bestXi = 0, bestShuang = 0;
   for (const d of decomps){
-    const groups = [...meldObjs, ...d.groups];
+    const groups = groupsOverride ? groupsOverride : [...meldObjs, ...d.groups];
     const seqs = groups.map(xingSequenceInfo).filter(Boolean);
     const trips = groups.map(xingTripletInfo).filter(Boolean);
 
@@ -7271,6 +7330,8 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const resolvedScorePattern = resolveScorePattern(winHand, p.melds, seat === 0, seat, dealerSeat);
   const special = resolvedScorePattern.special;
   const basePattern = resolvedScorePattern.basePattern;
+  const broadwayInfoEarly = (basePattern && basePattern.id === 'broadway')
+    ? findBroadwayGroups(winHand, p.melds) : null;
   // 和牌张是否靠同色替代完成（也是同色和牌惩罚 -25% 的判定）
   const handBeforeWin = p.hand.filter(t => !(winTile && t.id === winTile.id));
   const sameColorWin = !!(winTile && !isNormalTile(handBeforeWin, p.melds.length, winTile));
@@ -7293,21 +7354,26 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     : null;
   const luckYaku = detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin, opts);
   const luckInteger = luckYaku.reduce((a, y) => a + y.score, 0);
-  const diliYaku = detectDiliYaku(p, winHand);
+  const diliYaku = detectDiliYaku(p, winHand, broadwayInfoEarly ? broadwayInfoEarly.groups : null);
   const diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);
   const publicWin = !!opts.publicGold;
   const allRenheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin, winHand, winTile, opts);
   const isPi = !!(basePattern && basePattern.id === 'pi');
   const isBroadway = !!(basePattern && basePattern.id === 'broadway');
   const piAllowedYi = isPi ? detectPiYi(p, winHand) : [];
+  const broadwayInfo = isBroadway ? findBroadwayGroups(winHand, p.melds) : null;
+  const broadwayYi = broadwayInfo ? detectBroadwayYi(p, broadwayInfo.groups, broadwayInfo.core) : [];
+  const broadwayXing = broadwayInfo ? detectBroadwayXing(p, winHand, seat, dealerSeat, broadwayInfo.groups) : [];
   const renheYaku = allRenheYaku.filter(y => !y.cat);
   const sanjieYaku = allRenheYaku.filter(y => y.cat === 'sanjie');
   const fengxueYaku = allRenheYaku.filter(y => y.cat === 'fengxue');
-  const yiYaku = isPi ? piAllowedYi : allRenheYaku.filter(y => y.cat === 'yi');
-  const xingYaku = isPi ? [] : allRenheYaku.filter(y => y.cat === 'xing');
+  const yiYaku = isPi ? piAllowedYi : (isBroadway ? broadwayYi : allRenheYaku.filter(y => y.cat === 'yi'));
+  const xingYaku = isPi ? [] : (isBroadway ? broadwayXing : allRenheYaku.filter(y => y.cat === 'xing'));
   const renheInteger = isPi
     ? [...renheYaku, ...sanjieYaku, ...fengxueYaku, ...piAllowedYi].reduce((a, y) => a + y.score, 0)
-    : allRenheYaku.reduce((a, y) => a + y.score, 0);
+    : (isBroadway
+      ? [...renheYaku, ...sanjieYaku, ...fengxueYaku, ...broadwayYi, ...broadwayXing].reduce((a, y) => a + y.score, 0)
+      : allRenheYaku.reduce((a, y) => a + y.score, 0));
   const baseScore = special ? special.bonus : (basePattern ? basePattern.bonus : 4);
   const scoreSameColorWin = (special || isPi || isBroadway) ? false : sameColorWin;
   const scoreSelfGroups = (special || isPi || isBroadway) ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
@@ -10368,15 +10434,19 @@ function calcPtWinScore(tsumo, ctx){
   const basePattern = resolvedPtScore.basePattern;
   const isPi = !!(basePattern && basePattern.id === 'pi');
   const isBroadway = !!(basePattern && basePattern.id === 'broadway');
+  const broadwayInfo = isBroadway ? findBroadwayGroups(ptHand, ptMelds) : null;
   const joker = calcJokerBonus(ptHand, melds);
   const hits = selectWinPatterns(matchWinPatterns(ctx));
   const sum = sumWinPatterns(hits);
   const autoYi = (() => {
-    const yaku = isPi ? detectPiYi({ melds }, ptHand) : detectYiYaku({ melds }, ptHand);
+    const yaku = isPi ? detectPiYi({ melds }, ptHand)
+      : (broadwayInfo ? detectBroadwayYi({ melds }, broadwayInfo.groups, broadwayInfo.core) : detectYiYaku({ melds }, ptHand));
     return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
   })();
   const autoXing = (() => {
-    const yaku = isPi ? [] : [...detectXingYaku({ melds }, ptHand), ...detectRenheShapeYaku({ melds }, ptHand)];
+    const yaku = isPi ? []
+      : (broadwayInfo ? detectBroadwayXing({ melds }, ptHand, 0, 0, broadwayInfo.groups)
+        : [...detectXingYaku({ melds }, ptHand), ...detectRenheShapeYaku({ melds }, ptHand)]);
     return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
   })();
   const winTile = ctx.winTile || null;
