@@ -2799,6 +2799,24 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2">
+                  <summary>圆周率 +12</summary>
+                  <div class="acc-body">
+                    <p>特殊牌型：3A4 A59 265 358 + 97 或两张王牌将牌。不计除清一色、混一色、门前清、缺一以外的「意」和「型」加成：+12。</p>
+                    <p class="acc-example">示例1：3A4 A59 265 358 9，听 7（计门前清）。</p>
+                    <p class="acc-example">示例2：♠3A4A59 + ♣265359 + ♥7，听 8（若为♠/♣/♥8，额外计缺一）。</p>
+                    <p class="acc-example">示例3：♠A4A597 + ♣265358 + RR，听 3（若为♠/♣3，额外计混一色）。</p>
+                  </div>
+                </details>
+                <details class="acc acc-sub2">
+                  <summary>百老汇 +12</summary>
+                  <div class="acc-body">
+                    <p>特殊牌型：10JQKA + 三组牌型：+12。</p>
+                    <p class="acc-example">示例1：10JQKA + ♠4♠5♠6 + ♦7♦7♦7 + ♦9♦8，听 ♦7 / 10。</p>
+                    <p class="acc-example">示例2：手牌 10JQK + ♠4♠5♠6；鸣牌区 ♦7♦7♦7 + ♥9♥8♥10，听 A。</p>
+                    <p class="acc-example">示例3：手牌 10JQKA + ♠4♠5；鸣牌区 ♦7♦7♦7 + ♦9♦8♦10，听 ♠3 / 6。</p>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -3542,10 +3560,92 @@ function starScorePattern(tiles, melds, seat, dealer){
 function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer){
   const he = isStandardHePattern(tiles, melds) ? { id:'he', name:'和', bonus:4 } : null;
   const star = starScorePattern(tiles, melds, seat, dealer);
+  const pi = ((!melds || melds.length === 0) && isPiWinningTiles(tiles))
+    ? { id:'pi', name:'圆周率', bonus:12, pi:true } : null;
+  const broadway = isBroadwayWinningTiles(tiles, melds)
+    ? { id:'broadway', name:'百老汇', bonus:12 } : null;
   const sp = allowSpecial ? specialScorePattern(tiles, melds) : null;
-  const base = (star && (!he || star.bonus > he.bonus)) ? star : he;
+  let base = (star && (!he || star.bonus > he.bonus)) ? star : he;
+  if (pi && (!base || pi.bonus > base.bonus)) base = pi;
+  if (broadway && (!base || broadway.bonus > base.bonus)) base = broadway;
   if (sp && (!base || sp.bonus > base.bonus)) return { special:sp, basePattern:null, he };
   return { special:null, basePattern:base, he };
+}
+function canThreeValidGroups(tiles, need){
+  if (need === 0) return tiles.length === 0;
+  if (tiles.length !== need * 3) return false;
+  const first = tiles[0];
+  for (let i = 1; i < tiles.length - 1; i++){
+    for (let j = i + 1; j < tiles.length; j++){
+      const g = [first, tiles[i], tiles[j]];
+      if (!validYakuGroup(g)) continue;
+      const used = new Set([first.id, tiles[i].id, tiles[j].id]);
+      if (canThreeValidGroups(tiles.filter(t => !used.has(t.id)), need - 1)) return true;
+    }
+  }
+  return false;
+}
+function isBroadwayWinningTiles(tiles, melds){
+  const all = (tiles || []).slice();
+  for (const m of (melds || [])){
+    let mt = Array.isArray(m) ? m : (m && m.tiles ? m.tiles : []);
+    const isKong = !Array.isArray(m) && (m.type === 'kong' || String(m.kind || '').includes('杠'));
+    if (isKong) mt = mt.slice(0, 3);
+    all.push(...mt);
+  }
+  if (all.length !== 14) return false;
+  const coreRanks = [10, 11, 12, 13, 14];
+  const coreChoices = coreRanks.map(r => all.filter(t => !isJoker(t) && t.rank === r));
+  if (coreChoices.some(xs => !xs.length)) return false;
+  const used = new Set();
+  const choose = (idx) => {
+    if (idx === coreChoices.length){
+      return canThreeValidGroups(all.filter(t => !used.has(t.id)), 3);
+    }
+    for (const t of coreChoices[idx]){
+      if (used.has(t.id)) continue;
+      used.add(t.id);
+      if (choose(idx + 1)) return true;
+      used.delete(t.id);
+    }
+    return false;
+  };
+  return choose(0);
+}
+function isPiWinningTiles(tiles){
+  if (!tiles || tiles.length !== 14) return false;
+  const counts = {};
+  let jokers = 0;
+  for (const t of tiles){
+    if (isJoker(t)){ jokers++; continue; }
+    counts[t.rank] = (counts[t.rank] || 0) + 1;
+  }
+  const match = (expected, jokerCount) => {
+    if (jokers !== jokerCount) return false;
+    const keys = Object.keys(counts);
+    if (keys.length !== Object.keys(expected).length) return false;
+    return keys.every(k => counts[k] === expected[k]);
+  };
+  // 3A4 A59 265 358 + 97
+  if (match({ 2:1, 3:2, 4:1, 5:3, 6:1, 7:1, 8:1, 9:2, 14:2 }, 0)) return true;
+  // 3A4 A59 265 358 + 两张王牌将牌
+  if (match({ 2:1, 3:2, 4:1, 5:3, 6:1, 8:1, 9:1, 14:2 }, 2)) return true;
+  return false;
+}
+function detectPiYi(p, winHand){
+  const out = [];
+  const all = (winHand || []).slice();
+  for (const m of (p && p.melds ? p.melds : [])) if (m && m.tiles) all.push(...m.tiles);
+  const normal = all.filter(t => !isJoker(t));
+  const suits = new Set(normal.map(t => t.suit));
+  const colors = new Set(normal.map(t => suitColor(t.suit)));
+  const allConcealed = (p && p.melds ? p.melds : []).every(m => m.type === 'kong'
+    && (m.how === 'ankan' || String(m.kind || '').includes('暗杠')));
+  if (allConcealed) out.push({ id:'menzen', name:'门前清', score:8, cat:'yi' });
+  if (suits.size === 1) out.push({ id:'pureSuit', name:'清一色', score:48, cat:'yi' });
+  else if (colors.size === 1) out.push({ id:'mixedColor', name:'混一色', score:16, cat:'yi' });
+  if (suits.size === 3) out.push({ id:'missingSuit', name:'缺一', score:4, cat:'yi' });
+  return out;
 }
 function specialScorePattern(tiles, melds){
   const all = (tiles || []).slice();
@@ -3624,6 +3724,8 @@ function specialScorePattern(tiles, melds){
 function canWin(hand, numMelds, allowFaceSeq, allowColorPair, melds, excludeSpecial){
   const target = 4 - numMelds;
   if (target < 0) return false;
+  if (numMelds === 0 && hand.length === 14 && isPiWinningTiles(hand)) return true;
+  if (isBroadwayWinningTiles(hand, melds)) return true;
   if (hand.length === 14 - 3 * numMelds && specialScorePattern(hand, melds)){
     if (excludeSpecial){
       const resolved = resolveScorePattern(hand, melds, false);
@@ -7061,16 +7163,21 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);
   const publicWin = !!opts.publicGold;
   const allRenheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin, winHand, winTile, opts);
+  const isPi = !!(basePattern && basePattern.id === 'pi');
+  const isBroadway = !!(basePattern && basePattern.id === 'broadway');
+  const piAllowedYi = isPi ? detectPiYi(p, winHand) : [];
   const renheYaku = allRenheYaku.filter(y => !y.cat);
   const sanjieYaku = allRenheYaku.filter(y => y.cat === 'sanjie');
   const fengxueYaku = allRenheYaku.filter(y => y.cat === 'fengxue');
-  const yiYaku = allRenheYaku.filter(y => y.cat === 'yi');
-  const xingYaku = allRenheYaku.filter(y => y.cat === 'xing');
-  const renheInteger = allRenheYaku.reduce((a, y) => a + y.score, 0);
+  const yiYaku = isPi ? piAllowedYi : allRenheYaku.filter(y => y.cat === 'yi');
+  const xingYaku = isPi ? [] : allRenheYaku.filter(y => y.cat === 'xing');
+  const renheInteger = isPi
+    ? [...renheYaku, ...sanjieYaku, ...fengxueYaku, ...piAllowedYi].reduce((a, y) => a + y.score, 0)
+    : allRenheYaku.reduce((a, y) => a + y.score, 0);
   const baseScore = special ? special.bonus : (basePattern ? basePattern.bonus : 4);
-  const scoreSameColorWin = special ? false : sameColorWin;
-  const scoreSelfGroups = special ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
-  const scoreOtherGroups = special ? null : otherGroups;
+  const scoreSameColorWin = (special || isPi || isBroadway) ? false : sameColorWin;
+  const scoreSelfGroups = (special || isPi || isBroadway) ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
+  const scoreOtherGroups = (special || isPi || isBroadway) ? null : otherGroups;
   const settlement = calcSettlementScore({
     baseScore,
     patternPct: special ? 0 : patternSum.pct,
@@ -7114,7 +7221,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     ? ('得分牌型 ' + basePattern.name + '（基础分 ' + basePattern.bonus + '），')
     : '';
   log('🎉 ' + p.name + ' ' + winName + ' 和牌！' + tileTxt + scorePatternTxt + bonusTxt + '得分 ' + signedScoreText(score), true);
-  if (!special && (sameColorWin || selfGroups.total || (otherGroups && otherGroups.total))){
+  if (!special && !isPi && !isBroadway && (sameColorWin || selfGroups.total || (otherGroups && otherGroups.total))){
     const parts = [];
     if (sameColorWin) parts.push('同色和牌惩罚 -' + settlement.sameColorWinPenalty);
     if (selfGroups.total) parts.push('同色牌型 ' + selfGroups.patternCount + ' 组 / 同色杠 ' + selfGroups.kongCount + ' 组：整数 ' + settlement.sameColorIntegerPenalty + (settlement.sameColorMultiplierLabel ? '，' + settlement.sameColorMultiplierLabel : ''));
@@ -7197,8 +7304,8 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     sameColorIntegerPenalty: settlement.sameColorIntegerPenalty,
     sameColorMultiplierLabel: settlement.sameColorMultiplierLabel,
     otherSameColor: settlement.otherSameColor,
-    selfSameColorGroups: special ? { patternCount:0, kongCount:0, total:0 } : selfGroups,
-    otherSameColorGroups: special ? null : otherGroups,
+    selfSameColorGroups: (special || isPi || isBroadway) ? { patternCount:0, kongCount:0, total:0 } : selfGroups,
+    otherSameColorGroups: (special || isPi || isBroadway) ? null : otherGroups,
     hand: p.hand.slice(),
     melds: p.melds.map(m => ({ type: m.type, sub: !!m.sub, how: m.how || 'minkan', tiles: m.tiles.slice() })),
   };
@@ -10118,23 +10225,25 @@ function calcPtWinScore(tsumo, ctx){
   const resolvedPtScore = resolveScorePattern(ptHand, ptMelds, true, 0, 0);
   const special = resolvedPtScore.special;
   const basePattern = resolvedPtScore.basePattern;
+  const isPi = !!(basePattern && basePattern.id === 'pi');
+  const isBroadway = !!(basePattern && basePattern.id === 'broadway');
   const joker = calcJokerBonus(ptHand, melds);
   const hits = selectWinPatterns(matchWinPatterns(ctx));
   const sum = sumWinPatterns(hits);
   const autoYi = (() => {
-    const yaku = detectYiYaku({ melds }, ptHand);
+    const yaku = isPi ? detectPiYi({ melds }, ptHand) : detectYiYaku({ melds }, ptHand);
     return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
   })();
   const autoXing = (() => {
-    const yaku = [...detectXingYaku({ melds }, ptHand), ...detectRenheShapeYaku({ melds }, ptHand)];
+    const yaku = isPi ? [] : [...detectXingYaku({ melds }, ptHand), ...detectRenheShapeYaku({ melds }, ptHand)];
     return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
   })();
   const winTile = ctx.winTile || null;
   const handBefore = winTile ? ptHand.filter(t => t.id !== winTile.id) : ptHand.slice();
   const sameColorWin = !!(winTile && !isNormalTile(handBefore, ptMelds.length, winTile));
   const selfGroups = countSameColorGroups(ptMelds);
-  const scoreSameColorWin = special ? false : sameColorWin;
-  const scoreSelfGroups = special ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
+  const scoreSameColorWin = (special || isPi || isBroadway) ? false : sameColorWin;
+  const scoreSelfGroups = (special || isPi || isBroadway) ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
   const base = special ? special.bonus : (basePattern ? basePattern.bonus : 4);
   const autoDili = ptAutoDili();
   const settlement = calcSettlementScore({
@@ -10491,7 +10600,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, mixedTerminalScorePattern, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, mixedTerminalScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
