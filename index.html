@@ -3357,17 +3357,11 @@ function dragonGroupSuit(group){
   return bestSuit;
 }
 function dragonScorePattern(tiles, melds){
-  const all = (tiles || []).slice();
-  for (const m of (melds || [])){
-    if (Array.isArray(m)) all.push(...m);
-    else if (m && m.tiles) all.push(...m.tiles);
-  }
-  if (all.length !== 14) return null;
   let best = null;
   const consider = (cand) => {
     if (cand && (!best || cand.bonus > best.bonus)) best = cand;
   };
-  for (const d of decomposeYakuGroups(all, [])){
+  for (const d of patternGroupDecomps(tiles, melds)){
     if (!d.groups || d.groups.length !== 4) continue;
     for (let a = 0; a < 2; a++){
       for (let b = a + 1; b < 3; b++){
@@ -3398,14 +3392,8 @@ function dragonScorePattern(tiles, melds){
   return best;
 }
 function doubleSequenceScorePattern(tiles, melds){
-  const all = (tiles || []).slice();
-  for (const m of (melds || [])){
-    if (Array.isArray(m)) all.push(...m);
-    else if (m && m.tiles) all.push(...m.tiles);
-  }
-  if (all.length !== 14) return null;
   let best = null;
-  for (const d of decomposeYakuGroups(all, [])){
+  for (const d of patternGroupDecomps(tiles, melds)){
     if (!d.groups || d.groups.length !== 4) continue;
     const infos = d.groups.map((g) => {
       const info = starSequenceInfo(g);
@@ -3623,17 +3611,26 @@ function tripleStepScorePattern(tiles, melds){
   }
   return null;
 }
-function tripleSequenceScorePattern(tiles, melds){
-  const all = (tiles || []).slice();
+function kongTileIds(melds){
+  const ids = new Set();
   for (const m of (melds || [])){
-    let mt = Array.isArray(m) ? m : (m && m.tiles ? m.tiles : []);
-    const isKong = !Array.isArray(m) && (m.type === 'kong' || String(m.kind || '').includes('杠'));
-    if (isKong) mt = mt.slice(0, 3);
-    all.push(...mt);
+    if (!m || Array.isArray(m)) continue;
+    if (m.type === 'kong' || String(m.kind || '').includes('杠')){
+      for (const t of (m.tiles || [])) ids.add(t.id);
+    }
   }
-  if (all.length !== 14) return null;
+  return ids;
+}
+function patternGroupDecomps(tiles, melds){
+  const meldGroups = (melds || []).map(m => (Array.isArray(m) ? m : (m && m.tiles ? m.tiles : []))).filter(g => g.length);
+  return decomposeYakuGroups(tiles || [], meldGroups).map(d => ({
+    groups: [...meldGroups, ...d.groups],
+    pair: d.pair,
+  }));
+}
+function tripleSequenceScorePattern(tiles, melds){
   let best = null;
-  for (const d of decomposeYakuGroups(all, [])){
+  for (const d of patternGroupDecomps(tiles, melds)){
     if (!d.groups || d.groups.length !== 4) continue;
     const seqs = d.groups.map(g => {
       const info = starSequenceInfo(g);
