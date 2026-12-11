@@ -2786,7 +2786,7 @@
                 <details class="acc acc-sub2">
                   <summary>三节高 +8</summary>
                   <div class="acc-body">
-                    <p>3 副依次递增一位数或两位数的刻子 + 其他牌型 + 将牌：+8。</p>
+                    <p>3 副依次递增一位数或两位数的刻子 + 其他牌型 + 将牌：+8。AAA 可作 1 参与递增（仍按字牌计）；杠子同样触发。</p>
                     <p class="acc-example">示例1：♠2♠2♠2 + ♥3♥3♥3 + ♥4♥4♥4 + ♠8♠9♠10 + 将牌。</p>
                     <p class="acc-example">示例2：♥3♥3♥3 + ♥5♥5♥5 + ♥7♥7♥7 + ♠8♠9♠10 + 将牌。</p>
                   </div>
@@ -2870,7 +2870,7 @@
                 <details class="acc acc-sub2">
                   <summary>三花三节高 +16</summary>
                   <div class="acc-body">
-                    <p>三种花色 3 副依次递增一位数或两位数的刻子 + 其他牌型 + 将牌：+16。</p>
+                    <p>三种花色 3 副依次递增一位数或两位数的刻子 + 其他牌型 + 将牌：+16。AAA 可作 1 参与递增（仍按字牌计）；杠子同样触发。</p>
                     <p class="acc-example">示例1：♠2♠2♠2 + ♥3♥3♥3 + ♦4♦4♦4 + 其他牌型 + 将牌。</p>
                     <p class="acc-example">示例2：♠2♠2♠2 + ♥4♥4♥4 + ♦6♦6♦6 + 其他牌型 + 将牌。</p>
                   </div>
@@ -2878,13 +2878,13 @@
                 <details class="acc acc-sub2">
                   <summary>节节高 +16</summary>
                   <div class="acc-body">
-                    <p>四副依次递增一位数或两位数的刻子 + 将牌：+16。</p>
+                    <p>四副依次递增一位数或两位数的刻子 + 将牌：+16。AAA 可作 1 参与递增（仍按字牌计）；杠子同样触发。</p>
                     <p class="acc-example">示例1：♠2♠2♠2 + ♣3♣3♣3 + ♦4♦4♦4 + ♦5♦5♦5 + 将牌。</p>
                     <p class="acc-example">示例2：♠2♠2♠2 + ♣4♣4♣4 + ♦6♦6♦6♦6 + ♦8♦8♦8 + 将牌。</p>
                     <details class="acc acc-sub2">
                       <summary>四花节节高 +24</summary>
                       <div class="acc-body">
-                        <p>四种花色四副依次递增一位数或两位数的刻子 + 将牌：+24。</p>
+                        <p>四种花色四副依次递增一位数或两位数的刻子 + 将牌：+24。AAA 可作 1 参与递增（仍按字牌计）；杠子同样触发。</p>
                         <p class="acc-example">示例1：♠2♠2♠2 + ♥3♥3♥3 + ♦4♦4♦4 + ♣5♣5♣5 + 将牌。</p>
                         <p class="acc-example">示例2：♠2♠2♠2 + ♥4♥4♥4 + ♦6♦6♦6 + ♣8♣8♣8♣8 + 将牌。</p>
                       </div>
@@ -3545,7 +3545,7 @@ function fourStepScorePattern(tiles, melds){
       trips.push({ rank:non[0].rank, suit:dragonGroupSuit(g) });
     }
     if (!ok) continue;
-    const ranks = trips.map(x => x.rank).sort((a,b) => a-b);
+    const ranks = trips.map(x => x.rank === 14 ? 1 : x.rank).sort((a,b) => a-b);
     const step = ranks[1] - ranks[0];
     if ((step !== 1 && step !== 2)
         || ranks[2] - ranks[1] !== step
@@ -3580,7 +3580,7 @@ function threeFlowerTripleStepScorePattern(tiles, melds){
         for (let c = b + 1; c < trips.length; c++){
           const use = [trips[a], trips[b], trips[c]];
           if (new Set(use.map(x => x.suit)).size !== 3) continue;
-          const v = use.map(x => x.rank).sort((x,y) => x-y);
+          const v = use.map(x => x.rank === 14 ? 1 : x.rank).sort((x,y) => x-y);
           const step = v[1] - v[0];
           if ((step === 1 || step === 2) && v[2] - v[1] === step){
             return { id:'sanhuasanjiegao', name:'三花三节高', bonus:16 };
@@ -3612,7 +3612,7 @@ function tripleStepScorePattern(tiles, melds){
     for (let a = 0; a < trips.length - 2; a++){
       for (let b = a + 1; b < trips.length - 1; b++){
         for (let c = b + 1; c < trips.length; c++){
-          const v = [trips[a], trips[b], trips[c]].sort((x,y) => x-y);
+          const v = [trips[a], trips[b], trips[c]].map(r => r === 14 ? 1 : r).sort((x,y) => x-y);
           const step = v[1] - v[0];
           if ((step === 1 || step === 2) && v[2] - v[1] === step){
             return { id:'sanjiegao', name:'三节高', bonus:8 };
@@ -3893,8 +3893,10 @@ function detectPiYi(p, winHand){
 function specialScorePattern(tiles, melds){
   const all = (tiles || []).slice();
   for (const m of (melds || [])){
-    if (Array.isArray(m)) all.push(...m);
-    else if (m && m.tiles) all.push(...m.tiles);
+    let mt = Array.isArray(m) ? m : (m && m.tiles ? m.tiles : []);
+    const isKong = !Array.isArray(m) && (m.type === 'kong' || String(m.kind || '').includes('杠'));
+    if (isKong) mt = mt.slice(0, 3);
+    all.push(...mt);
   }
   if (all.length !== 14) return null;
   const concealed = (melds || []).every(m => {
