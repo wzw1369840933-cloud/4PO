@@ -2968,7 +2968,7 @@
                 <details class="acc acc-sub2">
                   <summary>七将牌 +16</summary>
                   <div class="acc-body">
-                    <p>七副将牌（七对）+ 特殊计分：+16。除和牌张外不能同色替换。地利不计暗刻/抬杠；意只按七组将牌判定（无坎/无幺/无边/全小/全中/全大/全双/全单需至少五组数牌）；型只计四归一。同色和牌时正常 -25%，再额外 -12。</p>
+                    <p>七副将牌（七对）+ 特殊计分：+16。除和牌张外不能同色替换。地利不计暗刻/抬杠；意只按七组将牌判定（无坎/无幺/无边/全小/全中/全大/全双/全单需至少五组数牌）；型只计四归一。同色和牌时正常 -25%，再额外 -12。王牌只按 RR / YY / RY 成对，不补普通牌；加成 RR +75%、YY +50%、RY +25%，优先 RR，其次 YY，最后 RY。</p>
                     <p class="acc-example">示例：♠77 + ♠55 + ♥88 + ♠AA + ♦JJ + ♥QQ + ♣99。</p>
                     <details class="acc acc-sub2">
                       <summary>虎七将 +24</summary>
@@ -3966,27 +3966,22 @@ function sevenPairsInfo(tiles, winTile, allowAnySameColor){
     const allExact = exactPairs(counts);
     if (allExact) return { pairs:allExact, sameColor:false };
   } else {
-    // 王牌可以当任意牌补将；优先让奇数的非王牌成将
-    const pairs = [], singles = [];
-    for (const k in counts){
-      const arr = counts[k];
-      for (let i = 0; i + 1 < arr.length; i += 2){
-        pairs.push({ tiles:[arr[i], arr[i+1]], rank:arr[i].rank, suit:arr[i].suit });
-      }
-      if (arr.length % 2 === 1) singles.push(arr[arr.length-1]);
+    // 王牌在七将牌里只按自己的将牌运作：RR 优先、YY 其次、最后 RY，不补普通牌
+    if (jokers % 2 !== 0) return null;
+    const pairs = exactPairs(counts);
+    if (!pairs) return null;
+    const jr = tiles.filter(t => isJoker(t) && t.suit === 'R');
+    const jy = tiles.filter(t => isJoker(t) && t.suit === 'Y');
+    while (jr.length >= 2){
+      pairs.push({ tiles:[jr.pop(), jr.pop()], rank:0, suit:'R', joker:true, jokerWord:'RR' });
     }
-    const jokerTiles = tiles.filter(isJoker);
-    if (jokers >= singles.length){
-      let jp = 0;
-      for (const s of singles){
-        pairs.push({ tiles:[s, jokerTiles[jp++]], rank:s.rank, suit:s.suit, joker:true });
-      }
-      while (jp + 1 < jokers){
-        pairs.push({ tiles:[jokerTiles[jp], jokerTiles[jp+1]], rank:0, suit:'J', joker:true });
-        jp += 2;
-      }
-      if (pairs.length === 7) return { pairs, sameColor:false, hasJoker:true };
+    while (jy.length >= 2){
+      pairs.push({ tiles:[jy.pop(), jy.pop()], rank:0, suit:'Y', joker:true, jokerWord:'YY' });
     }
+    if (jr.length && jy.length){
+      pairs.push({ tiles:[jr.pop(), jy.pop()], rank:0, suit:'J', joker:true, jokerWord:'RY' });
+    }
+    if (pairs.length === 7) return { pairs, sameColor:false, hasJoker:true };
     return null;
   }
   // 只有和牌张可以同色替换
@@ -4022,13 +4017,24 @@ function sevenPairsInfo(tiles, winTile, allowAnySameColor){
 function isSevenPairsHand(tiles){
   return !!sevenPairsInfo(tiles, null, true);
 }
+function sevenPairsJokerBonus(info){
+  let pct = 0;
+  const parts = [];
+  if (!info || !info.pairs) return { pct, parts };
+  for (const pr of info.pairs){
+    if (!pr.joker) continue;
+    const word = pr.jokerWord || (pr.suit === 'R' ? 'RR' : (pr.suit === 'Y' ? 'YY' : 'RY'));
+    const b = JOKER_PAIR_BONUS[word] || 0;
+    if (b > 0){ pct += b; parts.push({ word, pct:b, kind:'hand' }); }
+  }
+  return { pct, parts };
+}
 function sevenPairsScorePattern(tiles, melds, winTile){
   if (melds && melds.length) return null;
   const info = sevenPairsInfo(tiles, winTile, false);
   if (!info) return null;
-  if (info.hasJoker) return { id:'qijiang', name:'七将牌', bonus:16, info };
   const ranks = info.pairs.map(p => p.rank === 14 ? 1 : p.rank).sort((a,b) => a-b);
-  if (new Set(ranks).size === 7 && ranks.every((r, i) => i === 0 || r === ranks[i-1] + 1)){
+  if (!info.hasJoker && new Set(ranks).size === 7 && ranks.every((r, i) => i === 0 || r === ranks[i-1] + 1)){
     return { id:'jianggaosheng', name:'将高升', bonus:48, info };
   }
   const exact = {};
@@ -7768,7 +7774,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const handBeforeWin = p.hand.filter(t => !(winTile && t.id === winTile.id));
   const sameColorWin = !!(winTile && !isNormalTile(handBeforeWin, p.melds.length, winTile));
   // 宝牌 + 王牌 + 和牌牌型 + 同色惩罚：统一走带标签的结算公式
-  const jokerBonus = calcJokerBonus(winHand, p.melds);
+  let jokerBonus = calcJokerBonus(winHand, p.melds);
   let doraBonus = calcDoraPct(winHand, p.melds);
   if (opts.suppressYang && doraBonus.parts){
     const yinParts = doraBonus.parts.filter(part => !part.yang);
@@ -7797,6 +7803,10 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);
   }
   const sevenInfo = isSevenPairs ? basePattern.info : null;
+  if (isSevenPairs){
+    const sj = sevenPairsJokerBonus(sevenInfo);
+    jokerBonus = { pct:sj.pct, parts:sj.parts };
+  }
   const piAllowedYi = isPi ? detectPiYi(p, winHand) : [];
   const broadwayInfo = isBroadway ? findBroadwayGroups(winHand, p.melds) : null;
   const broadwayYi = broadwayInfo ? detectBroadwayYi(p, broadwayInfo.groups, broadwayInfo.core) : [];
@@ -10888,7 +10898,8 @@ function calcPtWinScore(tsumo, ctx){
   const isSevenPairs = !!(basePattern && ['qijiang','huqijiang','longqijiang','jianggaosheng'].includes(basePattern.id));
   const sevenInfo = isSevenPairs ? basePattern.info : null;
   const broadwayInfo = isBroadway ? findBroadwayGroups(ptHand, ptMelds) : null;
-  const joker = calcJokerBonus(ptHand, melds);
+  let joker = calcJokerBonus(ptHand, melds);
+  if (isSevenPairs) joker = sevenPairsJokerBonus(sevenInfo);
   const hits = selectWinPatterns(matchWinPatterns(ctx));
   const sum = sumWinPatterns(hits);
   const autoYi = (() => {
@@ -11279,7 +11290,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, fourSameSequenceScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, isSevenPairsHand, sevenPairsInfo, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, fourSameSequenceScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
