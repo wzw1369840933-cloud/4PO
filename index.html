@@ -2987,7 +2987,7 @@
                     <details class="acc acc-sub2">
                       <summary>将高升 +48</summary>
                       <div class="acc-body">
-                        <p>七副依次递增一位数字的将牌：+48。</p>
+                        <p>七副依次递增一位数字的将牌：+48。最多两组王牌将牌可以参与，视作补齐连续点数。</p>
                         <p class="acc-example">示例1：♠22 + ♥33 + ♦44 + ♣55 + ♦66 + ♥77 + ♣88。</p>
                         <p class="acc-example">示例2：♠AA + ♥22 + ♦33 + ♣44 + ♦55 + ♥66 + ♣77。</p>
                       </div>
@@ -4033,8 +4033,11 @@ function sevenPairsScorePattern(tiles, melds, winTile){
   if (melds && melds.length) return null;
   const info = sevenPairsInfo(tiles, winTile, false);
   if (!info) return null;
-  const ranks = info.pairs.map(p => p.rank === 14 ? 1 : p.rank).sort((a,b) => a-b);
-  if (!info.hasJoker && new Set(ranks).size === 7 && ranks.every((r, i) => i === 0 || r === ranks[i-1] + 1)){
+  const jokerPairs = info.pairs.filter(p => p.joker).length;
+  const normalRanks = info.pairs.filter(p => !p.joker).map(p => p.rank === 14 ? 1 : p.rank).sort((a,b) => a-b);
+  const normalDistinct = new Set(normalRanks).size === normalRanks.length;
+  if (jokerPairs <= 2 && normalRanks.length === 7 - jokerPairs && normalDistinct
+      && normalRanks.length > 0 && normalRanks[normalRanks.length - 1] - normalRanks[0] <= 6){
     return { id:'jianggaosheng', name:'将高升', bonus:48, info };
   }
   const exact = {};
