@@ -3968,20 +3968,54 @@ function sevenPairsInfo(tiles, winTile, allowAnySameColor){
   } else {
     // 王牌在七将牌里只按自己的将牌运作：RR 优先、YY 其次、最后 RY，不补普通牌
     if (jokers % 2 !== 0) return null;
-    const pairs = exactPairs(counts);
-    if (!pairs) return null;
-    const jr = tiles.filter(t => isJoker(t) && t.suit === 'R');
-    const jy = tiles.filter(t => isJoker(t) && t.suit === 'Y');
-    while (jr.length >= 2){
-      pairs.push({ tiles:[jr.pop(), jr.pop()], rank:0, suit:'R', joker:true, jokerWord:'RR' });
+    const makeJokerPairs = () => {
+      const pairs = [];
+      const jr = tiles.filter(t => isJoker(t) && t.suit === 'R');
+      const jy = tiles.filter(t => isJoker(t) && t.suit === 'Y');
+      while (jr.length >= 2) pairs.push({ tiles:[jr.pop(), jr.pop()], rank:0, suit:'R', joker:true, jokerWord:'RR' });
+      while (jy.length >= 2) pairs.push({ tiles:[jy.pop(), jy.pop()], rank:0, suit:'Y', joker:true, jokerWord:'YY' });
+      if (jr.length && jy.length) pairs.push({ tiles:[jr.pop(), jy.pop()], rank:0, suit:'J', joker:true, jokerWord:'RY' });
+      return pairs;
+    };
+    const withJokers = (normalPairs, samePair) => {
+      const pairs = [...makeJokerPairs(), ...normalPairs];
+      if (samePair) pairs.push({ tiles:samePair, rank:samePair[0].rank, suit:samePair[0].suit, sameColor:true });
+      return pairs.length === 7 ? { pairs, sameColor:!!samePair, hasJoker:true } : null;
+    };
+    const exact = exactPairs(counts);
+    if (exact){
+      const res = withJokers(exact, null);
+      if (res) return res;
     }
-    while (jy.length >= 2){
-      pairs.push({ tiles:[jy.pop(), jy.pop()], rank:0, suit:'Y', joker:true, jokerWord:'YY' });
+    // 王牌将牌存在时，和牌张仍可同色补将
+    const candidates = [];
+    if (winTile && !isJoker(winTile)){
+      for (const t of nonJokers){
+        if (t.id === winTile.id) continue;
+        if (t.rank !== winTile.rank || t.suit === winTile.suit || suitColor(t.suit) !== suitColor(winTile.suit)) continue;
+        candidates.push([winTile, t]);
+      }
+    } else if (!winTile && allowAnySameColor){
+      for (let i = 0; i < nonJokers.length - 1; i++){
+        for (let j = i + 1; j < nonJokers.length; j++){
+          const a = nonJokers[i], b = nonJokers[j];
+          if (a.rank === b.rank && a.suit !== b.suit && suitColor(a.suit) === suitColor(b.suit)) candidates.push([a, b]);
+        }
+      }
     }
-    if (jr.length && jy.length){
-      pairs.push({ tiles:[jr.pop(), jy.pop()], rank:0, suit:'J', joker:true, jokerWord:'RY' });
+    for (const pair of candidates){
+      const used = new Set(pair.map(t => t.id));
+      const rest = {};
+      for (const t of nonJokers){
+        if (used.has(t.id)) continue;
+        const k = t.suit + '-' + t.rank;
+        (rest[k] = rest[k] || []).push(t);
+      }
+      const others = exactPairs(rest);
+      if (!others) continue;
+      const res = withJokers(others, pair);
+      if (res) return res;
     }
-    if (pairs.length === 7) return { pairs, sameColor:false, hasJoker:true };
     return null;
   }
   // 只有和牌张可以同色替换
