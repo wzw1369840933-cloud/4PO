@@ -3942,9 +3942,12 @@ function starScorePattern(tiles, melds, seat, dealer){
 }
 function sevenPairsInfo(tiles, winTile, allowAnySameColor){
   if (!tiles || tiles.length !== 14) return null;
-  if (tiles.some(isJoker)) return null;
   const counts = {};
+  const nonJokers = [];
+  let jokers = 0;
   for (const t of tiles){
+    if (isJoker(t)){ jokers++; continue; }
+    nonJokers.push(t);
     const k = t.suit + '-' + t.rank;
     (counts[k] = counts[k] || []).push(t);
   }
@@ -3959,8 +3962,33 @@ function sevenPairsInfo(tiles, winTile, allowAnySameColor){
     }
     return pairs;
   };
-  const allExact = exactPairs(counts);
-  if (allExact) return { pairs:allExact, sameColor:false };
+  if (jokers === 0){
+    const allExact = exactPairs(counts);
+    if (allExact) return { pairs:allExact, sameColor:false };
+  } else {
+    // 王牌可以当任意牌补将；优先让奇数的非王牌成将
+    const pairs = [], singles = [];
+    for (const k in counts){
+      const arr = counts[k];
+      for (let i = 0; i + 1 < arr.length; i += 2){
+        pairs.push({ tiles:[arr[i], arr[i+1]], rank:arr[i].rank, suit:arr[i].suit });
+      }
+      if (arr.length % 2 === 1) singles.push(arr[arr.length-1]);
+    }
+    const jokerTiles = tiles.filter(isJoker);
+    if (jokers >= singles.length){
+      let jp = 0;
+      for (const s of singles){
+        pairs.push({ tiles:[s, jokerTiles[jp++]], rank:s.rank, suit:s.suit, joker:true });
+      }
+      while (jp + 1 < jokers){
+        pairs.push({ tiles:[jokerTiles[jp], jokerTiles[jp+1]], rank:0, suit:'J', joker:true });
+        jp += 2;
+      }
+      if (pairs.length === 7) return { pairs, sameColor:false, hasJoker:true };
+    }
+    return null;
+  }
   // 只有和牌张可以同色替换
   const candidates = [];
   if (winTile){
@@ -3998,6 +4026,7 @@ function sevenPairsScorePattern(tiles, melds, winTile){
   if (melds && melds.length) return null;
   const info = sevenPairsInfo(tiles, winTile, false);
   if (!info) return null;
+  if (info.hasJoker) return { id:'qijiang', name:'七将牌', bonus:16, info };
   const ranks = info.pairs.map(p => p.rank === 14 ? 1 : p.rank).sort((a,b) => a-b);
   if (new Set(ranks).size === 7 && ranks.every((r, i) => i === 0 || r === ranks[i-1] + 1)){
     return { id:'jianggaosheng', name:'将高升', bonus:48, info };
@@ -4023,6 +4052,7 @@ function detectSevenPairsYi(p, info){
   const numberRanks = [];
   const suits = new Set(), colors = new Set();
   for (const pr of pairs){
+    if (pr.joker) continue;
     for (const t of pr.tiles){ suits.add(t.suit); colors.add(suitColor(t.suit)); }
     const isHonor = (pr.rank >= 11 && pr.rank <= 13) || (pr.rank === 14 && hasJQK);
     if (isHonor) honorPairs++;
@@ -10809,7 +10839,8 @@ function ptShowWin(tsumo){
   const title = document.getElementById('pt-win-title');
   if (title) title.textContent = tsumo ? '🎉 自摸和牌！' : '🎉 和牌成功！';
   const sub = document.getElementById('pt-win-sub');
-  const ptResolvedScore = resolveScorePattern(ptHand, ptMelds, true, 0, 0, ctx.winTile || null);
+  const winTile = ptHand.find(t => t.id === ptLastHandTileId) || null;
+  const ptResolvedScore = resolveScorePattern(ptHand, ptMelds, true, 0, 0, winTile);
   const ptSpecial = ptResolvedScore.special;
   const ptBasePattern = ptResolvedScore.basePattern;
   const ptTypeName = ptSpecial ? ('得分牌型 · ' + ptSpecial.name)
@@ -10836,7 +10867,6 @@ function ptShowWin(tsumo){
       meldsEl.appendChild(row);
     }
   }
-  const winTile = ptHand.find(t => t.id === ptLastHandTileId) || null;
   ptLastWinTsumo = !!tsumo;
   ptLastWinCtx = buildPatternContext(ptHand, ptMelds, { winTile, isTsumo:tsumo, seat:0, dealerSeat:0 });
   renderPtWinScore(tsumo, ptLastWinCtx);
