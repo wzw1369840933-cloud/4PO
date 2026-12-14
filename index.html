@@ -3045,7 +3045,14 @@
             <details class="acc acc-sub2 acc-star3">
               <summary>★★★</summary>
               <div class="acc-body">
-                <p class="acc-lead">待添加。</p>
+                <details class="acc acc-sub2">
+                  <summary>一色三节高 +24</summary>
+                  <div class="acc-body">
+                    <p>一种颜色 3 副依次递增一位数或两位数的刻子 + 其他牌型 + 将牌：+24。AAA 可作 1 参与递增（仍按字牌计）；杠子同样触发。</p>
+                    <p class="acc-example">示例1：♠A♠A♠A + ♣3♣3♣3 + ♠5♠5♠5 + 其他牌型 + 将牌。</p>
+                    <p class="acc-example">示例2：♠2♠2♠2 + ♠3♠3♠3 + ♠4♠4♠4 + 其他牌型 + 将牌。</p>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -3700,6 +3707,31 @@ function fourStepScorePattern(tiles, melds){
   }
   return best;
 }
+function oneColorTripleStepScorePattern(tiles, melds){
+  for (const d of patternGroupDecomps(tiles, melds)){
+    if (!d.groups || d.groups.length !== 4) continue;
+    const trips = [];
+    for (const g of d.groups){
+      const info = xingTripletInfo(g);
+      if (!info) continue;
+      const gt = g.tiles || g;
+      trips.push({ rank: info.rank === 14 ? 1 : info.rank, color: suitColor(gt[0].suit) });
+    }
+    for (let a = 0; a < trips.length - 2; a++){
+      for (let b = a + 1; b < trips.length - 1; b++){
+        for (let c = b + 1; c < trips.length; c++){
+          if (trips[a].color !== trips[b].color || trips[a].color !== trips[c].color) continue;
+          const v = [trips[a].rank, trips[b].rank, trips[c].rank].sort((x,y) => x-y);
+          const step = v[1] - v[0];
+          if ((step === 1 || step === 2) && v[2] - v[1] === step){
+            return { id:'yisesanjiegao', name:'一色三节高', bonus:24 };
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
 function threeFlowerTripleStepScorePattern(tiles, melds){
   const all = (tiles || []).slice();
   for (const m of (melds || [])){
@@ -4300,6 +4332,7 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   const sevenPairs = sevenPairsScorePattern(tiles, melds, winTile);
   const dragonStreet = dragonStreetScorePattern(tiles, melds);
   const mixedTerminalTriplet = mixedTerminalTripletScorePattern(tiles, melds);
+  const oneColorTripleStep = oneColorTripleStepScorePattern(tiles, melds);
   const sp = allowSpecial ? specialScorePattern(tiles, melds) : null;
   let base = (star && (!he || star.bonus > he.bonus)) ? star : he;
   if (pi && (!base || pi.bonus > base.bonus)) base = pi;
@@ -4312,6 +4345,7 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   if (sevenPairs && (!base || sevenPairs.bonus > base.bonus)) base = sevenPairs;
   if (dragonStreet && (!base || dragonStreet.bonus > base.bonus)) base = dragonStreet;
   if (mixedTerminalTriplet && (!base || mixedTerminalTriplet.bonus > base.bonus)) base = mixedTerminalTriplet;
+  if (oneColorTripleStep && (!base || oneColorTripleStep.bonus >= base.bonus)) base = oneColorTripleStep;
   if (sp && (!base || sp.bonus > base.bonus)) return { special:sp, basePattern:null, he };
   return { special:null, basePattern:base, he };
 }
@@ -11478,7 +11512,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, fourSameSequenceScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, dragonStreetScorePattern, mixedTerminalTripletScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, fourSameSequenceScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
