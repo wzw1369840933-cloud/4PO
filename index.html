@@ -2850,7 +2850,7 @@
                 <details class="acc acc-sub2">
                   <summary>行运一条龙 +16</summary>
                   <div class="acc-body">
-                    <p>234、567、8910 三副数牌顺子 + 同花色的 JQK + 将牌 AA（或 A + 王牌）：+16。将牌 A 与 JQK 同花色。</p>
+                    <p>234、567、8910 三副数牌顺子 + 同花色的 JQK + 将牌 AA（或 A + 王牌）：+16。将牌花色不限。</p>
                     <p class="acc-example">示例：♠2♠3♠4 + ♠5♠6♠7 + ♥8♥9♥10 + ♦J♦Q♦K + ♦A♦A。</p>
                     <details class="acc acc-sub2">
                       <summary>花街一条龙 +24</summary>
@@ -3992,11 +3992,10 @@ function dragonStreetScorePattern(tiles, melds){
     return found;
   };
   let best = null;
-  const consider = (seqs, pairSuit) => {
+  const consider = (seqs) => {
     if (!seqs || seqs.length !== 4) return;
     const numberSuits = new Set(seqs.slice(0,3).map(g => g[0].suit));
     const jqkSuit = seqs[3][0].suit;
-    if (jqkSuit !== pairSuit) return;
     if (numberSuits.size === 3 && !numberSuits.has(jqkSuit)){
       best = { id:'huajieyitiaolong', name:'花街一条龙', bonus:24 };
     } else if (!best){
@@ -4010,7 +4009,7 @@ function dragonStreetScorePattern(tiles, melds){
       if (aces.length < 2) continue;
       const used = new Set([aces[0].id, aces[1].id]);
       const rest = nonJokers.filter(t => !used.has(t.id));
-      for (const seqs of collectSequences(rest)) consider(seqs, suit);
+      for (const seqs of collectSequences(rest)) consider(seqs);
     }
   } else {
     const joker = jokers[0];
@@ -4019,7 +4018,7 @@ function dragonStreetScorePattern(tiles, melds){
       if (!ace) continue;
       const used = new Set([ace.id, joker.id]);
       const rest = nonJokers.filter(t => !used.has(t.id));
-      for (const seqs of collectSequences(rest)) consider(seqs, suit);
+      for (const seqs of collectSequences(rest)) consider(seqs);
     }
   }
   return best;
