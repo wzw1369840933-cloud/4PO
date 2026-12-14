@@ -3077,7 +3077,7 @@
                     <details class="acc acc-sub2">
                       <summary>清全齐幺 +36</summary>
                       <div class="acc-body">
-                        <p>四种不同花色；A23 / 789 / 8910 顺子与 AAA / 333 / 777 / 999 刻子组成四副牌型 + 字牌将牌：+36。</p>
+                        <p>四种不同花色；A23 / 789 顺子与 AAA / 333 / 777 / 999 刻子组成四副牌型 + 字牌将牌：+36。</p>
                         <p class="acc-example">示例1：♠3♠3♠3♠3 + ♦7♦8♦9 + ♣7♣8♣9 + ♥A♥A♥A + ♣J♣J。</p>
                         <p class="acc-example">示例2：♠A♠2♠3 + ♦A♦2♦3 + ♣7♣8♣9 + ♥9♥9♥9 + ♦K♦K。</p>
                       </div>
@@ -3085,7 +3085,7 @@
                     <details class="acc acc-sub2">
                       <summary>一色清幺 +48</summary>
                       <div class="acc-body">
-                        <p>一种颜色；A23 / 789 / 8910 顺子与 AAA / 333 / 777 / 999 刻子组成四副牌型 + 字牌将牌：+48。</p>
+                        <p>一种颜色；A23 / 789 顺子与 AAA / 333 / 777 / 999 刻子组成四副牌型 + 字牌将牌：+48。</p>
                         <p class="acc-example">示例1：♠3♠3♠3♠3 + ♠7♠7♠7 + ♣7♣8♣9 + ♣9♣9♣9♣9 + ♥A♥A。</p>
                         <p class="acc-example">示例2：♠A♠2♠3 + ♠7♠8♠9 + ♠7♠7♠7 + ♠9♠9♠9 + ♣A♣A。</p>
                       </div>
@@ -3753,13 +3753,12 @@ function qingQuanYaoScorePattern(tiles, melds){
     if (!d.groups || d.groups.length !== 4) continue;
     if (!d.pair || d.pair.length !== 2 || !honorPairRanks.has(d.pair[0].rank)) continue;
     const groups = [];
-    let ok = true, has8910 = false;
+    let ok = true;
     for (const g of d.groups){
       const gt = g.tiles || g;
       const seq = starSequenceInfo(g);
       const trip = xingTripletInfo(g);
-      if (seq && (seq.start === 1 || seq.start === 7 || seq.start === 8)){
-        if (seq.start === 8) has8910 = true;
+      if (seq && (seq.start === 1 || seq.start === 7)){
         groups.push({ suit:gt[0].suit, color:suitColor(gt[0].suit) });
       } else if (trip && [14,3,7,9].includes(trip.rank)){
         groups.push({ suit:gt[0].suit, color:suitColor(gt[0].suit) });
@@ -3774,7 +3773,7 @@ function qingQuanYaoScorePattern(tiles, melds){
       if (!best || best.bonus < 48) best = { id:'yiseqingyao', name:'一色清幺', bonus:48 };
     } else if (suits.size === 4){
       if (!best || best.bonus < 36) best = { id:'qingquanqiyao', name:'清全齐幺', bonus:36 };
-    } else if (!has8910){
+    } else {
       if (!best || best.bonus < 24) best = { id:'qingquanyao', name:'清全幺', bonus:24 };
     }
   }
