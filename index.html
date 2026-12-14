@@ -3068,6 +3068,30 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2">
+                  <summary>清全幺 +24</summary>
+                  <div class="acc-body">
+                    <p>A23 / 789 顺子与 AAA / 333 / 777 / 999 刻子组成四副牌型 + 字牌将牌：+24。字牌将牌为 AA / JJ / QQ / KK。</p>
+                    <p class="acc-example">示例1：♠3♠3♠3 + ♦7♦8♦9 + ♣7♣8♣9 + ♣9♣9♣9 + ♣A♣A。</p>
+                    <p class="acc-example">示例2：♠A♠2♠3 + ♦7♦8♦9 + ♠7♠8♠9 + ♣9♣9♣9♣9 + ♣Q♣Q。</p>
+                    <details class="acc acc-sub2">
+                      <summary>清全齐幺 +36</summary>
+                      <div class="acc-body">
+                        <p>四种不同花色；A23 / 789 / 8910 顺子与 AAA / 333 / 777 / 999 刻子组成四副牌型 + 字牌将牌：+36。</p>
+                        <p class="acc-example">示例1：♠3♠3♠3♠3 + ♦7♦8♦9 + ♣7♣8♣9 + ♥A♥A♥A + ♣J♣J。</p>
+                        <p class="acc-example">示例2：♠A♠2♠3 + ♦A♦2♦3 + ♣7♣8♣9 + ♥9♥9♥9 + ♦K♦K。</p>
+                      </div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>一色清幺 +48</summary>
+                      <div class="acc-body">
+                        <p>一种颜色；A23 / 789 / 8910 顺子与 AAA / 333 / 777 / 999 刻子组成四副牌型 + 字牌将牌：+48。</p>
+                        <p class="acc-example">示例1：♠3♠3♠3♠3 + ♠7♠7♠7 + ♣7♣8♣9 + ♣9♣9♣9♣9 + ♥A♥A。</p>
+                        <p class="acc-example">示例2：♠A♠2♠3 + ♠7♠8♠9 + ♠7♠7♠7 + ♠9♠9♠9 + ♣A♣A。</p>
+                      </div>
+                    </details>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -3719,6 +3743,40 @@ function fourStepScorePattern(tiles, melds){
       ? { id:'sihuajiejiegao', name:'四花节节高', bonus:24 }
       : { id:'jiejiegao', name:'节节高', bonus:16 };
     if (!best || cand.bonus > best.bonus) best = cand;
+  }
+  return best;
+}
+function qingQuanYaoScorePattern(tiles, melds){
+  let best = null;
+  const honorPairRanks = new Set([14, 11, 12, 13]);
+  for (const d of patternGroupDecomps(tiles, melds)){
+    if (!d.groups || d.groups.length !== 4) continue;
+    if (!d.pair || d.pair.length !== 2 || !honorPairRanks.has(d.pair[0].rank)) continue;
+    const groups = [];
+    let ok = true, has8910 = false;
+    for (const g of d.groups){
+      const gt = g.tiles || g;
+      const seq = starSequenceInfo(g);
+      const trip = xingTripletInfo(g);
+      if (seq && (seq.start === 1 || seq.start === 7 || seq.start === 8)){
+        if (seq.start === 8) has8910 = true;
+        groups.push({ suit:gt[0].suit, color:suitColor(gt[0].suit) });
+      } else if (trip && [14,3,7,9].includes(trip.rank)){
+        groups.push({ suit:gt[0].suit, color:suitColor(gt[0].suit) });
+      } else {
+        ok = false; break;
+      }
+    }
+    if (!ok) continue;
+    const suits = new Set(groups.map(x => x.suit));
+    const colors = new Set(groups.map(x => x.color));
+    if (colors.size === 1){
+      if (!best || best.bonus < 48) best = { id:'yiseqingyao', name:'一色清幺', bonus:48 };
+    } else if (suits.size === 4){
+      if (!best || best.bonus < 36) best = { id:'qingquanqiyao', name:'清全齐幺', bonus:36 };
+    } else if (!has8910){
+      if (!best || best.bonus < 24) best = { id:'qingquanyao', name:'清全幺', bonus:24 };
+    }
   }
   return best;
 }
@@ -4376,6 +4434,7 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   const mixedTerminalTriplet = mixedTerminalTripletScorePattern(tiles, melds);
   const oneColorTripleStep = oneColorTripleStepScorePattern(tiles, melds);
   const sameRankKong = sameRankKongScorePattern(tiles, melds, seat, dealer);
+  const qingQuanYao = qingQuanYaoScorePattern(tiles, melds);
   const sp = allowSpecial ? specialScorePattern(tiles, melds) : null;
   let base = (star && (!he || star.bonus > he.bonus)) ? star : he;
   if (pi && (!base || pi.bonus > base.bonus)) base = pi;
@@ -4390,6 +4449,7 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   if (mixedTerminalTriplet && (!base || mixedTerminalTriplet.bonus > base.bonus)) base = mixedTerminalTriplet;
   if (oneColorTripleStep && (!base || oneColorTripleStep.bonus >= base.bonus)) base = oneColorTripleStep;
   if (sameRankKong && (!base || sameRankKong.bonus >= base.bonus)) base = sameRankKong;
+  if (qingQuanYao && (!base || qingQuanYao.bonus >= base.bonus)) base = qingQuanYao;
   if (sp && (!base || sp.bonus > base.bonus)) return { special:sp, basePattern:null, he };
   return { special:null, basePattern:base, he };
 }
@@ -11556,7 +11616,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, fourSameSequenceScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, fourSameSequenceScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, qingQuanYaoScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
