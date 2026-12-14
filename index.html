@@ -2862,6 +2862,30 @@
                   </div>
                 </details>
                 <details class="acc acc-sub2">
+                  <summary>混幺刻 +16</summary>
+                  <div class="acc-body">
+                    <p>四副面子的点数均为 A / 3 / 7 / 9 / J / Q / K 的刻子 + 将牌：+16。杠子同样触发。</p>
+                    <p class="acc-example">示例1：♠A♠A♠A + ♦A♦A♦A + ♥3♥3♥3 + ♠7♠7♠7 + 将牌。</p>
+                    <p class="acc-example">示例2：♠A♠A♠A + ♦3♦3♦3 + ♥9♥9♥9 + ♠K♠K♠K + 将牌。</p>
+                    <details class="acc acc-sub2">
+                      <summary>四幺混刻 +24</summary>
+                      <div class="acc-body">
+                        <p>四副限定点数的刻子分别属于四种花色 + 将牌：+24。</p>
+                        <p class="acc-example">示例1：♠A♠A♠A + ♦3♦3♦3 + ♥7♥7♥7 + ♣9♣9♣9 + 将牌。</p>
+                        <p class="acc-example">示例2：♠A♠A♠A + ♦3♦3♦3 + ♥9♥9♥9 + ♣Q♣Q♣Q♣Q + 将牌。</p>
+                      </div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>一色混刻 +36</summary>
+                      <div class="acc-body">
+                        <p>四副限定点数的刻子全部属于同一种颜色 + 将牌：+36。</p>
+                        <p class="acc-example">示例1：♠A♠A♠A + ♠7♠7♠7♠7 + ♣7♣7♣7 + ♠9♠9♠9♠9 + 将牌。</p>
+                        <p class="acc-example">示例2：♠A♠A♠A + ♠3♠3♠3 + ♠J♠J♠J + ♠K♠K♠K♠K + 将牌。</p>
+                      </div>
+                    </details>
+                  </div>
+                </details>
+                <details class="acc acc-sub2">
                   <summary>双对和 +16</summary>
                   <div class="acc-body">
                     <p>两幅相同点数的刻子 + 另外两幅相同点数的刻子 + 将牌：+16。</p>
@@ -3954,6 +3978,31 @@ function starScorePattern(tiles, melds, seat, dealer){
   if (jiejie && (!best || jiejie.bonus > best.bonus)) best = jiejie;
   return best;
 }
+function mixedTerminalTripletScorePattern(tiles, melds){
+  const allowed = new Set([14, 3, 7, 9, 11, 12, 13]);
+  let best = null;
+  for (const d of patternGroupDecomps(tiles, melds)){
+    if (!d.groups || d.groups.length !== 4) continue;
+    const info = [];
+    let ok = true;
+    for (const g of d.groups){
+      const ti = xingTripletInfo(g);
+      if (!ti || !allowed.has(ti.rank)){ ok = false; break; }
+      const gt = g.tiles || g;
+      info.push({ rank:ti.rank, suit:gt[0].suit, color:suitColor(gt[0].suit) });
+    }
+    if (!ok) continue;
+    if (new Set(info.map(x => x.color)).size === 1){
+      return { id:'yisemunke', name:'一色混刻', bonus:36 };
+    }
+    if (new Set(info.map(x => x.suit)).size === 4){
+      if (!best || best.bonus < 24) best = { id:'siyaomunke', name:'四幺混刻', bonus:24 };
+    } else if (!best){
+      best = { id:'munyaoke', name:'混幺刻', bonus:16 };
+    }
+  }
+  return best;
+}
 function dragonStreetScorePattern(tiles, melds){
   const all = (tiles || []).slice();
   for (const m of (melds || [])){
@@ -4236,6 +4285,7 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   const doubleDragon = doubleDragonScorePattern(tiles, melds);
   const sevenPairs = sevenPairsScorePattern(tiles, melds, winTile);
   const dragonStreet = dragonStreetScorePattern(tiles, melds);
+  const mixedTerminalTriplet = mixedTerminalTripletScorePattern(tiles, melds);
   const sp = allowSpecial ? specialScorePattern(tiles, melds) : null;
   let base = (star && (!he || star.bonus > he.bonus)) ? star : he;
   if (pi && (!base || pi.bonus > base.bonus)) base = pi;
@@ -4247,6 +4297,7 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   if (doubleDragon && (!base || doubleDragon.bonus > base.bonus)) base = doubleDragon;
   if (sevenPairs && (!base || sevenPairs.bonus > base.bonus)) base = sevenPairs;
   if (dragonStreet && (!base || dragonStreet.bonus > base.bonus)) base = dragonStreet;
+  if (mixedTerminalTriplet && (!base || mixedTerminalTriplet.bonus > base.bonus)) base = mixedTerminalTriplet;
   if (sp && (!base || sp.bonus > base.bonus)) return { special:sp, basePattern:null, he };
   return { special:null, basePattern:base, he };
 }
@@ -11413,7 +11464,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, fourSameSequenceScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, dragonStreetScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, fourSameSequenceScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, dragonStreetScorePattern, mixedTerminalTripletScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
