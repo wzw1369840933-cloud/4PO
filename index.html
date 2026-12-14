@@ -3106,6 +3106,14 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2">
+                  <summary>皇家同花顺 +24</summary>
+                  <div class="acc-body">
+                    <p>同花色的 10JQKA + 三组其他牌型：+24。判定、和牌、加成与惩罚参考百老汇。</p>
+                    <p class="acc-example">示例：♠10♠J♠Q♠K♠A + ♣2♣3♣4 + ♥7♥7♥7 + ♦7♦8♦9。</p>
+                    <p class="acc-example">听牌示例：手牌 ♠10♠J♠Q♠K♠A + ♣2♣3；鸣牌 ♥777 + ♦789；听 ♣A / ♠A / ♣4 / ♠4。</p>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -4465,6 +4473,8 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   const star = starScorePattern(tiles, melds, seat, dealer);
   const pi = ((!melds || melds.length === 0) && isPiWinningTiles(tiles))
     ? { id:'pi', name:'圆周率', bonus:12, pi:true } : null;
+  const royal = isRoyalWinningTiles(tiles, melds)
+    ? { id:'royalflush', name:'皇家同花顺', bonus:24 } : null;
   const broadway = isBroadwayWinningTiles(tiles, melds)
     ? { id:'broadway', name:'百老汇', bonus:12 } : null;
   const doublePair = doublePairScorePattern(tiles, melds);
@@ -4482,6 +4492,7 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   let base = (star && (!he || star.bonus > he.bonus)) ? star : he;
   if (pi && (!base || pi.bonus > base.bonus)) base = pi;
   if (broadway && (!base || broadway.bonus > base.bonus)) base = broadway;
+  if (royal && (!base || royal.bonus >= base.bonus)) base = royal;
   if (doublePair && (!base || doublePair.bonus > base.bonus)) base = doublePair;
   if (fanKong && (!base || fanKong.bonus > base.bonus)) base = fanKong;
   if (connectedKong && (!base || connectedKong.bonus > base.bonus)) base = connectedKong;
@@ -4528,7 +4539,7 @@ function findThreeValidGroups(tiles){
   };
   return dfs(tiles, 3, []);
 }
-function findBroadwayGroups(tiles, melds){
+function findBroadwayGroups(tiles, melds, requireSameSuit){
   const all = (tiles || []).slice();
   for (const m of (melds || [])){
     let mt = Array.isArray(m) ? m : (m && m.tiles ? m.tiles : []);
@@ -4548,6 +4559,7 @@ function findBroadwayGroups(tiles, melds){
     }
     for (const t of coreChoices[idx]){
       if (used.has(t.id)) continue;
+      if (requireSameSuit && core.length && t.suit !== core[0].suit) continue;
       used.add(t.id);
       const out = choose(idx + 1, core.concat([t]));
       if (out) return out;
@@ -4559,6 +4571,9 @@ function findBroadwayGroups(tiles, melds){
 }
 function isBroadwayWinningTiles(tiles, melds){
   return !!findBroadwayGroups(tiles, melds);
+}
+function isRoyalWinningTiles(tiles, melds){
+  return !!findBroadwayGroups(tiles, melds, true);
 }
 function detectBroadwayYi(p, groups, core){
   const out = [];
@@ -8137,8 +8152,9 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const resolvedScorePattern = resolveScorePattern(winHand, p.melds, seat === 0, seat, dealerSeat, winTile);
   const special = resolvedScorePattern.special;
   const basePattern = resolvedScorePattern.basePattern;
-  const broadwayInfoEarly = (basePattern && basePattern.id === 'broadway')
-    ? findBroadwayGroups(winHand, p.melds) : null;
+  const isRoyalBase = !!(basePattern && basePattern.id === 'royalflush');
+  const broadwayInfoEarly = (basePattern && (basePattern.id === 'broadway' || isRoyalBase))
+    ? findBroadwayGroups(winHand, p.melds, isRoyalBase) : null;
   // 和牌张是否靠同色替代完成（也是同色和牌惩罚 -25% 的判定）
   const handBeforeWin = p.hand.filter(t => !(winTile && t.id === winTile.id));
   const sameColorWin = !!(winTile && !isNormalTile(handBeforeWin, p.melds.length, winTile));
@@ -8165,7 +8181,8 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   let diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);  const publicWin = !!opts.publicGold;
   const allRenheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin, winHand, winTile, opts);
   const isPi = !!(basePattern && basePattern.id === 'pi');
-  const isBroadway = !!(basePattern && basePattern.id === 'broadway');
+  const isRoyal = !!(basePattern && basePattern.id === 'royalflush');
+  const isBroadway = !!(basePattern && (basePattern.id === 'broadway' || isRoyal));
   const isSevenPairs = !!(basePattern && ['qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
   if (isSevenPairs){
     diliYaku = diliYaku.filter(y => y.id !== 'ankanTriplet' && y.id !== 'raiseKong');
@@ -8177,7 +8194,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     jokerBonus = { pct:sj.pct, parts:sj.parts };
   }
   const piAllowedYi = isPi ? detectPiYi(p, winHand) : [];
-  const broadwayInfo = isBroadway ? findBroadwayGroups(winHand, p.melds) : null;
+  const broadwayInfo = isBroadway ? findBroadwayGroups(winHand, p.melds, isRoyal) : null;
   const broadwayYi = broadwayInfo ? detectBroadwayYi(p, broadwayInfo.groups, broadwayInfo.core) : [];
   const broadwayXing = broadwayInfo ? detectBroadwayXing(p, winHand, seat, dealerSeat, broadwayInfo.groups) : [];
   const sevenYi = isSevenPairs ? detectSevenPairsYi(p, sevenInfo) : [];
@@ -11263,10 +11280,11 @@ function calcPtWinScore(tsumo, ctx){
   const special = resolvedPtScore.special;
   const basePattern = resolvedPtScore.basePattern;
   const isPi = !!(basePattern && basePattern.id === 'pi');
-  const isBroadway = !!(basePattern && basePattern.id === 'broadway');
+  const isRoyal = !!(basePattern && basePattern.id === 'royalflush');
+  const isBroadway = !!(basePattern && (basePattern.id === 'broadway' || isRoyal));
   const isSevenPairs = !!(basePattern && ['qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
   const sevenInfo = isSevenPairs ? basePattern.info : null;
-  const broadwayInfo = isBroadway ? findBroadwayGroups(ptHand, ptMelds) : null;
+  const broadwayInfo = isBroadway ? findBroadwayGroups(ptHand, ptMelds, isRoyal) : null;
   let joker = calcJokerBonus(ptHand, melds);
   if (isSevenPairs) joker = sevenPairsJokerBonus(sevenInfo);
   const hits = selectWinPatterns(matchWinPatterns(ctx));
@@ -11659,7 +11677,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, fourSameSequenceScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, sevenPairsWenInfo, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, qingQuanYaoScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, fourSameSequenceScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, sevenPairsWenInfo, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, qingQuanYaoScorePattern, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, isRoyalWinningTiles, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
