@@ -207,6 +207,30 @@
     50% { box-shadow: 0 0 16px rgba(255,0,0,.95); }
   }
   #pt-left { width: 430px; flex: 0 0 430px; }
+  .pt-seat-row {
+    flex: 0 0 auto;
+    display: flex; gap: 8px;
+    margin-top: 10px;
+  }
+  .pt-seat-btn {
+    flex: 1 1 0;
+    height: 40px;
+    border: 2px solid #a97f43;
+    border-radius: 10px;
+    background: #fff8e8;
+    color: #5a3518;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease, transform .12s ease;
+  }
+  .pt-seat-btn:hover { background: #f4e3be; }
+  .pt-seat-btn:active { transform: translateY(1px); }
+  .pt-seat-btn.active {
+    background: #a97f43;
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(74,44,16,.28) inset;
+  }
   #pt-cards {
     flex: 1 1 auto; overflow-y: auto; padding: 2px;
     display: grid; grid-template-columns: repeat(7, 1fr);
@@ -1960,8 +1984,14 @@
     <div id="pattern-stage">
       <div id="pt-left" class="pt-box">
         <div class="pt-title">选牌栏</div>
-        <div id="pt-hint" class="pt-note pt-left-note">单击左侧牌加入手牌；双击左侧牌选择鸣牌；双击手牌或鸣牌组退回；测试中你视为庄家</div>
+        <div id="pt-hint" class="pt-note pt-left-note">单击左侧牌加入手牌；双击左侧牌选择鸣牌；双击手牌或鸣牌组退回；下方按钮切换座位</div>
         <div id="pt-cards"></div>
+        <div class="pt-seat-row" id="pt-seat-row">
+          <button class="pt-seat-btn active" data-seat="0">庄</button>
+          <button class="pt-seat-btn" data-seat="1">下</button>
+          <button class="pt-seat-btn" data-seat="2">对</button>
+          <button class="pt-seat-btn" data-seat="3">上</button>
+        </div>
       </div>
       <div id="pt-center">
         <div id="pt-table">
@@ -10661,6 +10691,7 @@ let patternPaletteBuilt = false;
 let ptTypes = [], ptPaletteEls = {}, ptCounts = {};
 let ptHand = [], ptMelds = [], ptMeldOptions = [], ptTileSeq = 500000, ptClickTimer = null;
 let ptLastHandTileId = null, ptLastWinCtx = null, ptLastWinTsumo = false;
+let ptSeat = 0;
 let ptDoraYang = 0, ptDoraYin = 0, ptHandYang = 0, ptHandYin = 0, ptDoraBuilt = false, ptSelfReliance = false, ptVoidChampion = false, ptOpenHandOn = false, ptOpenHandPct = 200;
 let ptLuck = {};
 let ptDili = { triple:0, kong:0, king:0, qianlong:false, xiejia:0 };
@@ -11183,6 +11214,25 @@ function ptSetHint(text){
   const note = document.querySelector('#pt-hint');
   if (note) note.textContent = text;
 }
+function ptUpdateSeatUI(){
+  if (typeof document.querySelectorAll !== 'function') return;
+  document.querySelectorAll('.pt-seat-btn').forEach(btn => {
+    const seat = Number(btn.getAttribute('data-seat')) || 0;
+    btn.classList.toggle('active', seat === ptSeat);
+  });
+}
+function ptSetSeat(relative){
+  ptSeat = ((Number(relative) || 0) % 4 + 4) % 4;
+  if (ptRenhe) ptRenhe.dealer = ptSeat === 0 ? 1 : 0;
+  ptUpdateSeatUI();
+  if (typeof updatePtRenheUI === 'function') updatePtRenheUI();
+  if (ptLastWinCtx){
+    const winTile = ptLastWinCtx.winTile || null;
+    ptLastWinCtx = buildPatternContext(ptHand, ptMelds, { winTile, isTsumo:ptLastWinTsumo, seat:ptSeat, dealerSeat:0 });
+    if (typeof renderPtWinScore === 'function') renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
+  }
+  ptRefresh();
+}
 function ptAddToHand(type){
   if (!ptCanAddHand()){ ptSetHint('手牌已满（手牌 + 鸣牌共 14 张）'); return; }
   const key = ptKey(type.suit, type.rank);
@@ -11481,12 +11531,13 @@ function ptShowWin(tsumo){
   if (title) title.textContent = tsumo ? '🎉 自摸和牌！' : '🎉 和牌成功！';
   const sub = document.getElementById('pt-win-sub');
   const winTile = ptHand.find(t => t.id === ptLastHandTileId) || null;
-  const ptResolvedScore = resolveScorePattern(ptHand, ptMelds, true, 0, 0, winTile);
+  const ptResolvedScore = resolveScorePattern(ptHand, ptMelds, true, ptSeat, 0, winTile);
   const ptSpecial = ptResolvedScore.special;
   const ptBasePattern = ptResolvedScore.basePattern;
   const ptTypeName = ptSpecial ? ('得分牌型 · ' + ptSpecial.name)
     : (ptBasePattern && ptBasePattern.id !== 'he' ? ('得分牌型 · ' + ptBasePattern.name) : '标准型（4 面子 + 1 将）');
-  if (sub) sub.textContent = '和牌类型：' + ptTypeName + ' · ' + (tsumo ? '自摸' : '和牌') + ' · 手牌 ' + ptHand.length + ' 张 / 鸣牌 ' + ptMelds.length + ' 组';
+  const seatNames = ['庄', '下', '对', '上'];
+  if (sub) sub.textContent = '和牌类型：' + ptTypeName + ' · ' + (tsumo ? '自摸' : '和牌') + ' · 座位 ' + seatNames[ptSeat] + ' · 手牌 ' + ptHand.length + ' 张 / 鸣牌 ' + ptMelds.length + ' 组';
   const handEl = document.getElementById('pt-win-hand');
   if (handEl){
     handEl.innerHTML = '';
@@ -11509,7 +11560,7 @@ function ptShowWin(tsumo){
     }
   }
   ptLastWinTsumo = !!tsumo;
-  ptLastWinCtx = buildPatternContext(ptHand, ptMelds, { winTile, isTsumo:tsumo, seat:0, dealerSeat:0 });
+  ptLastWinCtx = buildPatternContext(ptHand, ptMelds, { winTile, isTsumo:tsumo, seat:ptSeat, dealerSeat:0 });
   renderPtWinScore(tsumo, ptLastWinCtx);
   renderPtWinPatterns(matchWinPatterns(ptLastWinCtx));
   document.getElementById('pt-win-modal').classList.remove('hidden');
@@ -11521,7 +11572,7 @@ function calcPtWinScore(tsumo, ctx){
     const how = kind.includes('暗杠') ? 'ankan' : kind.includes('补杠') ? 'kakan' : (norm.type === 'kong' ? 'minkan' : '');
     return { type:norm.type, tiles:m.tiles, sub:norm.sub, how };
   });
-  const resolvedPtScore = resolveScorePattern(ptHand, ptMelds, true, 0, 0, ctx.winTile || null);
+  const resolvedPtScore = resolveScorePattern(ptHand, ptMelds, true, ptSeat, 0, ctx.winTile || null);
   const special = resolvedPtScore.special;
   const basePattern = resolvedPtScore.basePattern;
   const isPi = !!(basePattern && basePattern.id === 'pi');
@@ -11545,9 +11596,9 @@ function calcPtWinScore(tsumo, ctx){
   })();
   const autoXing = (() => {
     const yaku = isPi ? []
-      : (broadwayInfo ? detectBroadwayXing({ melds }, ptHand, 0, 0, broadwayInfo.groups)
+      : (broadwayInfo ? detectBroadwayXing({ melds }, ptHand, ptSeat, 0, broadwayInfo.groups)
         : (isSevenPairs ? detectSevenPairsXing(sevenInfo)
-          : (isYuanyang ? [] : [...detectXingYaku({ melds }, ptHand, 0, 0), ...detectRenheShapeYaku({ melds }, ptHand)])));
+          : (isYuanyang ? [] : [...detectXingYaku({ melds }, ptHand, ptSeat, 0), ...detectRenheShapeYaku({ melds }, ptHand)])));
     return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
   })();
   const winTile = ctx.winTile || null;
@@ -11822,6 +11873,8 @@ function ptReset(){
   ptLuck = {};
   ptDili = { triple:0, kong:0, king:0, qianlong:false, xiejia:0 };
   ptRenhe = { noHelp:false, unrivaled:false, guoshi:false, beggar:false, godson:false, three:false, backwater:false, ippatsu:false, godfather:false, dealer:1, loss:0 };
+  ptSeat = 0;
+  ptUpdateSeatUI();
   ptSanjie = { qibing:false, streetClear:false, streetRat:false, fearless:false, streetKing:false, sitting:0 };
   ptFengxue = { lastCopy:false, oneMissing:false, fisher:false, pushBoat:false, singleWait:false, goldenHook:false, flowerHome:false, pluckFlower:false, kongBloom:false, flowersTogether:false, contest:0, flowerLong:0, riverFish:false, riverGold:false, seaMoon:false, mistFlower:false, sima:false, goldCaptain:false, soloShow:false, sixteenPalanquin:false, coldFishing:false, deadTreeBloom:false };
 
@@ -11842,7 +11895,7 @@ function ptReset(){
   for (const t of ptTypes) ptCounts[ptKey(t.suit, t.rank)] = 4;
   ptCloseMeldWindow();
   ptHideWin();
-  ptSetHint('单击左侧牌加入手牌；双击左侧牌选择鸣牌；双击手牌或鸣牌组退回；测试中你视为庄家');
+  ptSetHint('单击左侧牌加入手牌；双击左侧牌选择鸣牌；双击手牌或鸣牌组退回；下方按钮切换座位');
   ptRefresh();
 }
 function enterSingleGame(){
@@ -11911,6 +11964,12 @@ document.getElementById('pt-ron-btn').addEventListener('click', () => ptShowWin(
 document.getElementById('pt-tsumo-btn').addEventListener('click', () => ptShowWin(true));
 document.getElementById('pt-meld-cancel').addEventListener('click', ptCloseMeldWindow);
 document.getElementById('pt-win-close').addEventListener('click', ptHideWin);
+if (typeof document.querySelectorAll === 'function'){
+  document.querySelectorAll('.pt-seat-btn').forEach(btn => {
+    btn.addEventListener('click', () => ptSetSeat(Number(btn.getAttribute('data-seat')) || 0));
+  });
+}
+ptUpdateSeatUI();
 
 // 暴露给自动化测试 / 调试（不影响正常游玩）
 window.__game = {
