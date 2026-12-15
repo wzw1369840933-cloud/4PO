@@ -3874,6 +3874,7 @@ function yuanyangInfo(tiles, melds, winTile){
     else if (m && m.tiles) all.push(...m.tiles);
   }
   if (all.length !== 14 || all.some(isJoker)) return null;
+  const concealedSuits = new Set((tiles || []).filter(t => !isJoker(t)).map(t => t.suit));
   const cands = YUANYANG_GROUP_DEFS.map(def => yuanyangGroupCandidates(all, def.ranks));
   if (cands.some(xs => !xs.length)) return null;
   let best = null;
@@ -3906,7 +3907,7 @@ function yuanyangInfo(tiles, melds, winTile){
     const sameColorGroupCount = groups.filter(g => new Set(g.map(t => t.suit)).size > 1).length;
     const pairExact = pair[0].suit === pair[1].suit;
     const basic = !!(winTile && pairExact && pair.some(t => t.id === winTile.id));
-    const missing = kind === '鸳鸯' && pairExact && (pairType === '7,8' || pairType === '8,11');
+    const missing = kind === '鸳鸯' && concealedSuits.size === 3;
     const bonus = kind === '苦命鸳鸯' ? 36 : 24;
     const rank = bonus * 1000 + (basic ? 100 : 0) + (missing ? 10 : 0) - sameColorGroupCount;
     if (!best || rank > best.rank){
