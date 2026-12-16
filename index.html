@@ -3191,13 +3191,13 @@
                 <details class="acc acc-sub2">
                   <summary>组合龙 +36</summary>
                   <div class="acc-body">
-                    <p>2 种颜色严格按 246 / 357 / 810Q / 9JK，每种颜色恰好使用两个序列，+ 与 2 和 K 颜色各不同的 AA 或两张王牌将牌：+36。地利不计暗刻；意只计全齐、缺一、门前清、基本功（不计清一色）；不计型；同色惩罚参考鸳鸯。</p>
+                    <p>2 种颜色严格按 246 / 357 / 810Q / 9JK，每种颜色恰好使用两个序列，+ AA 或两张王牌将牌：+36。2 与 K 异色时 AA 需异色；2 与 K 同色时 AA 需为相反颜色。AA 将牌本身不计同色和牌惩罚；同色和牌惩罚与同色惩罚只看四副序列是否使用同色牌型。地利不计暗刻；意只计全齐、缺一、门前清、基本功（不计清一色）；不计型；同色惩罚参考鸳鸯。</p>
                     <p class="acc-example">示例1：♠246 + ♥357 + ♣810Q + ♥9JK + ♥A♣A。</p>
                     <p class="acc-example">示例2：♠246 + ♥3♦5♥7 + ♥810Q + ♣9JK + ♥A♥A。</p>
                     <details class="acc acc-sub2">
                       <summary>武装龙 +48</summary>
                       <div class="acc-body">
-                        <p>4 种花色严格按 246 / 357 / 810Q / 9JK，每种花色恰好使用一个序列，+ 与 2 和 K 颜色各不同的 AA 或两张王牌将牌：+48。地利不计暗刻；意只计全齐、缺一、门前清、基本功（不计清一色）；不计型；同色惩罚参考鸳鸯。</p>
+                        <p>4 种花色严格按 246 / 357 / 810Q / 9JK，每种花色恰好使用一个序列，+ AA 或两张王牌将牌：+48。2 与 K 异色时 AA 需异色；2 与 K 同色时 AA 需为相反颜色。AA 将牌本身不计同色和牌惩罚；同色和牌惩罚与同色惩罚只看四副序列是否使用同色牌型。地利不计暗刻；意只计全齐、缺一、门前清、基本功（不计清一色）；不计型；同色惩罚参考鸳鸯。</p>
                         <p class="acc-example">示例1：♠246 + ♥357 + ♦810Q + ♣9JK + ♦A♦A。</p>
                         <p class="acc-example">示例2：♦246 + ♣357 + ♠810Q + ♥9JK + ♠A♣A。</p>
                       </div>
@@ -3915,11 +3915,17 @@ function longDragonInfo(tiles, melds, winTile){
     const pairJoker = pair.every(isJoker);
     let pairExact = false;
     if (!pairJoker){
+      if (pair.some(isJoker)) return;
       if (!pair.every(t => t.rank === 14)) return;
       const c2 = suitColor(chosen[0].find(t => t.rank === 2).suit);
       const cK = suitColor(chosen[3].find(t => t.rank === 13).suit);
       const ca = suitColor(pair[0].suit), cb = suitColor(pair[1].suit);
-      if (!((ca !== c2 && cb !== cK) || (cb !== c2 && ca !== cK))) return;
+      if (c2 !== cK){
+        if (ca === cb) return;
+      } else {
+        const opposite = c2 === 'black' ? 'red' : 'black';
+        if (ca !== opposite || cb !== opposite) return;
+      }
       pairExact = pair[0].suit === pair[1].suit;
     }
     const groupColors = chosen.map(g => suitColor(g[0].suit));
@@ -4029,6 +4035,7 @@ function yuanyangInfo(tiles, melds, winTile){
     const pairJoker = pair.every(isJoker);
     let pairType = 'joker';
     if (!pairJoker){
+      if (pair.some(isJoker)) return;
       if (suitColor(pair[0].suit) !== suitColor(pair[1].suit)) return;
       const pr = pair.map(t => t.rank).sort((a,b) => a-b);
       pairType = pr.join(',');
@@ -8541,6 +8548,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const isBroadway = !!(basePattern && (basePattern.id === 'broadway' || isRoyal));
   const isSevenPairs = !!(basePattern && ['qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
   const isYuanyang = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
+  const isLongDragon = !!(basePattern && ['zuhelong','wuzhuanglong'].includes(basePattern.id));
   if (isSevenPairs){
     diliYaku = diliYaku.filter(y => y.id !== 'ankanTriplet' && y.id !== 'raiseKong');
     diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);
@@ -8579,7 +8587,9 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
           ? [...renheYaku, ...sanjieYaku, ...fengxueYaku, ...yuanyangYi].reduce((a, y) => a + y.score, 0)
           : allRenheYaku.reduce((a, y) => a + y.score, 0))));
   const baseScore = special ? special.bonus : (basePattern ? basePattern.bonus : 4);
-  const scoreSameColorWin = (special || isPi || isBroadway || isYuanyang) ? false : (isSevenPairs ? !!(sevenInfo && sevenInfo.sameColor) : sameColorWin);
+  const scoreSameColorWin = (special || isPi || isBroadway) ? false
+    : (isSevenPairs ? !!(sevenInfo && sevenInfo.sameColor)
+      : (isYuanyang ? (isLongDragon ? !!(yyInfo && yyInfo.sameColorGroupCount > 0) : false) : sameColorWin));
   const scoreSelfGroups = (special || isPi || isBroadway || isSevenPairs || isYuanyang) ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
   const customSelfColorCount = isYuanyang ? yyInfo.sameColorGroupCount : 0;
   const scoreOtherGroups = otherGroups;
@@ -11675,6 +11685,7 @@ function calcPtWinScore(tsumo, ctx){
   const isBroadway = !!(basePattern && (basePattern.id === 'broadway' || isRoyal));
   const isSevenPairs = !!(basePattern && ['qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
   const isYuanyang = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
+  const isLongDragon = !!(basePattern && ['zuhelong','wuzhuanglong'].includes(basePattern.id));
   const sevenInfo = isSevenPairs ? basePattern.info : null;
   const yyInfo = isYuanyang ? basePattern.info : null;
   const broadwayInfo = isBroadway ? findBroadwayGroups(ptHand, ptMelds, isRoyal) : null;
@@ -11700,7 +11711,9 @@ function calcPtWinScore(tsumo, ctx){
   const handBefore = winTile ? ptHand.filter(t => t.id !== winTile.id) : ptHand.slice();
   const sameColorWin = !!(winTile && !isNormalTile(handBefore, ptMelds.length, winTile));
   const selfGroups = countSameColorGroups(ptMelds);
-  const scoreSameColorWin = (special || isPi || isBroadway || isYuanyang) ? false : (isSevenPairs ? !!(sevenInfo && sevenInfo.sameColor) : sameColorWin);
+  const scoreSameColorWin = (special || isPi || isBroadway) ? false
+    : (isSevenPairs ? !!(sevenInfo && sevenInfo.sameColor)
+      : (isYuanyang ? (isLongDragon ? !!(yyInfo && yyInfo.sameColorGroupCount > 0) : false) : sameColorWin));
   const scoreSelfGroups = (special || isPi || isBroadway || isSevenPairs || isYuanyang) ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
   const base = special ? special.bonus : (basePattern ? basePattern.bonus : 4);
   let autoDili = ptAutoDili();
