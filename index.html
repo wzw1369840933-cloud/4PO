@@ -12081,14 +12081,20 @@ function collectBootFontUrls(){
 }
 function bootPreloadImages(urls, report){
   if (!urls.length) return Promise.resolve();
-  let done = 0;
-  return Promise.all(urls.map(url => new Promise((resolve, reject) => {
+  let done = 0, next = 0;
+  const loadOne = url => new Promise((resolve, reject) => {
     const img = new Image();
     let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('图片加载超时：' + url));
+    }, 30000);
     const ok = () => {
       if (settled) return;
       settled = true;
-      const finish = () => { done++; report(done / urls.length); resolve(); };
+      clearTimeout(timer);
+      const finish = () => resolve();
       if (img.decode) img.decode().then(finish, finish);
       else finish();
     };
@@ -12096,18 +12102,51 @@ function bootPreloadImages(urls, report){
     img.onerror = () => {
       if (settled) return;
       settled = true;
+      clearTimeout(timer);
       reject(new Error('图片加载失败：' + url));
     };
     img.decoding = 'async';
     img.src = url;
-  })));
+  });
+  const worker = async () => {
+    while (next < urls.length){
+      const url = urls[next++];
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++){
+        try {
+          await loadOne(url);
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < 2) await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
+        }
+      }
+      if (lastErr) throw lastErr;
+      done++;
+      report(done / urls.length);
+    }
+  };
+  return Promise.all([worker(), worker(), worker(), worker()]);
+}
+async function bootFetchBlob(url, label){
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++){
+    try {
+      const res = await fetch(url, { cache: 'force-cache' });
+      if (!res.ok) throw new Error(label + '加载失败：' + url);
+      return await res.blob();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 2) await new Promise(r => setTimeout(r, 300 * (attempt + 1)));
+    }
+  }
+  throw lastErr || new Error(label + '加载失败：' + url);
 }
 async function bootPreloadFonts(urls){
   if (!urls.length) return;
   await Promise.all(urls.map(async url => {
-    const res = await fetch(url, { cache: 'force-cache' });
-    if (!res.ok) throw new Error('字体加载失败：' + url);
-    await res.blob();
+    await bootFetchBlob(url, '字体');
   }));
   if (document.fonts && document.fonts.load){
     await document.fonts.load('20px CountdownFont');
@@ -12120,9 +12159,7 @@ function bootPreloadAudio(urls, report){
   const worker = async () => {
     while (next < urls.length){
       const url = urls[next++];
-      const res = await fetch(url, { cache: 'force-cache' });
-      if (!res.ok) throw new Error('音效加载失败：' + url);
-      const blob = await res.blob();
+      const blob = await bootFetchBlob(url, '音效');
       const objectUrl = URL.createObjectURL(blob);
       preloadedAudioBlobUrls.push(objectUrl);
       const audio = new Audio(objectUrl);
