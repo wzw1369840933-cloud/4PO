@@ -12081,6 +12081,19 @@ function collectBootFontUrls(){
 }
 function bootPreloadImages(urls, report){
   if (!urls.length) return Promise.resolve();
+  if (location.protocol === 'file:') return bootPreloadImagesByElement(urls, report);
+  let done = 0, next = 0;
+  const worker = async () => {
+    while (next < urls.length){
+      const url = urls[next++];
+      await bootFetchBlob(url, '图片');
+      done++;
+      report(done / urls.length);
+    }
+  };
+  return Promise.all([worker(), worker(), worker()]);
+}
+function bootPreloadImagesByElement(urls, report){
   let done = 0, next = 0;
   const loadOne = url => new Promise((resolve, reject) => {
     const img = new Image();
@@ -12090,7 +12103,7 @@ function bootPreloadImages(urls, report){
       settled = true;
       reject(new Error('图片加载超时：' + url));
     }, 30000);
-    const ok = () => {
+    img.onload = () => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -12098,14 +12111,12 @@ function bootPreloadImages(urls, report){
       if (img.decode) img.decode().then(finish, finish);
       else finish();
     };
-    img.onload = ok;
     img.onerror = () => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       reject(new Error('图片加载失败：' + url));
     };
-    img.decoding = 'async';
     img.src = url;
   });
   const worker = async () => {
@@ -12119,7 +12130,7 @@ function bootPreloadImages(urls, report){
           break;
         } catch (err) {
           lastErr = err;
-          if (attempt < 2) await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
+          if (attempt < 2) await new Promise(r => setTimeout(r, 300 * (attempt + 1)));
         }
       }
       if (lastErr) throw lastErr;
@@ -12127,27 +12138,30 @@ function bootPreloadImages(urls, report){
       report(done / urls.length);
     }
   };
-  return Promise.all([worker(), worker(), worker(), worker()]);
+  return Promise.all([worker(), worker(), worker()]);
 }
 async function bootFetchBlob(url, label){
   let lastErr = null;
-  for (let attempt = 0; attempt < 3; attempt++){
+  const waits = [0, 500, 1200, 2500, 5000];
+  for (let attempt = 0; attempt < waits.length; attempt++){
     try {
       const res = await fetch(url, { cache: 'force-cache' });
       if (!res.ok) throw new Error(label + '加载失败：' + url);
       return await res.blob();
     } catch (err) {
       lastErr = err;
-      if (attempt < 2) await new Promise(r => setTimeout(r, 300 * (attempt + 1)));
+      if (attempt < waits.length - 1 && waits[attempt + 1]) await new Promise(r => setTimeout(r, waits[attempt + 1]));
     }
   }
   throw lastErr || new Error(label + '加载失败：' + url);
 }
 async function bootPreloadFonts(urls){
   if (!urls.length) return;
-  await Promise.all(urls.map(async url => {
-    await bootFetchBlob(url, '字体');
-  }));
+  if (location.protocol !== 'file:'){
+    await Promise.all(urls.map(async url => {
+      await bootFetchBlob(url, '字体');
+    }));
+  }
   if (document.fonts && document.fonts.load){
     await document.fonts.load('20px CountdownFont');
     await document.fonts.ready;
@@ -12155,6 +12169,7 @@ async function bootPreloadFonts(urls){
 }
 function bootPreloadAudio(urls, report){
   if (!urls.length) return Promise.resolve();
+  if (location.protocol === 'file:') return bootPreloadAudioByElement(urls, report);
   let next = 0, done = 0;
   const worker = async () => {
     while (next < urls.length){
@@ -12170,6 +12185,35 @@ function bootPreloadAudio(urls, report){
       done++;
       report(done / urls.length);
     }
+  };
+  return Promise.all([worker(), worker(), worker()]);
+}
+function bootPreloadAudioByElement(urls, report){
+  let next = 0, done = 0;
+  const loadOne = url => new Promise((resolve, reject) => {
+    const audio = new Audio();
+    let settled = false;
+    audio.preload = 'auto';
+    const ok = () => {
+      if (settled) return;
+      settled = true;
+      registerAudio(audio);
+      preloadedAudioCache.set(url, audio);
+      done++;
+      report(done / urls.length);
+      resolve();
+    };
+    audio.addEventListener('canplaythrough', ok, { once: true });
+    audio.addEventListener('error', () => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('音效加载失败：' + url));
+    }, { once: true });
+    audio.src = url;
+    audio.load();
+  });
+  const worker = async () => {
+    while (next < urls.length) await loadOne(urls[next++]);
   };
   return Promise.all([worker(), worker(), worker()]);
 }
