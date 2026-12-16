@@ -3376,7 +3376,7 @@
         </ul>
         <p>加完整数后如果为负，所有乘除反向。</p>
         <p><b>负分</b>：荣和时和牌方付给放铳方；自摸时和牌方平均付给其他三家，余数给庄家；和牌方是庄家则余数给对家。</p>
-        <p><b>例</b>：4 个同色杠 = 先 +16+32，再 ×4×8。当前同色牌型/杠按鸣牌区统计；暗手同色组等牌型分解接入后计入。</p>
+        <p><b>例</b>：4 个同色杠 = 先 +16+32，再 ×4×8。自己同色惩罚按鸣牌区 + 手牌区统计（手牌区按和牌分解的同色面子 / 同色将牌计入）；放铳方同色惩罚仍只按放铳方鸣牌区统计。</p>
 
         <h3>尚未实装（后续版本）</h3>
         <p>万能牌、公池、摸牌规则③④、直接获胜牌型、多人模式；牌型可能性栏 / 状态栏 / 聊天栏目前仍是占位。</p>
@@ -6219,6 +6219,30 @@ function countSameColorGroups(melds){
   }
   return { patternCount, kongCount, total: patternCount + kongCount };
 }
+function countOwnSameColorGroups(p, groupsOverride){
+  const melds = (p && p.melds) || [];
+  const meldCounts = countSameColorGroups(melds);
+  const out = { patternCount: meldCounts.patternCount, kongCount: meldCounts.kongCount, total: meldCounts.total };
+  if (!groupsOverride || !Array.isArray(groupsOverride.groups)) return out;
+  const meldIds = new Set();
+  for (const m of melds){
+    const mt = Array.isArray(m) ? m : (m.tiles || []);
+    for (const t of mt) meldIds.add(t.id);
+  }
+  for (const g of groupsOverride.groups){
+    if (!Array.isArray(g) || !g.length) continue;
+    if (g.every(t => meldIds.has(t.id))) continue;
+    if (g.length !== 3 && g.length !== 4) continue;
+    if (analyzeSameColorGroup(g).sameColor){
+      if (g.length === 4) out.kongCount++;
+      else out.patternCount++;
+    }
+  }
+  const pair = groupsOverride.pair || [];
+  if (pair.length === 2 && analyzeSameColorGroup(pair).sameColor) out.patternCount++;
+  out.total = out.patternCount + out.kongCount;
+  return out;
+}
 function handHasSameColorPattern(hand, melds){
   if (countSameColorGroups(melds || []).total > 0) return true;
   const tiles = (hand || []).filter(t => !isJoker(t));
@@ -8410,6 +8434,15 @@ function groupKindForCategorySelection(g){
   if (tiles.every(isJoker)) return 'triplet';
   return null;
 }
+function countSameColorInSelection(groups, pair){
+  let count = 0;
+  for (const g of groups || []){
+    const tiles = (g && g.tiles) || g;
+    if (tiles && tiles.length >= 2 && analyzeSameColorGroup(tiles).sameColor) count++;
+  }
+  if (pair && pair.length === 2 && analyzeSameColorGroup(pair).sameColor) count++;
+  return count;
+}
 function selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat){
   const kind = baseCategoryKind(basePattern);
   if (!kind) return null;
@@ -8433,10 +8466,15 @@ function selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat){
       + detectRenheShapeYaku(p, winHand, candidate).reduce((a, y) => a + y.score, 0);
     const primary = kind === 'sequence' ? seq : (kind === 'triplet' ? triplet : 0);
     const secondary = kind === 'sequence' ? triplet : (kind === 'triplet' ? seq : 0);
-    const rank = [primary, total, secondary];
-    if (!best || rank[0] > best.rank[0]
-      || (rank[0] === best.rank[0] && (rank[1] > best.rank[1]
-        || (rank[1] === best.rank[1] && rank[2] > best.rank[2])))){
+    const sameColorCount = countSameColorInSelection(groups, pair);
+    const rank = [primary, -sameColorCount, total, secondary];
+    const better = !best || (() => {
+      for (let i = 0; i < rank.length; i++){
+        if (rank[i] !== best.rank[i]) return rank[i] > best.rank[i];
+      }
+      return false;
+    })();
+    if (better){
       best = { rank, candidate };
     }
   }
@@ -8635,7 +8673,6 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   });
   const patternHits = selectWinPatterns(matchWinPatterns(patternCtx));
   const patternSum = sumWinPatterns(patternHits);
-  const selfGroups = countSameColorGroups(p.melds);
   const otherGroups = (!isTsumo && discarderSeat != null && players[discarderSeat])
     ? countSameColorGroups(players[discarderSeat].melds)
     : null;
@@ -8651,6 +8688,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const categoryOverride = (special || isPi || isBroadway || isSevenPairs || isYuanyang)
     ? null
     : selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat);
+  const selfGroups = countOwnSameColorGroups(p, categoryOverride);
   const allRenheOverride = isBroadway
     ? (broadwayInfoEarly ? broadwayInfoEarly.groups : null)
     : categoryOverride;
@@ -11821,7 +11859,7 @@ function calcPtWinScore(tsumo, ctx){
   const winTile = ctx.winTile || null;
   const handBefore = winTile ? ptHand.filter(t => t.id !== winTile.id) : ptHand.slice();
   const sameColorWin = !!(winTile && !isNormalTile(handBefore, ptMelds.length, winTile));
-  const selfGroups = countSameColorGroups(ptMelds);
+  const selfGroups = countOwnSameColorGroups({ melds: ptMelds }, categoryOverride);
   const scoreSameColorWin = (special || isPi || isBroadway) ? false
     : (isSevenPairs ? !!(sevenInfo && sevenInfo.sameColor)
       : (isYuanyang ? (isLongDragon ? !!(yyInfo && yyInfo.sameColorGroupCount > 0) : false) : sameColorWin));
