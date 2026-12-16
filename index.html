@@ -3034,14 +3034,6 @@
                         <p class="acc-example">示例：♠A♠2♠3 + ♠8♠9♠10 + ♥A♥2♥3 + ♥8♥9♥10 + 将牌。</p>
                       </div>
                     </details>
-                    <details class="acc acc-sub2">
-                      <summary>双子真龙会 +48</summary>
-                      <div class="acc-body">
-                        <p>一种颜色 2 组 A23 与 8910 的顺子 + 将牌：+48。</p>
-                        <p class="acc-example">示例1：♠A♠2♠3 + ♠8♠9♠10 + ♠A♠2♠3 + ♣8♣9♣10 + 将牌。</p>
-                        <p class="acc-example">示例2：♠A♠2♠3 + ♠8♠9♠10 + ♠A♠2♠3 + ♠8♠9♠10 + 将牌。</p>
-                      </div>
-                    </details>
                   </div>
                 </details>
                 <details class="acc acc-sub2">
@@ -3205,6 +3197,14 @@
                         <p class="acc-example">示例2：♦246 + ♣357 + ♠810Q + ♥9JK + ♠A♣A。</p>
                       </div>
                     </details>
+                  </div>
+                </details>
+                <details class="acc acc-sub2">
+                  <summary>一色真龙会 +48</summary>
+                  <div class="acc-body">
+                    <p>一种颜色 2 组 A23 与 8910 的顺子 + 将牌：+48。</p>
+                    <p class="acc-example">示例1：♠A♠2♠3 + ♠8♠9♠10 + ♠A♠2♠3 + ♣8♣9♣10 + 将牌。</p>
+                    <p class="acc-example">示例2：♠A♠2♠3 + ♠8♠9♠10 + ♠A♠2♠3 + ♠8♠9♠10 + 将牌。</p>
                   </div>
                 </details>
               </div>
@@ -4278,7 +4278,7 @@ function doubleDragonScorePattern(tiles, melds){
     if (infos.filter(x => x.kind === '8910').length !== 2) continue;
     const suits = new Set(infos.map(x => x.suit));
     const colors = new Set(infos.map(x => x.color));
-    if (colors.size === 1) return { id:'shuangzizhenlong', name:'双子真龙会', bonus:48 };
+    if (colors.size === 1) return { id:'yisezhenlong', name:'一色真龙会', bonus:48 };
     if (suits.size === 2){
       const bySuit = {};
       for (const x of infos) (bySuit[x.suit] = bySuit[x.suit] || []).push(x.kind);
