@@ -45,6 +45,7 @@
     background: #17100a;
   }
   #menu-screen.hidden { display: none; }
+  body.site-booting #menu-screen { visibility: hidden; }
   #menu-stage {
     position: relative;
     width: min(100vw, calc(100vh * 1.8957));
@@ -1848,6 +1849,8 @@
 </style>
 </head>
 <body>
+<script src="items/load/loading-screen.js"></script>
+<script src="items/load/site-boot.js"></script>
   <div id="menu-screen">
     <div id="menu-stage">
       <button class="menu-btn" id="menu-btn-multi" title="多人游戏"></button>
@@ -5430,6 +5433,7 @@ try {
   if (savedVolume != null && Number.isFinite(Number(savedVolume))) audioVolume = Math.max(0, Math.min(1, Number(savedVolume)));
 } catch (e) { /* 忽略存储不可用 */ }
 const audioRegistry = new Set();
+const preloadedAudioCache = new Map();
 let menuAudio = null, gameAudio = null, riichiAudio = null;
 let gameBgmQueue = [], riichiQueue = [];
 let gameMusicStoppedForWin = false;
@@ -5442,8 +5446,17 @@ function registerAudio(a){
 }
 function audioCreate(file, loop){
   if (typeof Audio === 'undefined') return null;
+  const url = SOUND_DIR + file;
+  const cached = preloadedAudioCache.get(url);
+  if (cached){
+    try {
+      cached.loop = !!loop;
+      cached.currentTime = 0;
+    } catch (e) {}
+    return registerAudio(cached);
+  }
   try {
-    const a = new Audio(SOUND_DIR + file);
+    const a = new Audio(url);
     a.preload = 'auto';
     a.loop = !!loop;
     return registerAudio(a);
@@ -5482,10 +5495,9 @@ function playWinSound(){
   if (typeof Audio === 'undefined') return;
   try {
     if (!winSound){
-      winSound = new Audio(SOUND_DIR + '和牌音效.wav');
-      winSound.preload = 'auto';
-      registerAudio(winSound);
+      winSound = audioCreate('和牌音效.wav', false);
     }
+    if (!winSound) return;
     winSound.volume = audioVolume;
     winSound.currentTime = 0;
     const playing = winSound.play();
@@ -12042,13 +12054,129 @@ document.getElementById('menu-btn-single').addEventListener('click', enterSingle
 document.getElementById('menu-btn-multi').addEventListener('click', () => showMenuToast('多人游戏暂未开放'));
 document.getElementById('menu-btn-test').addEventListener('click', openPatternTest);
 document.getElementById('back-menu').addEventListener('click', backToMenu);
+
+// ---------------- 首屏资源加载 ----------------
+// 先展示加载界面，等界面图片、牌面、字体、音乐和音效全部就绪后再进入主菜单。
+const preloadedAudioBlobUrls = [];
+function collectBootImageUrls(){
+  const urls = new Set();
+  const html = document.documentElement ? document.documentElement.innerHTML : '';
+  const re = /items\/[A-Za-z0-9_./\-\u4e00-\u9fff]+\.(?:png|PNG|jpg|JPEG|jpeg|svg|SVG|webp|WEBP)(?:\?[^'\"\)<>\s]*)?/g;
+  let m;
+  while ((m = re.exec(html))) urls.add(m[0]);
+  for (const suit of ['s','h','c','d']){
+    for (const rank of ['A','2','3','4','5','6','7','8','9','10']) urls.add('items/DECK/faces/' + suit + '_' + rank + '.webp');
+    for (const rank of ['J','Q','K']) for (let v = 1; v <= 4; v++) urls.add('items/DECK/faces/' + suit + '_' + rank + '_' + v + '.webp');
+  }
+  for (const suit of ['R','Y']) for (let v = 1; v <= 4; v++) urls.add('items/DECK/faces/' + suit + '_' + v + '.webp');
+  return [...urls].filter(u => !u.includes('items/load/'));
+}
+function collectBootFontUrls(){
+  const urls = new Set();
+  const html = document.documentElement ? document.documentElement.innerHTML : '';
+  const re = /items\/[A-Za-z0-9_./\-\u4e00-\u9fff]+\.(?:ttf|TTF|otf|OTF|woff|WOFF|woff2|WOFF2)(?:\?[^'\"\)<>\s]*)?/g;
+  let m;
+  while ((m = re.exec(html))) urls.add(m[0]);
+  return [...urls];
+}
+function bootPreloadImages(urls, report){
+  if (!urls.length) return Promise.resolve();
+  let done = 0;
+  return Promise.all(urls.map(url => new Promise((resolve, reject) => {
+    const img = new Image();
+    let settled = false;
+    const ok = () => {
+      if (settled) return;
+      settled = true;
+      const finish = () => { done++; report(done / urls.length); resolve(); };
+      if (img.decode) img.decode().then(finish, finish);
+      else finish();
+    };
+    img.onload = ok;
+    img.onerror = () => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('图片加载失败：' + url));
+    };
+    img.decoding = 'async';
+    img.src = url;
+  })));
+}
+async function bootPreloadFonts(urls){
+  if (!urls.length) return;
+  await Promise.all(urls.map(async url => {
+    const res = await fetch(url, { cache: 'force-cache' });
+    if (!res.ok) throw new Error('字体加载失败：' + url);
+    await res.blob();
+  }));
+  if (document.fonts && document.fonts.load){
+    await document.fonts.load('20px CountdownFont');
+    await document.fonts.ready;
+  }
+}
+function bootPreloadAudio(urls, report){
+  if (!urls.length) return Promise.resolve();
+  let next = 0, done = 0;
+  const worker = async () => {
+    while (next < urls.length){
+      const url = urls[next++];
+      const res = await fetch(url, { cache: 'force-cache' });
+      if (!res.ok) throw new Error('音效加载失败：' + url);
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      preloadedAudioBlobUrls.push(objectUrl);
+      const audio = new Audio(objectUrl);
+      audio.preload = 'auto';
+      audio.load();
+      registerAudio(audio);
+      preloadedAudioCache.set(url, audio);
+      done++;
+      report(done / urls.length);
+    }
+  };
+  return Promise.all([worker(), worker(), worker()]);
+}
+function bootWaitPageLoad(){
+  return new Promise(resolve => {
+    if (document.readyState === 'complete') resolve();
+    else window.addEventListener('load', resolve, { once: true });
+  });
+}
+async function startSiteBoot(){
+  const loader = window.__siteLoader;
+  if (!loader){
+    document.body.classList.remove('site-booting');
+    window.__siteBootDone = true;
+    playMenuMusic();
+    return;
+  }
+  try {
+    await loader.ready;
+    const imageUrls = collectBootImageUrls();
+    const fontUrls = collectBootFontUrls();
+    const audioUrls = [MENU_BGM_FILE, '和牌音效.wav', ...GAME_BGM_FILES, ...RIICHI_TRACK_FILES].map(f => SOUND_DIR + f);
+    await loader.runTasks([
+      { weight: 60, run: report => bootPreloadImages(imageUrls, report) },
+      { weight: 5, run: () => bootPreloadFonts(fontUrls) },
+      { weight: 30, run: report => bootPreloadAudio(audioUrls, report) },
+      { weight: 5, run: () => bootWaitPageLoad() },
+    ], { autoFinish: false });
+    document.body.classList.remove('site-booting');
+    await loader.finish();
+    window.__siteBootDone = true;
+    playMenuMusic();
+  } catch (err) {
+    window.__siteBootDone = false;
+    if (window.console && console.error) console.error('网站资源加载失败', err);
+  }
+}
 if (document && typeof document.addEventListener === 'function'){
   document.addEventListener('pointerdown', () => {
+    if (!window.__siteBootDone) return;
     const menu = document.getElementById('menu-screen');
     if (menu && !menu.classList.contains('hidden')) playMenuMusic();
   }, { passive: true });
 }
-playMenuMusic();
 // 牌型测试页里的「重新开始」只重置测试区，不重开后台单人对局
 document.getElementById('restart').addEventListener('click', (e) => {
   const ps = document.getElementById('pattern-screen');
@@ -12122,6 +12250,11 @@ window.__game = {
 };
 
 startGame();
+if (window.__siteLoader) startSiteBoot();
+else {
+  window.__siteBootDone = true;
+  playMenuMusic();
+}
 
 })();
 </script>

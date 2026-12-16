@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>四PO街 · 太极轮转加载界面</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#28231e;color:#f2dfb5;font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+.demo-finish{position:fixed;inset:0;display:grid;place-items:center;text-align:center}
+.demo-finish h1{font-size:clamp(24px,4vw,48px);font-weight:600;margin:0 0 10px}
+.demo-finish p{color:#c4ab89;margin:0;font-size:14px}
+.demo-tools{position:fixed;z-index:100000;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94vw,630px);display:flex;flex-wrap:wrap;align-items:center;gap:9px 12px;padding:10px 14px;background:rgba(34,26,23,.90);border:1px solid #a28051;border-radius:12px;box-shadow:0 6px 25px #0005}
+.demo-tools label{color:#e7ca90;font-size:12px;white-space:nowrap}.demo-tools input{flex:1;min-width:80px;accent-color:#ddaa53}.demo-tools output{font-variant-numeric:tabular-nums;min-width:4.4em;text-align:center;color:#fce2ad;font-weight:600}.demo-tools button{border:1px solid #a28051;border-radius:6px;background:#433226;color:#f7dfae;padding:7px 10px;cursor:pointer;font:inherit;font-size:12px}.demo-tools button:hover{background:#68462d}.demo-tools button:disabled{opacity:.4;cursor:not-allowed}.demo-tools button:focus-visible,.demo-tools input:focus-visible{outline:2px solid #ffd18b;outline-offset:3px}
+</style>
+</head>
+<body>
+<main class="demo-finish">
+  <div><h1>載入完成</h1><p>这是演示结束页，接入游戏后在这里显示实际游戏画面。</p></div>
+</main>
+<div class="demo-tools" aria-label="加载界面演示控制">
+  <label for="progress">演示进度</label>
+  <input id="progress" aria-label="演示进度" type="range" min="0" max="100" step="1" value="35">
+  <output id="value" for="progress">35%</output>
+  <button id="auto" type="button">模拟加载</button>
+  <button id="reset" type="button">重置</button>
+</div>
+<script src="loading-screen.js"></script>
+<script>
+(() => {
+  'use strict';
+  const loader = new GameLoadingScreen({imageUrl:'loading-background.png'});
+  const slider=document.getElementById('progress'), value=document.getElementById('value');
+  const auto=document.getElementById('auto'), reset=document.getElementById('reset');
+  let animation=null, token=0;
+  function update(p){loader.setProgress(p);slider.value=String(Math.round(p));value.value=Math.round(p)+'%';}
+  function stop(){
+    token++; if(animation!==null)cancelAnimationFrame(animation); animation=null;auto.disabled=false;
+  }
+  loader.ready.then(()=>update(35)).catch(()=>{auto.disabled=true;slider.disabled=true;reset.disabled=true;});
+  slider.addEventListener('input',()=>{stop();loader.show({reset:false});update(Number(slider.value));});
+  reset.addEventListener('click',()=>{stop();loader.show();update(0)});
+  auto.addEventListener('click',async()=>{
+    stop();const current=token;auto.disabled=true;loader.show();update(0);
+    // Demonstration only. Production calls setProgress from real task completions.
+    const start=performance.now(), duration=7000;
+    const frame=async now=>{
+      if(current!==token)return;
+      const fraction=Math.min(1,(now-start)/duration);
+      update(fraction*100);
+      if(fraction<1){animation=requestAnimationFrame(frame);return;}
+      animation=null;await loader.finish();if(current===token)auto.disabled=false;
+    };
+    animation=requestAnimationFrame(frame);
+  });
+})();
+</script>
+</body>
+</html>
