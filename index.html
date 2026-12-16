@@ -7888,9 +7888,17 @@ function detectDiliYaku(p, winHand, groupsOverride){
   if (!diliEnabled) return out;
   const hand = winHand || p.hand || [];
   const meldGroups = (p.melds || []).map(m => m.tiles || []).filter(g => g.length >= 2);
+  const override = groupsOverride && !Array.isArray(groupsOverride)
+    ? groupsOverride
+    : (groupsOverride ? { groups:groupsOverride, pair:[] } : null);
+  const meldIds = new Set();
+  for (const m of (p.melds || [])){
+    const mt = Array.isArray(m) ? m : (m.tiles || []);
+    for (const t of mt) meldIds.add(t.id);
+  }
   let handTriplets = 0;
   let jokerGroups = 0;
-  const decomps = groupsOverride ? [{ groups:groupsOverride, pair:[] }] : decomposeYakuGroups(hand, meldGroups);
+  const decomps = override ? [{ groups:override.groups, pair:override.pair || [] }] : decomposeYakuGroups(hand, meldGroups);
   const jokerPairsIn = (tiles) => {
     const r = (tiles || []).filter(t => isJoker(t) && t.suit === 'R').length;
     const y = (tiles || []).filter(t => isJoker(t) && t.suit === 'Y').length;
@@ -7900,21 +7908,22 @@ function detectDiliYaku(p, winHand, groupsOverride){
     let count = 0;
     let jg = 0;
     for (const g of d.groups){
+      if (!Array.isArray(g)) continue;
+      if (!g.length || g.every(t => meldIds.has(t.id))) continue;
       if (g.every(isJoker)) jg += jokerPairsIn(g);
       if (g.length !== 3) continue;
       if (g.every(isJoker)) count++;
       else if (g.every(t => t.suit === g[0].suit && t.rank === g[0].rank)) count++;
     }
-    if (d.pair.every(isJoker)) jg += jokerPairsIn(d.pair);
+    const pair = d.pair || [];
+    if (pair.every(isJoker)) jg += jokerPairsIn(pair);
     handTriplets = Math.max(handTriplets, count);
     jokerGroups = Math.max(jokerGroups, jg);
   }
-  if (!groupsOverride){
-    for (const m of (p.melds || [])){
-      if (!(m.type === 'kong' && m.how === 'ankan')) continue;
-      const mt = m.tiles || [];
-      if (mt.length && mt.every(isJoker)) jokerGroups += jokerPairsIn(mt);
-    }
+  for (const m of (p.melds || [])){
+    if (!(m.type === 'kong' && m.how === 'ankan')) continue;
+    const mt = m.tiles || [];
+    if (mt.length && mt.every(isJoker)) jokerGroups += jokerPairsIn(mt);
   }
   let concealedTriplets = handTriplets;
   let raiseKongs = 0;
@@ -8158,24 +8167,28 @@ function detectXingYaku(p, winHand, seat, dealer, groupsOverride){
   const doorSuit = ['s','h','c','d'][rel];
   const meldObjs = p.melds || [];
   const meldTiles = meldObjs.map(m => m.tiles || []).filter(g => g.length);
-  const decomps = groupsOverride ? [{ groups:groupsOverride, pair:[] }] : decomposeYakuGroups(winHand || [], meldTiles);
+  const override = groupsOverride && !Array.isArray(groupsOverride)
+    ? groupsOverride
+    : (groupsOverride ? { groups:groupsOverride, pair:[] } : null);
+  const decomps = override ? [{ groups:override.groups, pair:override.pair || [] }] : decomposeYakuGroups(winHand || [], meldTiles);
   if (!decomps.length) return out;
   let bestFour = 0, bestBring = 0, bestGeneral = 0, bestXiangFeng = 0, bestXiangDui = 0;
   let bestWine = 0, bestDoubleJoy = 0;
   let bestFanKe = 0, bestDoorKe = 0, bestFanGang = 0;
   let hasPeace = false;
   for (const d of decomps){
-    const groups = groupsOverride ? groupsOverride : [...meldObjs, ...d.groups];
+    const groups = override ? override.groups : [...meldObjs, ...d.groups];
+    const pair = override ? (override.pair || []) : d.pair;
     const counts = {};
     for (const item of groups){
-      if (item.type === 'kong') continue; // 杠出去的 4 张不参与四归一
       const tiles = item.tiles || item;
+      if (item.type === 'kong' || (Array.isArray(item) && item.length === 4)) continue; // 杠出去的 4 张不参与四归一
       for (const t of tiles){
         const key = t.suit + '-' + t.rank;
         counts[key] = (counts[key] || 0) + 1;
       }
     }
-    for (const t of d.pair){
+    for (const t of pair){
       const key = t.suit + '-' + t.rank;
       counts[key] = (counts[key] || 0) + 1;
     }
@@ -8302,11 +8315,14 @@ function detectRenheShapeYaku(p, winHand, groupsOverride){
   const out = [];
   const meldObjs = p.melds || [];
   const meldTiles = meldObjs.map(m => m.tiles || []).filter(g => g.length);
-  const decomps = groupsOverride ? [{ groups:groupsOverride, pair:[] }] : decomposeYakuGroups(winHand || [], meldTiles);
+  const override = groupsOverride && !Array.isArray(groupsOverride)
+    ? groupsOverride
+    : (groupsOverride ? { groups:groupsOverride, pair:[] } : null);
+  const decomps = override ? [{ groups:override.groups, pair:override.pair || [] }] : decomposeYakuGroups(winHand || [], meldTiles);
   if (!decomps.length) return out;
   let bestLao = 0, bestEr = 0, bestJi = 0, bestXi = 0, bestShuang = 0;
   for (const d of decomps){
-    const groups = groupsOverride ? groupsOverride : [...meldObjs, ...d.groups];
+    const groups = override ? override.groups : [...meldObjs, ...d.groups];
     const seqs = groups.map(xingSequenceInfo).filter(Boolean);
     const trips = groups.map(xingTripletInfo).filter(Boolean);
 
@@ -8353,7 +8369,80 @@ function detectRenheShapeYaku(p, winHand, groupsOverride){
   if (bestShuang > 0) out.push({ id:'shuangzi', name:'双字', score:bestShuang, count:bestShuang, cat:'xing' });
   return out;
 }
-function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile, opts){
+const BASE_SEQUENCE_GROUP_IDS = new Set([
+  'qinglong','hualong','yitiaolong',
+  'yiseshuangshun','shuangshuangshun','lianshuangshun',
+  'yisesantongshun','sanhuasantongshun','santongshun',
+  'yisezhenlong','tiandishuanglong','sihaishuanglong','shuanglonghui',
+  'sihuasetongshun','sitongshun',
+  'bubugao','sibugao',
+  'huajieyitiaolong','xingyunyitiaolong',
+]);
+const BASE_TRIPLET_GROUP_IDS = new Set([
+  'yisekeke','sihuakiki','duiduihu',
+  'yiseshuangdui','bilibili','sihuashuangdui','shuangduihe',
+  'sihuajiejiegao','jiejiegao',
+  'yisesanjiegao','sanhuasanjiegao','sanjiegao',
+  'yisesanfanke','sanfanhuake','sanfanke',
+  'yiseshuangfangang','shuangfangang',
+  'tongfangang','tongyitiao','tongfanke','shuangfanke',
+  'yisetiaotiao','jinyitiaotiao',
+  'yisemunke','siyaomunke','munyaoke',
+]);
+const BASE_NEUTRAL_GROUP_IDS = new Set([
+  'he',
+  'yisemoyao','hunquanqiyao','hunquanyao',
+  'yiseqingyao','qingquanqiyao','qingquanyao',
+]);
+function baseCategoryKind(basePattern){
+  const id = basePattern && basePattern.id;
+  if (!id) return null;
+  if (BASE_SEQUENCE_GROUP_IDS.has(id)) return 'sequence';
+  if (BASE_TRIPLET_GROUP_IDS.has(id)) return 'triplet';
+  if (BASE_NEUTRAL_GROUP_IDS.has(id)) return 'neutral';
+  return null;
+}
+function groupKindForCategorySelection(g){
+  const tiles = (g && g.tiles) || g;
+  if (!tiles || tiles.length < 3) return null;
+  if (xingSequenceInfo(g)) return 'sequence';
+  if (xingTripletInfo(g)) return 'triplet';
+  if (tiles.every(isJoker)) return 'triplet';
+  return null;
+}
+function selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat){
+  const kind = baseCategoryKind(basePattern);
+  if (!kind) return null;
+  const melds = p.melds || [];
+  const meldTiles = melds.map(m => Array.isArray(m) ? m : (m.tiles || [])).filter(g => g.length);
+  const decomps = decomposeYakuGroups(winHand || [], meldTiles);
+  if (!decomps.length) return null;
+  let best = null;
+  for (const d of decomps){
+    const groups = [...melds, ...(d.groups || [])];
+    const pair = d.pair || [];
+    const candidate = { groups, pair };
+    let seq = 0, triplet = 0;
+    for (const g of groups){
+      const k = groupKindForCategorySelection(g);
+      if (k === 'sequence') seq++;
+      else if (k === 'triplet') triplet++;
+    }
+    const total = detectDiliYaku(p, winHand, candidate).reduce((a, y) => a + y.score, 0)
+      + detectXingYaku(p, winHand, seat, dealerSeat, candidate).reduce((a, y) => a + y.score, 0)
+      + detectRenheShapeYaku(p, winHand, candidate).reduce((a, y) => a + y.score, 0);
+    const primary = kind === 'sequence' ? seq : (kind === 'triplet' ? triplet : 0);
+    const secondary = kind === 'sequence' ? triplet : (kind === 'triplet' ? seq : 0);
+    const rank = [primary, total, secondary];
+    if (!best || rank[0] > best.rank[0]
+      || (rank[0] === best.rank[0] && (rank[1] > best.rank[1]
+        || (rank[1] === best.rank[1] && rank[2] > best.rank[2])))){
+      best = { rank, candidate };
+    }
+  }
+  return best ? best.candidate : null;
+}
+function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile, opts, groupsOverride){
   const out = [];
   if (!renheEnabled) return out;
   const called = p.calledBy || new Set();
@@ -8501,8 +8590,8 @@ function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, w
   }
   if (winHand && winHand.length){
     for (const y of detectYiYaku(p, winHand)) out.push(y);
-    for (const y of detectXingYaku(p, winHand, seat, dealerSeat)) out.push(y);
-    for (const y of detectRenheShapeYaku(p, winHand)) out.push(y);
+    for (const y of detectXingYaku(p, winHand, seat, dealerSeat, groupsOverride)) out.push(y);
+    for (const y of detectRenheShapeYaku(p, winHand, groupsOverride)) out.push(y);
   }
   if (seat === dealerSeat){
     const dealerScore = 4 * Math.pow(2, Math.max(0, dealerTenureHands - 1));
@@ -8552,15 +8641,22 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     : null;
   const luckYaku = detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin, opts);
   const luckInteger = luckYaku.reduce((a, y) => a + y.score, 0);
-  let diliYaku = detectDiliYaku(p, winHand, broadwayInfoEarly ? broadwayInfoEarly.groups : null);
-  let diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);  const publicWin = !!opts.publicGold;
-  const allRenheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin, winHand, winTile, opts);
+  const publicWin = !!opts.publicGold;
   const isPi = !!(basePattern && basePattern.id === 'pi');
   const isRoyal = !!(basePattern && basePattern.id === 'royalflush');
   const isBroadway = !!(basePattern && (basePattern.id === 'broadway' || isRoyal));
   const isSevenPairs = !!(basePattern && ['qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
   const isYuanyang = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
   const isLongDragon = !!(basePattern && ['zuhelong','wuzhuanglong'].includes(basePattern.id));
+  const categoryOverride = (special || isPi || isBroadway || isSevenPairs || isYuanyang)
+    ? null
+    : selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat);
+  const allRenheOverride = isBroadway
+    ? (broadwayInfoEarly ? broadwayInfoEarly.groups : null)
+    : categoryOverride;
+  let diliYaku = detectDiliYaku(p, winHand, allRenheOverride);
+  let diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);
+  const allRenheYaku = detectRenheYaku(p, seat, isTsumo, discarderSeat, publicWin, winHand, winTile, opts, allRenheOverride);
   if (isSevenPairs){
     diliYaku = diliYaku.filter(y => y.id !== 'ankanTriplet' && y.id !== 'raiseKong');
     diliInteger = diliYaku.reduce((a, y) => a + y.score, 0);
@@ -11133,14 +11229,14 @@ function changePtFengxueCount(id, delta){
   if (ptLastWinCtx) renderPtWinScore(ptLastWinTsumo, ptLastWinCtx);
 }
 
-function ptAutoDili(){
+function ptAutoDili(groupsOverride){
   const melds = ptMelds.map(m => {
     const norm = normalizePatternMeld(m);
     const kind = String(m.kind || '');
     const how = kind.includes('暗杠') ? 'ankan' : kind.includes('补杠') ? 'kakan' : (norm.type === 'kong' ? 'minkan' : '');
     return { type:norm.type, sub:norm.sub, how, tiles:m.tiles };
   });
-  const yaku = detectDiliYaku({ hand:ptHand, melds, discards:[] }, ptHand);
+  const yaku = detectDiliYaku({ hand:ptHand, melds, discards:[] }, ptHand, groupsOverride);
   return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
 }
 function updatePtDiliUI(){
@@ -11701,6 +11797,9 @@ function calcPtWinScore(tsumo, ctx){
   const sevenInfo = isSevenPairs ? basePattern.info : null;
   const yyInfo = isYuanyang ? basePattern.info : null;
   const broadwayInfo = isBroadway ? findBroadwayGroups(ptHand, ptMelds, isRoyal) : null;
+  const categoryOverride = (special || isPi || isBroadway || isSevenPairs || isYuanyang)
+    ? null
+    : selectBaseCategoryOverride({ melds: ptMelds }, ptHand, basePattern, ptSeat, 0);
   let joker = calcJokerBonus(ptHand, melds);
   if (isSevenPairs) joker = sevenPairsJokerBonus(sevenInfo);
   const hits = selectWinPatterns(matchWinPatterns(ctx));
@@ -11716,7 +11815,7 @@ function calcPtWinScore(tsumo, ctx){
     const yaku = isPi ? []
       : (broadwayInfo ? detectBroadwayXing({ melds }, ptHand, ptSeat, 0, broadwayInfo.groups)
         : (isSevenPairs ? detectSevenPairsXing(sevenInfo)
-          : (isYuanyang ? [] : [...detectXingYaku({ melds }, ptHand, ptSeat, 0), ...detectRenheShapeYaku({ melds }, ptHand)])));
+          : (isYuanyang ? [] : [...detectXingYaku({ melds }, ptHand, ptSeat, 0, categoryOverride), ...detectRenheShapeYaku({ melds }, ptHand, categoryOverride)])));
     return { yaku, total: yaku.reduce((a, y) => a + y.score, 0) };
   })();
   const winTile = ctx.winTile || null;
@@ -11728,7 +11827,7 @@ function calcPtWinScore(tsumo, ctx){
       : (isYuanyang ? (isLongDragon ? !!(yyInfo && yyInfo.sameColorGroupCount > 0) : false) : sameColorWin));
   const scoreSelfGroups = (special || isPi || isBroadway || isSevenPairs || isYuanyang) ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
   const base = special ? special.bonus : (basePattern ? basePattern.bonus : 4);
-  let autoDili = ptAutoDili();
+  let autoDili = ptAutoDili(isBroadway ? (broadwayInfo ? broadwayInfo.groups : null) : categoryOverride);
   if (isYuanyang){
     autoDili = {
       yaku: autoDili.yaku.filter(y => y.id !== 'ankanTriplet'),
