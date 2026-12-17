@@ -2990,12 +2990,12 @@
                 <details class="acc acc-sub2">
                   <summary>筋一条 +16</summary>
                   <div class="acc-body">
-                    <p>两幅点数相连的杠子 + 两个其他牌型 + 将牌：+16。</p>
+                    <p>两幅点数相连的杠子 + 两个其他牌型 + 将牌：+16。A 的杠子可作 1 与 2 相连，但仍视为字牌杠子。</p>
                     <p class="acc-example">示例：♠5♠6♠7 + ♣2♣3♣4 + ♣5♣5♣5♣5 + ♦6♦6♦6♦6 + 将牌。</p>
                     <details class="acc acc-sub2">
                       <summary>色一条 +24</summary>
                       <div class="acc-body">
-                        <p>一种颜色两幅点数相连的杠子 + 两个其他牌型 + 将牌：+24。</p>
+                        <p>一种颜色两幅点数相连的杠子 + 两个其他牌型 + 将牌：+24。A 的杠子可作 1 与 2 相连，但仍视为字牌杠子。</p>
                         <p class="acc-example">示例：♠5♠6♠7 + ♣2♣3♣4 + ♥5♥5♥5♥5 + ♦6♦6♦6♦6 + 将牌。</p>
                       </div>
                     </details>
@@ -3294,7 +3294,7 @@
         <h3>字牌规则（J / Q / K / A）</h3>
         <ul>
           <li><b>J、Q、K</b> 为字牌：<b>不可被吃</b>，默认<b>不可组成顺子</b>（仅特定牌型例外，当前版本尚未实装）；只能<b>碰、杠、和</b>。</li>
-          <li><b>A</b> 也是字牌（计分时按字牌计），但扑克中代表数字 1：可与 2、3 组成 <b>A23 顺子</b>，且<b>可被吃</b>。</li>
+          <li><b>A</b> 也是字牌（计分时按字牌计），但扑克中代表数字 1：可与 2、3 组成 <b>A23 顺子</b>，且<b>可被吃</b>。在点数相连或递增的牌型中，A 的刻子与杠子也可作 1 参与排列（如 A 杠与 2 杠相连），但仍按字牌刻子 / 字牌杠子计。</li>
         </ul>
 
         <h3>鸣牌 / 搭（支持同色替换）</h3>
@@ -4387,7 +4387,8 @@ function connectedKongScorePattern(tiles, melds){
       const info = xingTripletInfo(g);
       if (!info || !info.kong) continue;
       const gt = g.tiles || g;
-      kongs.push({ rank:info.rank, color:suitColor(gt[0].suit) });
+      // A 的杠子可作 1 参与点数相连判定，但它仍按字牌杠子计。
+      kongs.push({ rank:info.rank === 14 ? 1 : info.rank, color:suitColor(gt[0].suit) });
     }
     for (let i = 0; i < kongs.length - 1; i++){
       for (let j = i + 1; j < kongs.length; j++){
