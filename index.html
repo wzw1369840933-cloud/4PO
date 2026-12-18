@@ -1206,7 +1206,7 @@
   .tile.big .st { font-size: 19px; }
   .tile.big:hover { transform: translateY(-6px); box-shadow: 0 4px 8px rgba(0,0,0,.5); }
   .hand-row .tile.big + .tile.big { margin-left: -10px; }
-  /* 和牌亮牌：紧凑展示，整手牌放进一行；关键张（和牌张）隔开放在最右，和摸牌时一样 */
+  /* 和牌亮牌：紧凑展示，整手牌按和牌牌型排列，关键张留在牌组内高亮 */
   .hand-row.reveal-compact { gap: 1px; }
   .hand-row.reveal-compact .tile.big { width: 69px; height: 101px; }
   .hand-row.reveal-compact .tile.big .rk { font-size: 24px; }
@@ -1539,7 +1539,7 @@
   #tile-hud.hidden { display: none; }
   .street-tip-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .street-tip-name { font-size: 11px; font-weight: 700; color: #ffe6a7; }
-  /* 和牌弹窗：中间大窗口展示「型」排列的手牌 + 鸣牌区 + 关键张 */
+  /* 和牌弹窗：中间大窗口展示按和牌牌型排列的手牌 + 鸣牌区 + 关键张 */
   #win-modal {
     position: absolute; inset: 0; z-index: 90;
     display: flex; align-items: center; justify-content: center;
@@ -1584,6 +1584,7 @@
   #win-hand .tile .rk { font-size: 24px; }
   #win-hand .tile .st { font-size: 20px; }
   #win-hand .win-key-cell { margin-left: 24px; }
+  #win-hand.pattern-order .win-key-cell { margin-left: 0; }
   #win-panel .win-melds { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
   #win-panel .win-meld-line { display: flex; gap: 2px; }
   #win-panel .win-meld-line .tile { width: 54px; height: 86px; }
@@ -7243,6 +7244,214 @@ function patternSortTiles(hand){
   for (const t of others) out.push(t);
   return out;
 }
+// ---------------- 和牌时按牌型排列手牌 ----------------
+function winDisplayGroupType(g){
+  if (xingSequenceInfo(g)) return 'sequence';
+  if (xingTripletInfo(g)) return 'triplet';
+  return 'other';
+}
+function winDisplayGroupSortKey(g, basePattern){
+  const t = winDisplayGroupType(g);
+  const kind = baseCategoryKind(basePattern);
+  let pref;
+  if (kind === 'sequence') pref = t === 'sequence' ? 0 : (t === 'triplet' ? 1 : 2);
+  else if (kind === 'triplet') pref = t === 'triplet' ? 0 : (t === 'sequence' ? 1 : 2);
+  else pref = t === 'triplet' ? 0 : (t === 'sequence' ? 1 : 2);
+  const id = basePattern && basePattern.id;
+  const ti = xingTripletInfo(g);
+  if ((id === 'xiaosanyuan' || id === 'xiaosanxing' || id === 'xiaosanqing')
+      && ti && ti.rank >= 11 && ti.rank <= 13) pref = -1;
+  let rank = 99, suit = 9;
+  if (t === 'sequence'){
+    const si = xingSequenceInfo(g) || starSequenceInfo(g);
+    rank = si ? si.start : 99;
+    suit = si ? suitSortKey(si.suit) : 9;
+  } else if (t === 'triplet'){
+    rank = ti ? (ti.rank === 14 ? 1 : ti.rank) : 99;
+    suit = ti ? suitSortKey(ti.suit) : 9;
+  } else {
+    const tiles = ((g && g.tiles) || g || []);
+    rank = tiles.length ? Math.min(...tiles.map(t => t.rank === 14 ? 1 : t.rank)) : 99;
+    suit = tiles.length ? Math.min(...tiles.map(t => suitSortKey(t.suit))) : 9;
+  }
+  return { pref, rank, suit };
+}
+function winDisplaySortGroupTiles(tiles, type){
+  const out = (tiles || []).slice();
+  if (type === 'sequence'){
+    out.sort((a,b) => rankSortKey(a.rank) - rankSortKey(b.rank) || suitSortKey(a.suit) - suitSortKey(b.suit));
+  } else if (type === 'triplet'){
+    out.sort((a,b) => suitSortKey(a.suit) - suitSortKey(b.suit) || rankSortKey(a.rank) - rankSortKey(b.rank));
+  } else {
+    out.sort(cmpSuitMode);
+  }
+  return out;
+}
+function winDisplayTakeRanks(hand, used, ranks){
+  const out = [];
+  for (const r of ranks){
+    const t = hand.find(x => !used.has(x.id) && !isJoker(x) && x.rank === r);
+    if (!t) return null;
+    used.add(t.id);
+    out.push(t);
+  }
+  return out;
+}
+function winDisplayAppendRest(out, used, hand){
+  const rest = hand.filter(t => !used.has(t.id)).sort(cmpSuitMode);
+  for (const t of rest) used.add(t.id);
+  out.push(...rest);
+  return out;
+}
+function winDisplayPiOrder(hand){
+  const used = new Set();
+  const out = [];
+  for (const ranks of [[3,14,4],[14,5,9],[2,6,5],[3,5,8]]){
+    const g = winDisplayTakeRanks(hand, used, ranks);
+    if (!g) return null;
+    out.push(...g);
+  }
+  const jokers = hand.filter(t => !used.has(t.id) && isJoker(t));
+  if (jokers.length >= 2){
+    for (const t of jokers.slice(0, 2)){ used.add(t.id); out.push(t); }
+  } else {
+    const pair = winDisplayTakeRanks(hand, used, [9,7]);
+    if (!pair) return null;
+    out.push(...pair);
+  }
+  return winDisplayAppendRest(out, used, hand);
+}
+function winDisplayShilaoOrder(hand){
+  const used = new Set();
+  const out = [];
+  for (const ranks of [[14,14],[2,3,4],[5,6,7],[8,9],[10,10]]){
+    const g = winDisplayTakeRanks(hand, used, ranks);
+    if (!g) return null;
+    out.push(...g);
+  }
+  const jokers = hand.filter(t => !used.has(t.id) && isJoker(t));
+  if (jokers.length >= 2){
+    for (const t of jokers.slice(0, 2)){ used.add(t.id); out.push(t); }
+  } else {
+    const pair = winDisplayTakeRanks(hand, used, [10,14]);
+    if (!pair) return null;
+    out.push(...pair);
+  }
+  return winDisplayAppendRest(out, used, hand);
+}
+function winDisplaySanjiaoOrder(hand){
+  const used = new Set();
+  const out = [];
+  for (const ranks of [[2,3,4],[5,6,7],[8,9,10],[11,12,13]]){
+    const g = winDisplayTakeRanks(hand, used, ranks);
+    if (!g) return null;
+    out.push(...g);
+  }
+  const joker = hand.find(t => !used.has(t.id) && isJoker(t));
+  if (joker){
+    const ace = winDisplayTakeRanks(hand, used, [14]);
+    if (!ace) return null;
+    used.add(joker.id);
+    out.push(...ace, joker);
+  } else {
+    const pair = winDisplayTakeRanks(hand, used, [14,14]);
+    if (!pair) return null;
+    out.push(...pair);
+  }
+  return winDisplayAppendRest(out, used, hand);
+}
+function winDisplayOrderFromGroups(hand, override, basePattern){
+  const ov = override && !Array.isArray(override)
+    ? override
+    : (override ? { groups:override, pair:[] } : null);
+  if (!ov) return null;
+  const handIds = new Set(hand.map(t => t.id));
+  const used = new Set();
+  const groups = [];
+  for (const g of (ov.groups || [])){
+    const raw = (g && g.tiles) || g || [];
+    const tiles = raw.filter(t => handIds.has(t.id) && !used.has(t.id));
+    if (!tiles.length) continue;
+    for (const t of tiles) used.add(t.id);
+    groups.push({ tiles, type:winDisplayGroupType(tiles), key:winDisplayGroupSortKey(tiles, basePattern) });
+  }
+  groups.sort((a,b) => a.key.pref - b.key.pref || a.key.rank - b.key.rank || a.key.suit - b.key.suit);
+  const out = [];
+  for (const grp of groups) out.push(...winDisplaySortGroupTiles(grp.tiles, grp.type));
+  const pair = ((ov.pair || []).filter(t => handIds.has(t.id) && !used.has(t.id))).sort(cmpSuitMode);
+  for (const t of pair) used.add(t.id);
+  out.push(...pair);
+  return winDisplayAppendRest(out, used, hand);
+}
+function orderWinHandForDisplay(hand, melds, basePattern, special, seat, dealerSeat, groupsOverride){
+  const tiles = (hand || []).slice();
+  const id = basePattern && basePattern.id;
+  const isPi = id === 'pi';
+  const isRoyal = id === 'royalflush';
+  const isBroadway = id === 'broadway' || isRoyal;
+  const isSevenPairs = id && ['qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(id);
+  const isYuanyang = id && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(id);
+  if (isPi){
+    const out = winDisplayPiOrder(tiles);
+    if (out) return out;
+  }
+  if (special && special.id === 'shilao'){
+    const out = winDisplayShilaoOrder(tiles);
+    if (out) return out;
+  }
+  if (special && special.id === 'sanjiao'){
+    const out = winDisplaySanjiaoOrder(tiles);
+    if (out) return out;
+  }
+  if (isSevenPairs && basePattern.info && basePattern.info.pairs){
+    const handIds = new Set(tiles.map(t => t.id));
+    const used = new Set();
+    const out = [];
+    for (const pr of basePattern.info.pairs){
+      for (const t of (pr.tiles || [])){
+        if (handIds.has(t.id) && !used.has(t.id)){ used.add(t.id); out.push(t); }
+      }
+    }
+    return winDisplayAppendRest(out, used, tiles);
+  }
+  if (isYuanyang && basePattern.info && basePattern.info.groups){
+    const handIds = new Set(tiles.map(t => t.id));
+    const used = new Set();
+    const out = [];
+    for (const g of basePattern.info.groups){
+      for (const t of ((g && g.tiles) || g || [])){
+        if (handIds.has(t.id) && !used.has(t.id)){ used.add(t.id); out.push(t); }
+      }
+    }
+    for (const t of (basePattern.info.pair || [])){
+      if (handIds.has(t.id) && !used.has(t.id)){ used.add(t.id); out.push(t); }
+    }
+    return winDisplayAppendRest(out, used, tiles);
+  }
+  if (isBroadway){
+    const info = findBroadwayGroups(tiles, melds, isRoyal);
+    if (info){
+      const handIds = new Set(tiles.map(t => t.id));
+      const used = new Set();
+      const out = [];
+      for (const t of info.core || []){
+        if (handIds.has(t.id) && !used.has(t.id)){ used.add(t.id); out.push(t); }
+      }
+      for (const g of info.groups || []){
+        for (const t of ((g && g.tiles) || g || [])){
+          if (handIds.has(t.id) && !used.has(t.id)){ used.add(t.id); out.push(t); }
+        }
+      }
+      return winDisplayAppendRest(out, used, tiles);
+    }
+  }
+  if (special) return patternSortTiles(tiles);
+  const ov = groupsOverride != null
+    ? groupsOverride
+    : selectBaseCategoryOverride({ melds }, tiles, basePattern, seat, dealerSeat);
+  const ordered = winDisplayOrderFromGroups(tiles, ov, basePattern);
+  return ordered || patternSortTiles(tiles);
+}
 // 按当前模式排列人类手牌（预留：万能牌最左；王牌=大王+小王，最右且大王靠左）
 // 新摸的牌不参与排列，始终留在手牌最右边（保持与手牌的间隔）
 function applySortToSelf(){
@@ -8951,16 +9160,11 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
       }
     }
   }
-  // 亮出手牌：按「型」排列；和牌张放最右侧并隔开显示（和摸牌时一样）
-  const sorted = patternSortTiles(p.hand);
-  if (winTile){
-    const idx = sorted.findIndex(t => t.id === winTile.id);
-    if (idx >= 0) sorted.push(sorted.splice(idx, 1)[0]);
-    else sorted.push(winTile);   // 荣和：和牌张是别人打出的，不在手牌里，补到最右侧
-  }
+  // 亮出手牌：按当前和牌牌型排列（顺子类 / 刻子类 / 特殊牌型分别处理）
+  const sorted = orderWinHandForDisplay(winHand, p.melds, basePattern, special, seat, dealerSeat, categoryOverride);
   p.hand.splice(0, p.hand.length, ...sorted);
   p.winTileId = winTile ? winTile.id : null;
-  // 记录和牌信息：中间弹出大窗口展示「型」排列的手牌 + 鸣牌区 + 关键张
+  // 记录和牌信息：中间弹出大窗口展示按和牌牌型排列的手牌 + 鸣牌区 + 关键张
   winInfo = {
     seat,
     winTile: winTile || null,
@@ -10072,7 +10276,7 @@ function render(){
   renderWinModal();
 }
 
-// 和牌弹窗：中间大窗口展示「型」排列的手牌 + 鸣牌区 + 独立的关键张
+// 和牌弹窗：中间大窗口展示按和牌牌型排列的手牌 + 鸣牌区 + 关键张
 // 和牌弹窗里的牌：图片左边加「花色 + 点数」小字（背面牌不加）
 function winTileCell(t, tileNode){
   const cell = document.createElement('div');
@@ -10331,9 +10535,10 @@ function renderWinModal(){
         + '（放铳方同色牌型 ' + info.otherSameColor.patternCount + ' 组 / 杠 ' + info.otherSameColor.kongCount + ' 组）';
       panel.appendChild(oc);
     }
-    // 手牌：型排列，关键张独立在最右
+    // 手牌：按和牌牌型排列，关键张留在所在牌组内高亮
     const handRow = document.createElement('div');
     handRow.id = 'win-hand';
+    handRow.className = 'pattern-order';
     for (const t of info.hand){
       const e = tileEl(t, {});
       if (info.winTile && t.id === info.winTile.id){
@@ -11920,7 +12125,8 @@ function ptShowWin(tsumo){
   const handEl = document.getElementById('pt-win-hand');
   if (handEl){
     handEl.innerHTML = '';
-    for (const t of patternSortTiles(ptHand.slice())) handEl.appendChild(ptTileWrap(t, {}).wrap);
+    const ordered = orderWinHandForDisplay(ptHand.slice(), ptMelds, ptBasePattern, ptSpecial, ptSeat, 0, null);
+    for (const t of ordered) handEl.appendChild(ptTileWrap(t, {}).wrap);
   }
   const meldsEl = document.getElementById('pt-win-melds');
   if (meldsEl){
