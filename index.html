@@ -3261,7 +3261,7 @@
                     <p class="acc-example">示例1：♠AAA + ♠777 + ♥AAA + ♦333 + 字牌将牌。</p>
                     <p class="acc-example">示例2：♠9999 + ♣9999 + ♥AAA + ♦777 + 字牌将牌。</p>
                     <details class="acc acc-sub2">
-                      <summary>混全齐幺 +64</summary>
+                      <summary>清全幺刻 +64</summary>
                       <div class="acc-body">
                         <p>四副 A / 3 / 7 / 9 刻子/杠子，四种花色各不相同 + 字牌将牌（A/J/Q/K）或两张王牌将牌：+64。</p>
                         <p class="acc-example">示例1：♠999 + ♣333 + ♥777 + ♦AAA + 字牌将牌。</p>
@@ -3973,7 +3973,7 @@ function qingQuanYaoScorePattern(tiles, melds){
   }
   return best;
 }
-// 清幺刻 / 混全齐幺 / 一色清刻 / 纪念九一
+// 清幺刻 / 清全幺刻 / 一色清刻 / 纪念九一
 // 四副面子全部由 A、3、7、9 的刻子 / 杠子组成。
 // 将牌只允许：同色字牌对子（A/J/Q/K）、两张王牌；纪念九一另允许异色 9A。
 const PURE_TERMINAL_TRIPLET_RANKS = new Set([14, 3, 7, 9]);
@@ -4050,7 +4050,7 @@ function pureTerminalTripletInfo(tiles, melds, winTile){
     }
     if (pairJoker || pairHonor){
       if (colors.size === 1) accept('yiseqingke', '一色清刻', 72, groups.map(g => g.tiles), pair);
-      else if (suits.size === 4) accept('qingyaoke_hunquanqiyao', '混全齐幺', 64, groups.map(g => g.tiles), pair);
+      else if (suits.size === 4) accept('qingquanyaoqike', '清全幺刻', 64, groups.map(g => g.tiles), pair);
       else accept('qingyaoke', '清幺刻', 48, groups.map(g => g.tiles), pair);
     }
   };
@@ -8909,9 +8909,9 @@ const BASE_TRIPLET_GROUP_IDS = new Set([
   'yisetiaotiao','jinyitiaotiao',
   'yisemunke','siyaomunke','munyaoke',
   'xiaosanyuan','xiaosanxing','xiaosanqing',
-  'qingyaoke','qingyaoke_hunquanqiyao','yiseqingke','jinianjiuyi',
+  'qingyaoke','qingquanyaoqike','yiseqingke','jinianjiuyi',
 ]);
-const PURE_TERMINAL_TRIPLET_IDS = new Set(['qingyaoke','qingyaoke_hunquanqiyao','yiseqingke','jinianjiuyi']);
+const PURE_TERMINAL_TRIPLET_IDS = new Set(['qingyaoke','qingquanyaoqike','yiseqingke','jinianjiuyi']);
 const BASE_NEUTRAL_GROUP_IDS = new Set([
   'he',
   'yisemoyao','hunquanqiyao','hunquanyao',
