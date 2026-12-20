@@ -2537,7 +2537,7 @@
                     </details>
                     <details class="acc acc-sub2">
                       <summary>无字 +16</summary>
-                      <div class="acc-body"><p>和牌牌型里没有任何字牌；A23 里的 A 算数牌。</p></div>
+                      <div class="acc-body"><p>和牌牌型里没有任何字牌（A / J / Q / K）；A23 里的 A 虽然当 1 用，但 A 本身仍是字牌，不触发无字。</p></div>
                     </details>
                     <details class="acc acc-sub2">
                       <summary>全小 +16</summary>
@@ -5034,7 +5034,8 @@ function detectSevenPairsYi(p, info){
     && (m.how === 'ankan' || String(m.kind || '').includes('暗杠')));
   const hasAce = pairs.some(pr => pr.rank === 14);
   if (!hasAce) out.push({ id:'noAce', name:'无壹', score:4, cat:'yi' });
-  if (honorPairs === 0) out.push({ id:'noHonor', name:'无字', score:16, cat:'yi' });
+  const hasHonorTile = pairs.some(pr => !pr.joker && pr.rank >= 11 && pr.rank <= 14);
+  if (!hasHonorTile) out.push({ id:'noHonor', name:'无字', score:16, cat:'yi' });
   if (honorPairs === 7) out.push({ id:'allHonor', name:'全字', score:36, cat:'yi' });
   if (suits.size === 4) out.push({ id:'allSuits', name:'四色齐', score:8, cat:'yi' });
   if (allConcealed) out.push({ id:'menzen', name:'门前清', score:8, cat:'yi' });
@@ -8592,15 +8593,15 @@ function detectYiYaku(p, winHand, groupsOverride){
   const suitSet = new Set(normal.map(t => t.suit));
   const colorSet = new Set(normal.map(t => suitColor(t.suit)));
   const noA = allTiles.every(t => t.rank !== 14);
+  const hasHonorTile = allTiles.some(t => t.rank >= 11 && t.rank <= 14);
   let clear = false;
-  let noHonor = false, allHonor = false, fourSuits = false, noSameColor = false, missingSuit = false;
+  let noHonor = !hasHonorTile, allHonor = false, fourSuits = false, noSameColor = false, missingSuit = false;
   const countOk = { no6:false, no3_9:false, no2_10:false, small:false, mid:false, big:false, even:false, odd:false };
   const numberRequired = (p.melds || []).some(m => m.how !== 'ankan' && !(m.tiles || []).every(isJoker)) ? 3 : 2;
   for (const d of decomps){
     const groups = (useOverride ? d.groups : [...meldGroups, ...d.groups]).map(classifyYakuGroup);
     const pair = classifyYakuGroup(d.pair);
     const every = groups.concat([pair]);
-    if (every.every(g => !g.honor)) noHonor = true;
     if (every.every(g => g.joker || g.honor)) allHonor = true;
     if (groups.length === 4 && groups.every(g => !g.joker && g.suit) && new Set(groups.map(g => g.suit)).size === 4) fourSuits = true;
     const noSame = every.every(g => !g.sameColor);
@@ -12955,7 +12956,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, threeFanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, smallThreeHonorsScorePattern, pureTerminalTripletInfo, pureTerminalTripletScorePattern, fourSameSequenceScorePattern, oneColorFourStepScorePattern, oneColorFourTripleStepScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, sevenPairsWenInfo, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, qingQuanYaoScorePattern, YUANYANG_GROUP_DEFS, yuanyangGroupCandidates, yuanyangSuitsPossible, yuanyangInfo, yuanyangScorePattern, LONG_GROUP_DEFS, longDragonInfo, longDragonScorePattern, detectYuanyangYi, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, isRoyalWinningTiles, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, threeFanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, smallThreeHonorsScorePattern, pureTerminalTripletInfo, pureTerminalTripletScorePattern, fourSameSequenceScorePattern, oneColorFourStepScorePattern, oneColorFourTripleStepScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, sevenPairsWenInfo, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, detectSevenPairsYi, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, qingQuanYaoScorePattern, YUANYANG_GROUP_DEFS, yuanyangGroupCandidates, yuanyangSuitsPossible, yuanyangInfo, yuanyangScorePattern, LONG_GROUP_DEFS, longDragonInfo, longDragonScorePattern, detectYuanyangYi, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, isRoyalWinningTiles, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
