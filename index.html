@@ -3471,7 +3471,7 @@
         <ul>
           <li><b>同色牌型</b>：全部由同一种颜色（黑 ♠♣ / 红 ♥♦）组成，且包含<b>至少两种不同花色</b>的面子或将牌。</li>
           <li><b>归属花色</b>：规则上，同色牌型按其数量<b>占多数</b>的花色，视为该花色的牌型。例：<b>♦2 ♥3 ♦4</b> 视为 <b>♦</b> 的顺子（♥3 是同色替代牌），但它仍然被标记为同色牌型。</li>
-          <li><b>1+1 将牌</b>：两张各一种同色花色的将牌（如 ♦3♥3、♠9♣9）没有多数花色，规则上可以视为其中任一花色的将牌，但仍然算同色牌型。</li>
+          <li><b>1+1 将牌</b>：两张各一种同色花色的将牌（如 ♦3♥3、♠9♣9）没有多数花色，规则上可以视为其中任一花色的将牌，但仍然算同色牌型；同色将牌不计入同色牌型惩罚数量，只参与同色和牌惩罚判定。</li>
           <li><b>杠</b>：同色杠最多替代一张，归属花色取多数花色；4 张同花为普通杠，不是同色牌型。</li>
           <li><b>两种判定并存</b>：花色类牌型（清一色、某花色牌型等）按<b>归属花色</b>判定；同色类牌型（需要同色替代/同色和）按<b>同色标记</b>判定。归入某花色不会取消它的同色身份。</li>
           <li><b>整手牌</b>：若一手和牌可以按上述规则把所有面子和将牌都归属到同一花色，则整手牌也视为该花色的同色牌型；其中至少一组同色面子/将牌时，仍保留同色标记。</li>
@@ -3547,7 +3547,7 @@
         <p><b>和牌得分</b> = 牌型得分 + 整数加成得分（天运 / 地利 / 人合 / 三街六巷 / 风花雪月 / 意 / 型）。<b>牌型得分</b> = 基础分 4（自摸不再额外 +4，改由自摸 +25% 体现）+ 已启用牌型的加成。<b>百分比加成得分</b> = 王牌 + 宝牌 + 自摸 + 自力更生 + 虚空冠军 + 明牌，按和牌得分计算。</p>
 
         <p><b>同色和牌惩罚</b>：和牌张为同色张时，直接 <b>-25%</b>。</p>
-        <p><b>自己同色惩罚</b>（按同色牌型 / 同色杠数量，杠优先；乘除档全部累乘/累除）：</p>
+        <p><b>自己同色惩罚</b>（按同色牌型 / 同色杠数量，杠优先；乘除档全部累乘/累除；同色将牌不计入）：</p>
         <ul>
           <li>1 个：-8 / -16</li>
           <li>2 个：-16 / -32</li>
@@ -6847,8 +6847,6 @@ function countOwnSameColorGroups(p, groupsOverride){
       else out.patternCount++;
     }
   }
-  const pair = groupsOverride.pair || [];
-  if (pair.length === 2 && analyzeSameColorGroup(pair).sameColor) out.patternCount++;
   out.total = out.patternCount + out.kongCount;
   return out;
 }
@@ -9803,7 +9801,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     melds: p.melds.map(m => ({ type: m.type, sub: !!m.sub, how: m.how || 'minkan', tiles: m.tiles.slice() })),
   };
   // 同色和牌：和牌张靠同色替代完成时，手牌 + 鸣牌区洗乱后放进街牌区，下一局继续保留
-  if (scoreSameColorWin){
+  if (sameColorWin && winTile && !isJoker(winTile)){
     const moved = p.hand.slice();
     for (const m of p.melds) moved.push(...m.tiles);
     shuffle(moved);
