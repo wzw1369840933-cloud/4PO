@@ -11962,7 +11962,7 @@ function buildPatternPalette(){
       ptOpenMeld({ suit:t.suit, rank:t.rank });
     });
   };
-  for (const s of ['s','h','d','c']){
+  for (const s of ['s','h','c','d']){
     for (const r of rankOrder) addPaletteTile({ suit:s, rank:r, id:id++ }, host);
     const br = document.createElement('div');
     br.className = 'pt-grid-break';
