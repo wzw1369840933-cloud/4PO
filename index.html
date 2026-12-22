@@ -3446,7 +3446,7 @@
                   <summary>花一色•落雁 +64</summary>
                   <div class="acc-body">
                     <p>整手只能由♠8、9、10、J、Q、K、A组成，且这七种点数都必须出现；♠JQK可作为特殊顺子；将牌为♠8～A对子或两张王牌：+64。</p>
-                    <p class="acc-example">示例1：♠8910 + ♠JJJ + ♠QQQQ + ♠KKK + ♠AA。</p>
+                    <p class="acc-example">示例1：♠8910 + ♠JJJ + ♠QQQQ + ♠AAA + ♠KK。</p>
                     <p class="acc-example">示例2：♠8910 + ♠JQK + ♠KKK + ♠AAA + RY。</p>
                   </div>
                 </details>
@@ -4709,27 +4709,36 @@ function luoyanInfo(tiles, melds){
   if (meldGroups.some(g => !isLuoyanGroup(g))) return null;
   const need = 4 - meldGroups.length;
   if (need < 0 || hand.length !== need * 3 + 2) return null;
+  const handJokers = hand.filter(isJoker);
+  if (handJokers.length !== 0 && handJokers.length !== 2) return null;
+  const allNonJoker = [...hand, ...meldGroups.flat()].filter(t => !isJoker(t));
+  if (allNonJoker.some(t => t.suit !== 's' || t.rank < 8 || t.rank > 14)) return null;
+  const basicRanks = new Set(allNonJoker.map(t => t.rank));
+  for (const r of LUOYAN_RANKS) if (!basicRanks.has(r)) return null;
+  const finish = (pair, rest) => {
+    if (rest.some(isJoker)) return null;
+    const handGroups = [];
+    if (!findLuoyanHandGroups(rest, need, handGroups)) return null;
+    const groups = [...meldGroups.map(g => g.slice()), ...handGroups.map(g => g.slice())];
+    const present = new Set();
+    for (const g of groups) for (const t of g) present.add(t.rank);
+    if (!pair.every(isJoker)) present.add(pair[0].rank);
+    for (const r of LUOYAN_RANKS) if (!present.has(r)) return null;
+    return { groups, pair: pair.slice(), kind:'huayiseluoyan' };
+  };
+  if (handJokers.length === 2){
+    const pair = handJokers.slice();
+    const rest = hand.filter(t => !pair.some(p => p.id === t.id));
+    return finish(pair, rest);
+  }
   for (let i = 0; i < hand.length - 1; i++){
     for (let j = i + 1; j < hand.length; j++){
       const pair = [hand[i], hand[j]];
       if (!isLuoyanPair(pair)) continue;
       const ids = new Set([hand[i].id, hand[j].id]);
       const rest = hand.filter(t => !ids.has(t.id));
-      if (rest.some(isJoker)) continue;
-      const handGroups = [];
-      if (!findLuoyanHandGroups(rest, need, handGroups)) continue;
-      const groups = [...meldGroups.map(g => g.slice()), ...handGroups.map(g => g.slice())];
-      const present = new Set();
-      for (const g of groups) for (const t of g) present.add(t.rank);
-      if (!pair.every(isJoker)) present.add(pair[0].rank);
-      let coversAll = true;
-      for (const r of LUOYAN_RANKS) if (!present.has(r)){ coversAll = false; break; }
-      if (!coversAll) continue;
-      return {
-        groups,
-        pair: pair.slice(),
-        kind:'huayiseluoyan',
-      };
+      const info = finish(pair, rest);
+      if (info) return info;
     }
   }
   return null;
