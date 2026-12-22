@@ -3938,11 +3938,11 @@ function dragonScorePattern(tiles, melds){
           const sameColor = new Set(seqTiles.map(t => suitColor(t.suit))).size === 1;
           const seqSuits = new Set(groups.map(dragonGroupSuit));
           if (sameColor && !sameSuit){
-            consider({ id:'qinglong', name:'清龙', bonus:24 });
+            consider(patternWithInfo({ id:'qinglong', name:'清龙', bonus:24 }, d));
           } else if (seqSuits.size === 3){
-            consider({ id:'hualong', name:'花龙', bonus:16 });
+            consider(patternWithInfo({ id:'hualong', name:'花龙', bonus:16 }, d));
           } else {
-            consider({ id:'yitiaolong', name:'一条龙', bonus:8 });
+            consider(patternWithInfo({ id:'yitiaolong', name:'一条龙', bonus:8 }, d));
           }
         }
       }
@@ -3968,9 +3968,9 @@ function doubleSequenceScorePattern(tiles, melds){
     if (gap !== 2 && gap !== 3) continue;
     const suits = new Set(infos.map(x => x.suit));
     const colors = new Set(d.groups.flat().map(t => suitColor(t.suit)));
-    if (colors.size === 1) return { id:'yiseshuangshun', name:'一色双顺', bonus:24 };
-    if (suits.size === 4) return { id:'shuangshuangshun', name:'双双顺', bonus:16 };
-    best = { id:'lianshuangshun', name:'连双顺', bonus:8 };
+    if (colors.size === 1) return patternWithInfo({ id:'yiseshuangshun', name:'一色双顺', bonus:24 }, d);
+    if (suits.size === 4) return patternWithInfo({ id:'shuangshuangshun', name:'双双顺', bonus:16 }, d);
+    best = patternWithInfo({ id:'lianshuangshun', name:'连双顺', bonus:8 }, d);
   }
   return best;
 }
@@ -3998,9 +3998,9 @@ function tripletScorePattern(tiles, melds){
     if (!ok) continue;
     const colors = new Set(groupInfo.map(x => x.color).filter(Boolean));
     const suits = new Set(groupInfo.map(x => x.suit).filter(Boolean));
-    if (colors.size === 1 && groupInfo.every(x => x.color)) return { id:'yisekeke', name:'一色碰碰胡', bonus:24 };
-    if (suits.size === 4) return { id:'sihuakiki', name:'四花对对', bonus:16 };
-    best = { id:'duiduihu', name:'对对胡', bonus:8 };
+    if (colors.size === 1 && groupInfo.every(x => x.color)) return patternWithInfo({ id:'yisekeke', name:'一色碰碰胡', bonus:24 }, d);
+    if (suits.size === 4) return patternWithInfo({ id:'sihuakiki', name:'四花对对', bonus:16 }, d);
+    best = patternWithInfo({ id:'duiduihu', name:'对对胡', bonus:8 }, d);
   }
   return best;
 }
@@ -4033,11 +4033,11 @@ function doublePairScorePattern(tiles, melds){
     const allOneColor = new Set(groupInfo.map(x => x.color)).size === 1;
     const fourSuits = new Set(groupInfo.map(x => x.suit)).size === 4;
     const bilibili = ranks[0] === 2 && ranks[1] === 3 && pairOk && (pairRank === 2 || pairRank === 3);
-    if (allOneColor) return { id:'yiseshuangdui', name:'一色双对', bonus:48 };
+    if (allOneColor) return patternWithInfo({ id:'yiseshuangdui', name:'一色双对', bonus:48 }, d);
     const cand = bilibili
       ? { id:'bilibili', name:'哔哩哔哩', bonus:39 }
       : (fourSuits ? { id:'sihuashuangdui', name:'四花双对', bonus:24 } : { id:'shuangduihe', name:'双对和', bonus:16 });
-    if (!best || cand.bonus > best.bonus) best = cand;
+    if (!best || cand.bonus > best.bonus) best = patternWithInfo(cand, d);
   }
   return best;
 }
@@ -4066,9 +4066,9 @@ function mixedTerminalScorePattern(tiles, melds){
     if (!d.groups.every(isAllowedGroup)) continue;
     const suits = new Set(d.groups.map(g => dragonGroupSuit(g)));
     const colors = new Set(d.groups.flat().map(t => suitColor(t.suit)));
-    if (colors.size === 1) return { id:'yisemoyao', name:'一色混幺', bonus:24 };
-    if (suits.size === 4) return { id:'hunquanqiyao', name:'混全齐幺', bonus:16 };
-    best = { id:'hunquanyao', name:'混全幺', bonus:8 };
+    if (colors.size === 1) return patternWithInfo({ id:'yisemoyao', name:'一色混幺', bonus:24 }, d);
+    if (suits.size === 4) return patternWithInfo({ id:'hunquanqiyao', name:'混全齐幺', bonus:16 }, d);
+    best = patternWithInfo({ id:'hunquanyao', name:'混全幺', bonus:8 }, d);
   }
   return best;
 }
@@ -4100,7 +4100,7 @@ function fourStepScorePattern(tiles, melds){
     const cand = (new Set(trips.map(x => x.suit)).size === 4)
       ? { id:'sihuajiejiegao', name:'四花节节高', bonus:24 }
       : { id:'jiejiegao', name:'节节高', bonus:16 };
-    if (!best || cand.bonus > best.bonus) best = cand;
+    if (!best || cand.bonus > best.bonus) best = patternWithInfo(cand, d);
   }
   return best;
 }
@@ -4128,11 +4128,11 @@ function qingQuanYaoScorePattern(tiles, melds){
     const suits = new Set(groups.map(x => x.suit));
     const colors = new Set(groups.map(x => x.color));
     if (colors.size === 1){
-      if (!best || best.bonus < 48) best = { id:'yiseqingyao', name:'一色清幺', bonus:48 };
+      if (!best || best.bonus < 48) best = patternWithInfo({ id:'yiseqingyao', name:'一色清幺', bonus:48 }, d);
     } else if (suits.size === 4){
-      if (!best || best.bonus < 36) best = { id:'qingquanqiyao', name:'清全齐幺', bonus:36 };
+      if (!best || best.bonus < 36) best = patternWithInfo({ id:'qingquanqiyao', name:'清全齐幺', bonus:36 }, d);
     } else {
-      if (!best || best.bonus < 24) best = { id:'qingquanyao', name:'清全幺', bonus:24 };
+      if (!best || best.bonus < 24) best = patternWithInfo({ id:'qingquanyao', name:'清全幺', bonus:24 }, d);
     }
   }
   return best;
@@ -4275,6 +4275,28 @@ function isWinTileSameColorInInfo(basePattern, winTile){
     if (pair.length !== 2 || pair.some(isJoker)) return false;
     return pair[0].suit !== pair[1].suit
       && suitColor(pair[0].suit) === suitColor(pair[1].suit);
+  }
+  return null;
+}
+function winTileSameColorInGroups(groups, pair, winTile){
+  if (!winTile) return null;
+  if (isJoker(winTile)) return false;
+  for (const raw of (groups || [])){
+    const tiles = (raw && raw.tiles) || raw || [];
+    if (!tiles.some(t => t.id === winTile.id)) continue;
+    if (tiles.some(isJoker)) return false;
+    const counts = {};
+    for (const t of tiles) counts[t.suit] = (counts[t.suit] || 0) + 1;
+    if (Object.keys(counts).length <= 1) return false;
+    if (new Set(tiles.map(t => suitColor(t.suit))).size !== 1) return false;
+    const max = Math.max(...Object.values(counts));
+    return (counts[winTile.suit] || 0) < max;
+  }
+  const p = pair || [];
+  if (p.some(t => t.id === winTile.id)){
+    if (p.length !== 2 || p.some(isJoker)) return false;
+    return p[0].suit !== p[1].suit
+      && suitColor(p[0].suit) === suitColor(p[1].suit);
   }
   return null;
 }
@@ -4971,9 +4993,9 @@ function sameRankKongScorePattern(tiles, melds, seat, dealer){
       for (let j = i + 1; j < kongs.length; j++){
         if (kongs[i].rank !== kongs[j].rank) continue;
         if (kongs[i].fan && kongs[j].fan){
-          return { id:'tongfangang', name:'同番杠', bonus:36 };
+          return patternWithInfo({ id:'tongfangang', name:'同番杠', bonus:36 }, d);
         }
-        if (!best) best = { id:'tongyitiao', name:'同一条', bonus:24 };
+        if (!best) best = patternWithInfo({ id:'tongyitiao', name:'同一条', bonus:24 }, d);
       }
     }
   }
@@ -4996,7 +5018,7 @@ function oneColorTripleStepScorePattern(tiles, melds){
           const v = [trips[a].rank, trips[b].rank, trips[c].rank].sort((x,y) => x-y);
           const step = v[1] - v[0];
           if ((step === 1 || step === 2) && v[2] - v[1] === step){
-            return { id:'yisesanjiegao', name:'一色三节高', bonus:24 };
+            return patternWithInfo({ id:'yisesanjiegao', name:'一色三节高', bonus:24 }, d);
           }
         }
       }
@@ -5021,7 +5043,7 @@ function oneColorFourStepScorePattern(tiles, melds){
       const step = starts[i] - starts[i - 1];
       if (step !== 1 && step !== 2){ ok = false; break; }
     }
-    if (ok) return { id:'yisesibutian', name:'一色四步天', bonus:48 };
+    if (ok) return patternWithInfo({ id:'yisesibutian', name:'一色四步天', bonus:48 }, d);
   }
   return null;
 }
@@ -5043,7 +5065,7 @@ function oneColorFourTripleStepScorePattern(tiles, melds){
     if ((step === 1 || step === 2)
         && v[2] - v[1] === step
         && v[3] - v[2] === step){
-      return { id:'yisesijiegao', name:'一色四节高', bonus:48 };
+      return patternWithInfo({ id:'yisesijiegao', name:'一色四节高', bonus:48 }, d);
     }
   }
   return null;
@@ -5074,7 +5096,7 @@ function threeFlowerTripleStepScorePattern(tiles, melds){
           const v = use.map(x => x.rank === 14 ? 1 : x.rank).sort((x,y) => x-y);
           const step = v[1] - v[0];
           if ((step === 1 || step === 2) && v[2] - v[1] === step){
-            return { id:'sanhuasanjiegao', name:'三花三节高', bonus:16 };
+            return patternWithInfo({ id:'sanhuasanjiegao', name:'三花三节高', bonus:16 }, d);
           }
         }
       }
@@ -5106,7 +5128,7 @@ function tripleStepScorePattern(tiles, melds){
           const v = [trips[a], trips[b], trips[c]].map(r => r === 14 ? 1 : r).sort((x,y) => x-y);
           const step = v[1] - v[0];
           if ((step === 1 || step === 2) && v[2] - v[1] === step){
-            return { id:'sanjiegao', name:'三节高', bonus:8 };
+            return patternWithInfo({ id:'sanjiegao', name:'三节高', bonus:8 }, d);
           }
         }
       }
@@ -5149,9 +5171,9 @@ function tripleSequenceScorePattern(tiles, melds){
       const seqTiles = use.flatMap(x => x.group);
       const suits = new Set(use.map(x => x.suit));
       const colors = new Set(seqTiles.map(t => suitColor(t.suit)));
-      if (colors.size === 1) return { id:'yisesantongshun', name:'一色三同顺', bonus:24 };
-      if (suits.size === 3) return { id:'sanhuasantongshun', name:'三花同顺', bonus:16 };
-      best = { id:'santongshun', name:'三同顺', bonus:8 };
+      if (colors.size === 1) return patternWithInfo({ id:'yisesantongshun', name:'一色三同顺', bonus:24 }, d);
+      if (suits.size === 3) return patternWithInfo({ id:'sanhuasantongshun', name:'三花同顺', bonus:16 }, d);
+      best = patternWithInfo({ id:'santongshun', name:'三同顺', bonus:8 }, d);
     }
   }
   return best;
@@ -5175,15 +5197,15 @@ function doubleDragonScorePattern(tiles, melds){
     if (infos.filter(x => x.kind === '8910').length !== 2) continue;
     const suits = new Set(infos.map(x => x.suit));
     const colors = new Set(infos.map(x => x.color));
-    if (colors.size === 1) return { id:'yisezhenlong', name:'一色真龙会', bonus:48 };
+    if (colors.size === 1) return patternWithInfo({ id:'yisezhenlong', name:'一色真龙会', bonus:48 }, d);
     if (suits.size === 2){
       const bySuit = {};
       for (const x of infos) (bySuit[x.suit] = bySuit[x.suit] || []).push(x.kind);
       const each = Object.values(bySuit).every(arr => arr.includes('A23') && arr.includes('8910'));
-      if (each) return { id:'tiandishuanglong', name:'天地双龙会', bonus:36 };
+      if (each) return patternWithInfo({ id:'tiandishuanglong', name:'天地双龙会', bonus:36 }, d);
     }
-    if (suits.size === 4) return { id:'sihaishuanglong', name:'四海双龙会', bonus:24 };
-    return { id:'shuanglonghui', name:'双龙会', bonus:16 };
+    if (suits.size === 4) return patternWithInfo({ id:'sihaishuanglong', name:'四海双龙会', bonus:24 }, d);
+    return patternWithInfo({ id:'shuanglonghui', name:'双龙会', bonus:16 }, d);
   }
   return null;
 }
@@ -5199,11 +5221,11 @@ function fourSameSequenceScorePattern(tiles, melds){
     const first = infos[0].start;
     if (!infos.every(x => x.start === first)) continue;
     const colors = new Set(d.groups.flat().map(t => suitColor(t.suit)));
-    if (colors.size === 1) return { id:'yisesitongshun', name:'一色四同顺', bonus:48 };
+    if (colors.size === 1) return patternWithInfo({ id:'yisesitongshun', name:'一色四同顺', bonus:48 }, d);
     if (new Set(infos.map(x => x.suit)).size === 4){
-      return { id:'sihuasetongshun', name:'四花四同顺', bonus:24 };
+      return patternWithInfo({ id:'sihuasetongshun', name:'四花四同顺', bonus:24 }, d);
     }
-    best = { id:'sitongshun', name:'四同顺', bonus:16 };
+    best = patternWithInfo({ id:'sitongshun', name:'四同顺', bonus:16 }, d);
   }
   return best;
 }
@@ -5223,9 +5245,9 @@ function connectedKongScorePattern(tiles, melds){
       for (let j = i + 1; j < kongs.length; j++){
         if (Math.abs(kongs[i].rank - kongs[j].rank) !== 1) continue;
         if (kongs[i].color === kongs[j].color){
-          return { id:'yisetiaotiao', name:'色一条', bonus:24 };
+          return patternWithInfo({ id:'yisetiaotiao', name:'色一条', bonus:24 }, d);
         }
-        best = { id:'jinyitiaotiao', name:'筋一条', bonus:16 };
+        best = patternWithInfo({ id:'jinyitiaotiao', name:'筋一条', bonus:16 }, d);
       }
     }
   }
@@ -5254,7 +5276,7 @@ function smallThreeHonorsScorePattern(tiles, melds){
       : (suits.size === 3
         ? { id:'xiaosanxing', name:'小三星', bonus:64 }
         : { id:'xiaosanyuan', name:'小三元', bonus:48 });
-    if (!best || cand.bonus > best.bonus) best = cand;
+    if (!best || cand.bonus > best.bonus) best = patternWithInfo(cand, d);
   }
   return best;
 }
@@ -5280,12 +5302,12 @@ function threeFanTripletScorePattern(tiles, melds, seat, dealer){
         for (let c = b + 1; c < fans.length; c++){
           const use = [fans[a], fans[b], fans[c]];
           if (new Set(use.map(x => x.color)).size === 1){
-            return { id:'yisesanfanke', name:'一色三番刻', bonus:64 };
+            return patternWithInfo({ id:'yisesanfanke', name:'一色三番刻', bonus:64 }, d);
           }
           if (new Set(use.map(x => x.suit)).size === 3){
-            if (!best || best.bonus < 48) best = { id:'sanfanhuake', name:'三番花刻', bonus:48 };
+            if (!best || best.bonus < 48) best = patternWithInfo({ id:'sanfanhuake', name:'三番花刻', bonus:48 }, d);
           } else if (!best || best.bonus < 36){
-            best = { id:'sanfanke', name:'三番刻', bonus:36 };
+            best = patternWithInfo({ id:'sanfanke', name:'三番刻', bonus:36 }, d);
           }
         }
       }
@@ -5313,11 +5335,11 @@ function twoFanKongScorePattern(tiles, melds, seat, dealer){
     for (let i = 0; i < fanKongs.length - 1; i++){
       for (let j = i + 1; j < fanKongs.length; j++){
         if (fanKongs[i].color === fanKongs[j].color){
-          return { id:'yiseshuangfangang', name:'一色双番杠', bonus:24 };
+          return patternWithInfo({ id:'yiseshuangfangang', name:'一色双番杠', bonus:24 }, d);
         }
       }
     }
-    return { id:'shuangfangang', name:'双番杠', bonus:16 };
+    return patternWithInfo({ id:'shuangfangang', name:'双番杠', bonus:16 }, d);
   }
   return null;
 }
@@ -5345,8 +5367,8 @@ function fanTripletScorePattern(tiles, melds, seat, dealer){
       fanCount++;
       rankCount[non[0].rank] = (rankCount[non[0].rank] || 0) + 1;
     }
-    if (Object.values(rankCount).some(n => n >= 2)) return { id:'tongfanke', name:'同番刻', bonus:16 };
-    if (fanCount >= 2) best = { id:'shuangfanke', name:'双番刻', bonus:8 };
+    if (Object.values(rankCount).some(n => n >= 2)) return patternWithInfo({ id:'tongfanke', name:'同番刻', bonus:16 }, d);
+    if (fanCount >= 2) best = patternWithInfo({ id:'shuangfanke', name:'双番刻', bonus:8 }, d);
   }
   return best;
 }
@@ -5389,7 +5411,7 @@ function starScorePattern(tiles, melds, seat, dealer){
     const cand = (suits.size === 4)
       ? { id:'sibugao', name:'四步高', bonus:16 }
       : { id:'bubugao', name:'步步高', bonus:8 };
-    if (!best || cand.bonus > best.bonus) best = cand;
+    if (!best || cand.bonus > best.bonus) best = patternWithInfo(cand, d);
   }
   const dragon = dragonScorePattern(tiles, melds);
   if (dragon && (!best || dragon.bonus > best.bonus)) best = dragon;
@@ -5420,12 +5442,12 @@ function mixedTerminalTripletScorePattern(tiles, melds){
     }
     if (!ok) continue;
     if (new Set(info.map(x => x.color)).size === 1){
-      return { id:'yisemunke', name:'一色混刻', bonus:36 };
+      return patternWithInfo({ id:'yisemunke', name:'一色混刻', bonus:36 }, d);
     }
     if (new Set(info.map(x => x.suit)).size === 4){
-      if (!best || best.bonus < 24) best = { id:'siyaomunke', name:'四幺混刻', bonus:24 };
+      if (!best || best.bonus < 24) best = patternWithInfo({ id:'siyaomunke', name:'四幺混刻', bonus:24 }, d);
     } else if (!best){
-      best = { id:'munyaoke', name:'混幺刻', bonus:16 };
+      best = patternWithInfo({ id:'munyaoke', name:'混幺刻', bonus:16 }, d);
     }
   }
   return best;
@@ -5468,14 +5490,14 @@ function dragonStreetScorePattern(tiles, melds){
     return found;
   };
   let best = null;
-  const consider = (seqs) => {
+  const consider = (seqs, pair) => {
     if (!seqs || seqs.length !== 4) return;
     const numberSuits = new Set(seqs.slice(0,3).map(g => g[0].suit));
     const jqkSuit = seqs[3][0].suit;
     if (numberSuits.size === 3 && !numberSuits.has(jqkSuit)){
-      best = { id:'huajieyitiaolong', name:'花街一条龙', bonus:24 };
+      best = patternWithInfo({ id:'huajieyitiaolong', name:'花街一条龙', bonus:24 }, { groups:seqs, pair });
     } else if (!best){
-      best = { id:'xingyunyitiaolong', name:'行运一条龙', bonus:16 };
+      best = patternWithInfo({ id:'xingyunyitiaolong', name:'行运一条龙', bonus:16 }, { groups:seqs, pair });
     }
   };
   // 将牌 AA：同花色两张 A，且与 JQK 同花
@@ -5485,7 +5507,7 @@ function dragonStreetScorePattern(tiles, melds){
       if (aces.length < 2) continue;
       const used = new Set([aces[0].id, aces[1].id]);
       const rest = nonJokers.filter(t => !used.has(t.id));
-      for (const seqs of collectSequences(rest)) consider(seqs);
+      for (const seqs of collectSequences(rest)) consider(seqs, [aces[0], aces[1]]);
     }
   } else {
     const joker = jokers[0];
@@ -5494,7 +5516,7 @@ function dragonStreetScorePattern(tiles, melds){
       if (!ace) continue;
       const used = new Set([ace.id, joker.id]);
       const rest = nonJokers.filter(t => !used.has(t.id));
-      for (const seqs of collectSequences(rest)) consider(seqs);
+      for (const seqs of collectSequences(rest)) consider(seqs, [ace, joker]);
     }
   }
   return best;
@@ -8458,10 +8480,7 @@ function orderWinHandForDisplay(hand, melds, basePattern, special, seat, dealerS
   if (special) return patternSortTiles(tiles);
   const ov = groupsOverride != null
     ? groupsOverride
-    : ((basePattern && basePattern.info
-      && (PURE_TERMINAL_TRIPLET_IDS.has(basePattern.id) || THREE_KONG_IDS.has(basePattern.id)
-        || THREE_SAME_IDS.has(basePattern.id) || FOUR_HONOR_IDS.has(basePattern.id)
-        || FOUR_FAN_IDS.has(basePattern.id) || HAOLONG_IDS.has(basePattern.id) || HUAYISE_IDS.has(basePattern.id)))
+    : ((basePattern && basePattern.info && basePattern.info.groups)
       ? basePattern.info
       : selectBaseCategoryOverride({ melds }, tiles, basePattern, seat, dealerSeat));
   const ordered = winDisplayOrderFromGroups(tiles, ov, basePattern);
@@ -9372,6 +9391,17 @@ function validYakuPair(tiles){
   if (jokers > 0) return jokers === 2;
   return tiles[0].rank === tiles[1].rank && suitColor(tiles[0].suit) === suitColor(tiles[1].suit);
 }
+// 把触发该牌型的那套面子/将牌分解随候选牌型一起保存，后续加成、同色惩罚、宝牌、显示都使用同一套分解。
+function patternWithInfo(cand, d){
+  if (!cand || cand.info) return cand;
+  cand.info = {
+    groups: ((d && d.groups) || []).map(g => g.slice()),
+    pair: ((d && d.pair) || []).slice(),
+    kind: cand.id,
+  };
+  return cand;
+}
+let PATTERN_DECOMP_OVERRIDE = null;
 function classifyYakuGroup(tiles){
   if (tiles.every(isJoker)){
     return { tiles, joker:true, honor:false, number:false, suit:null, color:null, values:[], sameColor:false };
@@ -9398,6 +9428,24 @@ function yakuSuitOptions(g){
   return g.suit ? [g.suit] : []; // 同色面子按多数花色归属
 }
 function decomposeYakuGroups(handTiles, meldGroups){
+  if (PATTERN_DECOMP_OVERRIDE){
+    const ov = PATTERN_DECOMP_OVERRIDE;
+    const meldIds = new Set();
+    for (const g of (meldGroups || [])){
+      for (const t of ((g && g.tiles) || g || [])) meldIds.add(t.id);
+    }
+    let groups;
+    if ((meldGroups || []).length){
+      groups = ov.groups.filter(g => !g.every(t => meldIds.has(t.id)));
+    } else {
+      // 部分旧牌型检测会把明牌也拍平后调用本函数：此时返回完整的四组。
+      groups = ov.groups;
+    }
+    return [{
+      groups: groups.map(g => (g.length === 4 ? g.slice(0, 3) : g)),
+      pair: ov.pair,
+    }];
+  }
   const need = 4 - (meldGroups || []).length;
   if (need < 0 || (handTiles || []).length !== need * 3 + 2) return [];
   const results = [];
@@ -9439,8 +9487,7 @@ function decomposeYakuGroups(handTiles, meldGroups){
 function detectYiYaku(p, winHand, groupsOverride){
   const out = [];
   const meldGroups = (p.melds || []).map(m => m.tiles || []).filter(g => g.length >= 2);
-  const useOverride = !!(groupsOverride && groupsOverride.groups
-    && groupsOverride.kind && PURE_TERMINAL_TRIPLET_IDS.has(groupsOverride.kind));
+  const useOverride = !!(groupsOverride && groupsOverride.groups);
   const decomps = useOverride
     ? [{ groups:groupsOverride.groups, pair:groupsOverride.pair || [] }]
     : decomposeYakuGroups(winHand || [], meldGroups);
@@ -9457,7 +9504,8 @@ function detectYiYaku(p, winHand, groupsOverride){
   const countOk = { no6:false, no3_9:false, no2_10:false, small:false, mid:false, big:false, even:false, odd:false };
   const numberRequired = (p.melds || []).some(m => m.how !== 'ankan' && !(m.tiles || []).every(isJoker)) ? 3 : 2;
   for (const d of decomps){
-    const groups = (useOverride ? d.groups : [...meldGroups, ...d.groups]).map(classifyYakuGroup);
+    const groups = (useOverride ? d.groups : [...meldGroups, ...d.groups])
+      .map(g => classifyYakuGroup((g && g.tiles) || g));
     const pair = classifyYakuGroup(d.pair);
     const every = groups.concat([pair]);
     if (every.every(g => g.joker || g.honor)) allHonor = true;
@@ -9777,6 +9825,12 @@ const BASE_TRIPLET_GROUP_IDS = new Set([
 ]);
 const PURE_TERMINAL_TRIPLET_IDS = new Set(['qingyaoke','qingquanyaoqike','yiseqingke','jinianjiuyi']);
 const FEIFENG_IDS = new Set(['feifeng','caifeng']);
+const DIRECT_INFO_IDS = new Set([
+  ...PURE_TERMINAL_TRIPLET_IDS,
+  ...FEIFENG_IDS,
+  'huajieyitiaolong','xingyunyitiaolong',
+  'huayiseluoyan',
+]);
 const THREE_KONG_IDS = new Set(['sangangzi','sanyise']);
 const THREE_SAME_IDS = new Set(['santongke','santonggang']);
 const FOUR_HONOR_IDS = new Set(['xiaosixi','xiaosiji','sitongxi']);
@@ -9830,7 +9884,21 @@ function countSameColorInSelection(groups, pair){
   if (pair && pair.length === 2 && analyzeSameColorGroup(pair).sameColor) count++;
   return count;
 }
-function selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat){
+function patternDecompSupportsBase(basePattern, candidate, winHand, melds, allowSpecial, seat, dealerSeat, winTile){
+  if (!basePattern) return true;
+  const prev = PATTERN_DECOMP_OVERRIDE;
+  PATTERN_DECOMP_OVERRIDE = {
+    groups: (candidate.groups || []).map(g => ((g && g.tiles) || g || []).slice()),
+    pair: (candidate.pair || []).slice(),
+  };
+  try {
+    const resolved = resolveScorePattern(winHand, melds, allowSpecial, seat, dealerSeat, winTile);
+    return !!(resolved.basePattern && resolved.basePattern.id === basePattern.id);
+  } finally {
+    PATTERN_DECOMP_OVERRIDE = prev;
+  }
+}
+function selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat, winTile, allowSpecial){
   const kind = baseCategoryKind(basePattern);
   if (!kind) return null;
   const melds = p.melds || [];
@@ -9842,6 +9910,8 @@ function selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat){
     const groups = [...melds, ...(d.groups || [])];
     const pair = d.pair || [];
     if (!candidateSupportsTripletBase(basePattern && basePattern.id, groups)) continue;
+    if (!patternDecompSupportsBase(basePattern, { groups, pair }, winHand, melds,
+      allowSpecial != null ? !!allowSpecial : false, seat, dealerSeat, winTile)) continue;
     const candidate = { groups, pair };
     let seq = 0, triplet = 0;
     for (const g of groups){
@@ -9867,6 +9937,22 @@ function selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat){
     }
   }
   return best ? best.candidate : null;
+}
+function categoryOverrideForBase(p, winHand, basePattern, special, seat, dealerSeat, winTile, allowSpecial){
+  if (special || !basePattern) return null;
+  const id = basePattern.id;
+  const isRoyal = id === 'royalflush';
+  const isPi = id === 'pi';
+  const isBroadway = id === 'broadway' || isRoyal;
+  const isSevenPairs = ['qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(id);
+  const isYuanyang = ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(id);
+  if (isPi || isBroadway || isSevenPairs || isYuanyang) return null;
+  if (basePattern.info && basePattern.info.groups
+      && (DIRECT_INFO_IDS.has(id) || !baseCategoryKind(basePattern))){
+    return basePattern.info;
+  }
+  const selected = selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat, winTile, allowSpecial);
+  return selected || (basePattern.info && basePattern.info.groups ? basePattern.info : null);
 }
 function detectRenheYaku(p, seat, isTsumo, discarderSeat, publicGold, winHand, winTile, opts, groupsOverride){
   const out = [];
@@ -10045,12 +10131,29 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const isRoyalBase = !!(basePattern && basePattern.id === 'royalflush');
   const broadwayInfoEarly = (basePattern && (basePattern.id === 'broadway' || isRoyalBase))
     ? findBroadwayGroups(winHand, p.melds, isRoyalBase) : null;
+  const publicWin = !!opts.publicGold;
+  const isPi = !!(basePattern && basePattern.id === 'pi');
+  const isRoyal = !!(basePattern && basePattern.id === 'royalflush');
+  const isBroadway = !!(basePattern && (basePattern.id === 'broadway' || isRoyal));
+  const isSevenPairs = !!(basePattern && ['qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
+  const isYuanyang = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
+  const isLongDragon = !!(basePattern && ['zuhelong','wuzhuanglong'].includes(basePattern.id));
+  const categoryOverride = categoryOverrideForBase(p, winHand, basePattern, special, seat, dealerSeat, winTile, seat === 0);
+  const doraGroupsOverride = (categoryOverride && categoryOverride.groups)
+    ? categoryOverride
+    : (basePattern && basePattern.info && basePattern.info.groups ? basePattern.info : null);
   // 和牌张是否靠同色替代完成（也是同色和牌惩罚 -25% 的判定）
   const handBeforeWin = p.hand.filter(t => !(winTile && t.id === winTile.id));
   const yyGroupPattern = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
   const specialWinSameColor = yyGroupPattern ? isWinTileSameColorInInfo(basePattern, winTile) : null;
+  const winTileGroupInfo = doraGroupsOverride;
+  const groupWinSameColor = specialWinSameColor != null
+    ? specialWinSameColor
+    : (winTileGroupInfo && winTile && winTileGroupInfo.groups
+      ? winTileSameColorInGroups(winTileGroupInfo.groups, winTileGroupInfo.pair, winTile)
+      : null);
   const sameColorWin = !!(winTile
-    && (specialWinSameColor != null ? specialWinSameColor : !isNormalTile(handBeforeWin, p.melds.length, winTile))
+    && (groupWinSameColor != null ? groupWinSameColor : !isNormalTile(handBeforeWin, p.melds.length, winTile))
     && !isPureTerminalSpecialPairWin(basePattern, winTile)
     && !isFeifengJokerPairWin(basePattern, winTile));
   const streetSameColorWin = sameColorWin;
@@ -10067,23 +10170,8 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     : null;
   const luckYaku = detectLuckYaku(p, seat, isTsumo, discarderSeat, sameColorWin, opts);
   const luckInteger = luckYaku.reduce((a, y) => a + y.score, 0);
-  const publicWin = !!opts.publicGold;
-  const isPi = !!(basePattern && basePattern.id === 'pi');
-  const isRoyal = !!(basePattern && basePattern.id === 'royalflush');
-  const isBroadway = !!(basePattern && (basePattern.id === 'broadway' || isRoyal));
-  const isSevenPairs = !!(basePattern && ['qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
-  const isYuanyang = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
-  const isLongDragon = !!(basePattern && ['zuhelong','wuzhuanglong'].includes(basePattern.id));
-  const categoryOverride = (special || isPi || isBroadway || isSevenPairs || isYuanyang)
-    ? null
-    : ((basePattern && basePattern.info
-      && (PURE_TERMINAL_TRIPLET_IDS.has(basePattern.id) || THREE_KONG_IDS.has(basePattern.id)
-        || THREE_SAME_IDS.has(basePattern.id) || FOUR_HONOR_IDS.has(basePattern.id)
-        || FOUR_FAN_IDS.has(basePattern.id) || HAOLONG_IDS.has(basePattern.id) || HUAYISE_IDS.has(basePattern.id)))
-      ? basePattern.info
-      : selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat));
   const selfGroups = countOwnSameColorGroups(p, categoryOverride);
-  let doraBonus = calcDoraPct(winHand, p.melds, categoryOverride);
+  let doraBonus = calcDoraPct(winHand, p.melds, doraGroupsOverride);
   if (opts.suppressYang && doraBonus.parts){
     const yinParts = doraBonus.parts.filter(part => !part.yang);
     doraBonus = { ...doraBonus, parts: yinParts, pct: yinParts.reduce((sum, part) => sum + part.pct, 0) };
@@ -13180,6 +13268,7 @@ function ptShowWin(tsumo){
   const ptResolvedScore = resolveScorePattern(ptHand, ptMelds, true, ptSeat, 0, winTile);
   const ptSpecial = ptResolvedScore.special;
   const ptBasePattern = ptResolvedScore.basePattern;
+  const ptCategoryOverride = categoryOverrideForBase({ melds:ptMelds }, ptHand, ptBasePattern, ptSpecial, ptSeat, 0, winTile, true);
   const ptTypeName = ptSpecial ? ('得分牌型 · ' + ptSpecial.name)
     : (ptBasePattern && ptBasePattern.id !== 'he' ? ('得分牌型 · ' + ptBasePattern.name) : '标准型（4 面子 + 1 将）');
   const seatNames = ['庄', '下', '对', '上'];
@@ -13187,7 +13276,7 @@ function ptShowWin(tsumo){
   const handEl = document.getElementById('pt-win-hand');
   if (handEl){
     handEl.innerHTML = '';
-    const ordered = orderWinHandForDisplay(ptHand.slice(), ptMelds, ptBasePattern, ptSpecial, ptSeat, 0, null);
+    const ordered = orderWinHandForDisplay(ptHand.slice(), ptMelds, ptBasePattern, ptSpecial, ptSeat, 0, ptCategoryOverride);
     for (const t of ordered) handEl.appendChild(ptTileWrap(t, {}).wrap);
   }
   const meldsEl = document.getElementById('pt-win-melds');
@@ -13231,14 +13320,7 @@ function calcPtWinScore(tsumo, ctx){
   const sevenInfo = isSevenPairs ? basePattern.info : null;
   const yyInfo = isYuanyang ? basePattern.info : null;
   const broadwayInfo = isBroadway ? findBroadwayGroups(ptHand, ptMelds, isRoyal) : null;
-  const categoryOverride = (special || isPi || isBroadway || isSevenPairs || isYuanyang)
-    ? null
-    : ((basePattern && basePattern.info
-      && (PURE_TERMINAL_TRIPLET_IDS.has(basePattern.id) || THREE_KONG_IDS.has(basePattern.id)
-        || THREE_SAME_IDS.has(basePattern.id) || FOUR_HONOR_IDS.has(basePattern.id)
-        || FOUR_FAN_IDS.has(basePattern.id) || HAOLONG_IDS.has(basePattern.id) || HUAYISE_IDS.has(basePattern.id)))
-      ? basePattern.info
-      : selectBaseCategoryOverride({ melds: ptMelds }, ptHand, basePattern, ptSeat, 0));
+  const categoryOverride = categoryOverrideForBase({ melds: ptMelds }, ptHand, basePattern, special, ptSeat, 0, ctx.winTile || null, true);
   let joker = calcJokerBonus(ptHand, melds);
   if (isSevenPairs) joker = sevenPairsJokerBonus(sevenInfo);
   const hits = selectWinPatterns(matchWinPatterns(ctx));
@@ -13260,8 +13342,16 @@ function calcPtWinScore(tsumo, ctx){
   const winTile = ctx.winTile || null;
   const handBefore = winTile ? ptHand.filter(t => t.id !== winTile.id) : ptHand.slice();
   const specialWinSameColor = isYuanyang ? isWinTileSameColorInInfo(basePattern, winTile) : null;
+  const winTileGroupInfo = (categoryOverride && categoryOverride.groups)
+    ? categoryOverride
+    : (basePattern && basePattern.info && basePattern.info.groups ? basePattern.info : null);
+  const groupWinSameColor = specialWinSameColor != null
+    ? specialWinSameColor
+    : (winTileGroupInfo && winTile && winTileGroupInfo.groups
+      ? winTileSameColorInGroups(winTileGroupInfo.groups, winTileGroupInfo.pair, winTile)
+      : null);
   const sameColorWin = !!(winTile
-    && (specialWinSameColor != null ? specialWinSameColor : !isNormalTile(handBefore, ptMelds.length, winTile))
+    && (groupWinSameColor != null ? groupWinSameColor : !isNormalTile(handBefore, ptMelds.length, winTile))
     && !isPureTerminalSpecialPairWin(basePattern, winTile)
     && !isFeifengJokerPairWin(basePattern, winTile));
   const selfGroups = countOwnSameColorGroups({ melds: ptMelds }, categoryOverride);
