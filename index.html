@@ -5719,7 +5719,7 @@ function detectSevenPairsYi(p, info){
   const hasHonorTile = pairs.some(pr => !pr.joker && pr.rank >= 11 && pr.rank <= 14);
   if (!hasHonorTile) out.push({ id:'noHonor', name:'无字', score:16, cat:'yi' });
   if (honorPairs === 7) out.push({ id:'allHonor', name:'全字', score:36, cat:'yi' });
-  if (suits.size === 4) out.push({ id:'allSuits', name:'四色齐', score:8, cat:'yi' });
+  if (suits.size === 4) out.push({ id:'allSuits', name:'全齐', score:8, cat:'yi' });
   if (allConcealed) out.push({ id:'menzen', name:'门前清', score:8, cat:'yi' });
   if (suits.size === 1) out.push({ id:'pureSuit', name:'清一色', score:48, cat:'yi' });
   else if (colors.size === 1) out.push({ id:'mixedColor', name:'混一色', score:16, cat:'yi' });
