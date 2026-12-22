@@ -3478,7 +3478,7 @@
         </ul>
 
         <p><b>同色和牌</b>：听同色张时，例如听 ♠3，则 ♣3 与 ♠3 都可以和。</p>
-        <p><b>同色和牌后的处理</b>：如果和牌张是靠同色替代完成的，和牌后该玩家的手牌与鸣牌区会洗乱后放进自己的街牌区，下一局继续保留（不洗回牌堆）；普通和牌则正常回到牌堆。</p>
+        <p><b>同色和牌后的处理</b>：如果和牌张是靠同色替代完成的，和牌后该玩家的手牌与鸣牌区会洗乱后放进自己的街牌区，下一局继续保留（不洗回牌堆）；普通和牌则正常回到牌堆。组合龙 / 武装龙 / 鸳鸯 / 苦命鸳鸯等特殊牌组，牌组本身同色只按规则计同色惩罚；是否进入街牌区仍只看和牌张本身是否为该牌组的同色替代张。</p>
         <div class="kong-case" data-kong-group="sub"></div>
         <p><b>搭</b>：任意玩家可拿走别家刚打出的牌（无匹配要求），但须把自己的一张牌放入「街牌区」，且<b>不影响行动顺序</b>。</p>
         <p><b>搭的惩罚</b>：如果玩家在<b>一巡内使用过两次搭</b>，则会进入惩罚 —— <b>两私巡内不能搭、不能鸣牌、只能自摸和牌，且打出的牌自动置入街牌区</b>。</p>
@@ -4195,6 +4195,32 @@ function isPureTerminalSpecialPairWin(basePattern, winTile){
   if (pair.every(isJoker)) return true;
   return (pair[0].rank === 9 && pair[1].rank === 14)
     || (pair[0].rank === 14 && pair[1].rank === 9);
+}
+// 组合龙 / 武装龙 / 鸳鸯 / 苦命鸳鸯 的特殊牌组：
+// 和牌张必须本身是“少数花色”的替代张，才算同色和牌张。
+// 同色牌组本身仍按牌型规则触发同色惩罚。
+function isWinTileSameColorInInfo(basePattern, winTile){
+  if (!basePattern || !basePattern.info || !winTile) return null;
+  const info = basePattern.info;
+  for (const g of (info.groups || [])){
+    const tiles = (g && g.tiles) || g || [];
+    if (!tiles.some(t => t.id === winTile.id)) continue;
+    if (tiles.some(isJoker)) return false;
+    if (tiles.length < 3) return false;
+    const counts = {};
+    for (const t of tiles) counts[t.suit] = (counts[t.suit] || 0) + 1;
+    if (Object.keys(counts).length <= 1) return false;
+    if (new Set(tiles.map(t => suitColor(t.suit))).size !== 1) return false;
+    const max = Math.max(...Object.values(counts));
+    return (counts[winTile.suit] || 0) < max;
+  }
+  const pair = info.pair || [];
+  if (pair.some(t => t.id === winTile.id)){
+    if (pair.length !== 2 || pair.some(isJoker)) return false;
+    return pair[0].suit !== pair[1].suit
+      && suitColor(pair[0].suit) === suitColor(pair[1].suit);
+  }
+  return null;
 }
 // 飞凤 / 彩凤
 const FEIFENG_VARIANTS = [
@@ -9578,6 +9604,9 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const sameColorWin = !!(winTile && !isNormalTile(handBeforeWin, p.melds.length, winTile)
     && !isPureTerminalSpecialPairWin(basePattern, winTile)
     && !isFeifengJokerPairWin(basePattern, winTile));
+  const yyGroupPattern = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
+  const specialStreetSameColor = yyGroupPattern ? isWinTileSameColorInInfo(basePattern, winTile) : null;
+  const streetSameColorWin = specialStreetSameColor != null ? specialStreetSameColor : sameColorWin;
   // 宝牌 + 王牌 + 和牌牌型 + 同色惩罚：统一走带标签的结算公式
   let jokerBonus = calcJokerBonus(winHand, p.melds);
   let doraBonus = calcDoraPct(winHand, p.melds);
@@ -9801,7 +9830,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     melds: p.melds.map(m => ({ type: m.type, sub: !!m.sub, how: m.how || 'minkan', tiles: m.tiles.slice() })),
   };
   // 同色和牌：和牌张靠同色替代完成时，手牌 + 鸣牌区洗乱后放进街牌区，下一局继续保留
-  if (sameColorWin && winTile && !isJoker(winTile)){
+  if (streetSameColorWin && winTile && !isJoker(winTile)){
     const moved = p.hand.slice();
     for (const m of p.melds) moved.push(...m.tiles);
     shuffle(moved);
