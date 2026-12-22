@@ -6877,7 +6877,7 @@ function renderDora(){
   }
 }
 // 计算和牌手牌的宝牌加成（不含同色替代牌；RY 宝牌互相匹配）
-function calcDoraPct(hand, melds){
+function calcDoraPct(hand, melds, groupsOverride){
   if (!doraEnabled || !doraState || !doraState.tiles.length) return { pct:0, parts:[], excluded:[] };
   const excluded = new Set();
   for (const m of (melds || [])){
@@ -6916,6 +6916,22 @@ function calcDoraPct(hand, melds){
           excluded.add(a.id); excluded.add(b.id);
         }
       }
+    }
+  }
+  // 按实际和牌分解排除同色面子/同色将里的替代牌；同色将的两张都排除。
+  if (groupsOverride && groupsOverride.groups){
+    for (const g of groupsOverride.groups){
+      const tiles = (g && g.tiles) || g || [];
+      if (!tiles.length || tiles.some(isJoker)) continue;
+      if (!analyzeSameColorGroup(tiles).sameColor) continue;
+      const counts = {};
+      for (const t of tiles) counts[t.suit] = (counts[t.suit] || 0) + 1;
+      const max = Math.max(...Object.values(counts));
+      for (const t of tiles) if ((counts[t.suit] || 0) < max) excluded.add(t.id);
+    }
+    const op = groupsOverride.pair || [];
+    if (op.length === 2 && !op.some(isJoker) && analyzeSameColorGroup(op).sameColor){
+      for (const t of op) excluded.add(t.id);
     }
   }
   let pct = 0;
@@ -9790,6 +9806,21 @@ function groupKindForCategorySelection(g){
   if (tiles.every(isJoker)) return 'triplet';
   return null;
 }
+function candidateSupportsTripletBase(baseId, groups){
+  if (!baseId || (baseId !== 'sihuakiki' && baseId !== 'yisekeke' && baseId !== 'duiduihu')) return true;
+  if (!groups || !groups.length) return false;
+  if (!groups.every(g => groupKindForCategorySelection(g) === 'triplet')) return false;
+  if (baseId === 'duiduihu') return true;
+  const suits = new Set(), colors = new Set();
+  for (const g of groups){
+    const tiles = ((g && g.tiles) || g || []).filter(t => !isJoker(t));
+    if (!tiles.length) return false;
+    colors.add(suitColor(tiles[0].suit));
+    suits.add(dragonGroupSuit(tiles));
+  }
+  if (baseId === 'yisekeke') return colors.size === 1;
+  return suits.size === 4;
+}
 function countSameColorInSelection(groups, pair){
   let count = 0;
   for (const g of groups || []){
@@ -9810,6 +9841,7 @@ function selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat){
   for (const d of decomps){
     const groups = [...melds, ...(d.groups || [])];
     const pair = d.pair || [];
+    if (!candidateSupportsTripletBase(basePattern && basePattern.id, groups)) continue;
     const candidate = { groups, pair };
     let seq = 0, triplet = 0;
     for (const g of groups){
@@ -10024,11 +10056,6 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const streetSameColorWin = sameColorWin;
   // 宝牌 + 王牌 + 和牌牌型 + 同色惩罚：统一走带标签的结算公式
   let jokerBonus = calcJokerBonus(winHand, p.melds);
-  let doraBonus = calcDoraPct(winHand, p.melds);
-  if (opts.suppressYang && doraBonus.parts){
-    const yinParts = doraBonus.parts.filter(part => !part.yang);
-    doraBonus = { ...doraBonus, parts: yinParts, pct: yinParts.reduce((sum, part) => sum + part.pct, 0) };
-  }
   const patternCtx = buildPatternContext(winHand, p.melds, {
     winTile, isTsumo, seat, dealerSeat,
     riichi: !!p.riichi, roundNo, handNo,
@@ -10056,6 +10083,11 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
       ? basePattern.info
       : selectBaseCategoryOverride(p, winHand, basePattern, seat, dealerSeat));
   const selfGroups = countOwnSameColorGroups(p, categoryOverride);
+  let doraBonus = calcDoraPct(winHand, p.melds, categoryOverride);
+  if (opts.suppressYang && doraBonus.parts){
+    const yinParts = doraBonus.parts.filter(part => !part.yang);
+    doraBonus = { ...doraBonus, parts: yinParts, pct: yinParts.reduce((sum, part) => sum + part.pct, 0) };
+  }
   const allRenheOverride = isBroadway
     ? (broadwayInfoEarly ? broadwayInfoEarly.groups : null)
     : categoryOverride;
