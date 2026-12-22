@@ -3175,7 +3175,7 @@
                 <details class="acc acc-sub2">
                   <summary>鸳鸯 +24</summary>
                   <div class="acc-body">
-                    <p>四副不同花色的对应牌型 AA4 / 5A4 / 35Q / 234（一种花色只对应一种牌型）+ 同色的 69 / 78 / J8 或两张王牌将牌：+24。特殊牌型；地利不计暗刻，意只计全齐、缺一、清一色、门前清、基本功，不计型。自己的同色牌型按 1 个 -12 / 2 个 -24 / 3 个 ÷2 / 4 个 ÷4（负分时 ×2）计算，并计他人同色惩罚。</p>
+                    <p>四副不同花色的对应牌型 AA4 / 5A4 / 35Q / 234（一种花色只对应一种牌型）+ 同色的 69 / 78 / J8 或两张王牌将牌：+24。同色将牌作为和牌张时照常计同色和牌惩罚并进入街牌区；单张王牌不能补将。特殊牌型；地利不计暗刻，意只计全齐、缺一、清一色、门前清、基本功，不计型。自己的同色牌型按 1 个 -12 / 2 个 -24 / 3 个 ÷2 / 4 个 ÷4（负分时 ×2）计算，并计他人同色惩罚。</p>
                     <p class="acc-example">示例1：♠AA4 + ♦5A4 + ♣35Q + ♥234 + ♦6，听 ♦9 / ♥9。</p>
                     <p class="acc-example">示例2：♠AA4 + ♦5A4 + ♣35Q + 鸣牌 ♥234 + ♦8，听 ♦7 / ♥7 / ♦J / ♥J。</p>
                     <p class="acc-example">示例3：♠A♠A♣4 + ♦5A4 + ♣35Q + 鸣牌 ♥234 + ♦78。</p>
@@ -3478,7 +3478,7 @@
         </ul>
 
         <p><b>同色和牌</b>：听同色张时，例如听 ♠3，则 ♣3 与 ♠3 都可以和。</p>
-        <p><b>同色和牌后的处理</b>：如果和牌张是靠同色替代完成的，和牌后该玩家的手牌与鸣牌区会洗乱后放进自己的街牌区，下一局继续保留（不洗回牌堆）；普通和牌则正常回到牌堆。组合龙 / 武装龙 / 鸳鸯 / 苦命鸳鸯等特殊牌组，牌组本身同色只按规则计同色惩罚；是否进入街牌区仍只看和牌张本身是否为该牌组的同色替代张，这些牌型要求的同色将牌本身不算同色替代张。单张王牌不能替代一张 A 补成 AA 将牌；牌型明确允许的两张王牌将牌不变。</p>
+        <p><b>同色和牌后的处理</b>：如果和牌张是靠同色替代完成的，和牌后该玩家的手牌与鸣牌区会洗乱后放进自己的街牌区，下一局继续保留（不洗回牌堆）；普通和牌则正常回到牌堆。组合龙 / 武装龙的 AA 将牌本身不算同色替代张，不会因此计同色和牌惩罚或进入街牌区；鸳鸯 / 苦命鸳鸯的同色将牌作为和牌张时仍照常计同色和牌惩罚并进入街牌区。单张王牌不能替代一张 A 补成 AA 或同色将牌；牌型明确允许的两张王牌将牌不变。</p>
         <div class="kong-case" data-kong-group="sub"></div>
         <p><b>搭</b>：任意玩家可拿走别家刚打出的牌（无匹配要求），但须把自己的一张牌放入「街牌区」，且<b>不影响行动顺序</b>。</p>
         <p><b>搭的惩罚</b>：如果玩家在<b>一巡内使用过两次搭</b>，则会进入惩罚 —— <b>两私巡内不能搭、不能鸣牌、只能自摸和牌，且打出的牌自动置入街牌区</b>。</p>
@@ -4198,7 +4198,7 @@ function isPureTerminalSpecialPairWin(basePattern, winTile){
 }
 // 组合龙 / 武装龙 / 鸳鸯 / 苦命鸳鸯 的特殊牌组：
 // 和牌张必须本身是“少数花色”的替代张，才算同色和牌张。
-// 同色牌组本身仍按牌型规则触发同色惩罚。
+// 鸳鸯的同色将牌仍按一般规则算同色和牌惩罚；组合龙/武装龙的 AA 将是牌型要求，不算。
 function isWinTileSameColorInInfo(basePattern, winTile){
   if (!basePattern || !basePattern.info || !winTile) return null;
   const info = basePattern.info;
@@ -4216,9 +4216,10 @@ function isWinTileSameColorInInfo(basePattern, winTile){
   }
   const pair = info.pair || [];
   if (pair.some(t => t.id === winTile.id)){
-    // 组合龙 / 武装龙 / 鸳鸯 / 苦命鸳鸯 的将牌本身就是牌型要求的一部分：
-    // 同色将牌允许存在，但和牌张落在将牌上时不按同色替代张处理；王牌也不补将。
-    return false;
+    if (basePattern.id === 'zuhelong' || basePattern.id === 'wuzhuanglong') return false;
+    if (pair.length !== 2 || pair.some(isJoker)) return false;
+    return pair[0].suit !== pair[1].suit
+      && suitColor(pair[0].suit) === suitColor(pair[1].suit);
   }
   return null;
 }
@@ -9601,12 +9602,13 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     ? findBroadwayGroups(winHand, p.melds, isRoyalBase) : null;
   // 和牌张是否靠同色替代完成（也是同色和牌惩罚 -25% 的判定）
   const handBeforeWin = p.hand.filter(t => !(winTile && t.id === winTile.id));
-  const sameColorWin = !!(winTile && !isNormalTile(handBeforeWin, p.melds.length, winTile)
+  const yyGroupPattern = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
+  const specialWinSameColor = yyGroupPattern ? isWinTileSameColorInInfo(basePattern, winTile) : null;
+  const sameColorWin = !!(winTile
+    && (specialWinSameColor != null ? specialWinSameColor : !isNormalTile(handBeforeWin, p.melds.length, winTile))
     && !isPureTerminalSpecialPairWin(basePattern, winTile)
     && !isFeifengJokerPairWin(basePattern, winTile));
-  const yyGroupPattern = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
-  const specialStreetSameColor = yyGroupPattern ? isWinTileSameColorInInfo(basePattern, winTile) : null;
-  const streetSameColorWin = specialStreetSameColor != null ? specialStreetSameColor : sameColorWin;
+  const streetSameColorWin = sameColorWin;
   // 宝牌 + 王牌 + 和牌牌型 + 同色惩罚：统一走带标签的结算公式
   let jokerBonus = calcJokerBonus(winHand, p.melds);
   let doraBonus = calcDoraPct(winHand, p.melds);
@@ -9687,7 +9689,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const baseScore = special ? special.bonus : (basePattern ? basePattern.bonus : 4);
   const scoreSameColorWin = (special || isPi || isBroadway) ? false
     : (isSevenPairs ? !!(sevenInfo && sevenInfo.sameColor)
-      : (isYuanyang ? (isLongDragon ? !!(yyInfo && yyInfo.sameColorGroupCount > 0) : false) : sameColorWin));
+      : (isYuanyang ? (isLongDragon ? !!(yyInfo && yyInfo.sameColorGroupCount > 0) : sameColorWin) : sameColorWin));
   const scoreSelfGroups = (special || isPi || isBroadway || isSevenPairs || isYuanyang) ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
   const customSelfColorCount = isYuanyang ? yyInfo.sameColorGroupCount : 0;
   const scoreOtherGroups = otherGroups;
@@ -12812,13 +12814,15 @@ function calcPtWinScore(tsumo, ctx){
   })();
   const winTile = ctx.winTile || null;
   const handBefore = winTile ? ptHand.filter(t => t.id !== winTile.id) : ptHand.slice();
-  const sameColorWin = !!(winTile && !isNormalTile(handBefore, ptMelds.length, winTile)
+  const specialWinSameColor = isYuanyang ? isWinTileSameColorInInfo(basePattern, winTile) : null;
+  const sameColorWin = !!(winTile
+    && (specialWinSameColor != null ? specialWinSameColor : !isNormalTile(handBefore, ptMelds.length, winTile))
     && !isPureTerminalSpecialPairWin(basePattern, winTile)
     && !isFeifengJokerPairWin(basePattern, winTile));
   const selfGroups = countOwnSameColorGroups({ melds: ptMelds }, categoryOverride);
   const scoreSameColorWin = (special || isPi || isBroadway) ? false
     : (isSevenPairs ? !!(sevenInfo && sevenInfo.sameColor)
-      : (isYuanyang ? (isLongDragon ? !!(yyInfo && yyInfo.sameColorGroupCount > 0) : false) : sameColorWin));
+      : (isYuanyang ? (isLongDragon ? !!(yyInfo && yyInfo.sameColorGroupCount > 0) : sameColorWin) : sameColorWin));
   const scoreSelfGroups = (special || isPi || isBroadway || isSevenPairs || isYuanyang) ? { patternCount:0, kongCount:0, total:0 } : selfGroups;
   const base = special ? special.bonus : (basePattern ? basePattern.bonus : 4);
   let autoDili = ptAutoDili(isBroadway ? (broadwayInfo ? broadwayInfo.groups : null) : categoryOverride);
