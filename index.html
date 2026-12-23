@@ -3466,6 +3466,13 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2">
+                  <summary>十三不靠 +72</summary>
+                  <div class="acc-body">
+                    <p>由三种花色分别严格组成 258、369、4710 三个固定序列（每种花色只使用其中一个序列的牌张），剩下的那一种花色组成 JQK；将牌为 AA 或两张王牌：+72。特殊牌型，计分与同色惩罚参考鸳鸯。</p>
+                    <p class="acc-example">示例：♣258 + ♦369 + ♥4710 + ♠JQK + ♣AA。</p>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -4785,6 +4792,91 @@ function luoyanScorePattern(tiles, melds){
   const info = luoyanInfo(tiles, melds);
   return info ? { id:'huayiseluoyan', name:'花一色•落雁', bonus:64, info } : null;
 }
+// 十三不靠：三种花色分别组成 258 / 369 / 4710，剩下一种花色组成 JQK；
+// 将牌为 AA 或两张王牌。计分沿用鸳鸯的特殊牌型逻辑。
+const SHISAN_GROUPS = [
+  { ranks:[2,5,8] },
+  { ranks:[3,6,9] },
+  { ranks:[4,7,10] },
+  { ranks:[11,12,13] },
+];
+function shisanbukaoInfo(tiles, melds, winTile){
+  const all = (tiles || []).slice();
+  for (const m of (melds || [])){
+    if (Array.isArray(m)) all.push(...m);
+    else if (m && m.tiles) all.push(...m.tiles);
+  }
+  if (all.length !== 14) return null;
+  const jokers = all.filter(isJoker);
+  if (jokers.length !== 0 && jokers.length !== 2) return null;
+  const nonJokers = all.filter(t => !isJoker(t));
+  const assignGroups = (rest) => {
+    if (rest.length !== 12) return null;
+    for (const s1 of SUITS){
+      for (const s2 of SUITS){
+        if (s2 === s1) continue;
+        for (const s3 of SUITS){
+          if (s3 === s1 || s3 === s2) continue;
+          const s4 = SUITS.find(s => s !== s1 && s !== s2 && s !== s3);
+          const suits = [s1,s2,s3,s4];
+          const used = new Set();
+          const groups = [];
+          let ok = true;
+          for (let gi = 0; gi < SHISAN_GROUPS.length; gi++){
+            const g = [];
+            for (const r of SHISAN_GROUPS[gi].ranks){
+              const t = rest.find(x => !used.has(x.id) && x.suit === suits[gi] && x.rank === r);
+              if (!t){ ok = false; break; }
+              used.add(t.id); g.push(t);
+            }
+            if (!ok) break;
+            groups.push(g);
+          }
+          if (ok && used.size === rest.length){
+            return { groups, groupSuits:suits };
+          }
+        }
+      }
+    }
+    return null;
+  };
+  const finish = (pair, pairJoker, body) => {
+    if (!body) return null;
+    const pairExact = !pairJoker && pair[0].suit === pair[1].suit;
+    const basic = !!(winTile && pairExact && pair.some(t => t.id === winTile.id));
+    return {
+      kind:'十三不靠',
+      groups: body.groups,
+      pair,
+      pairJoker,
+      pairExact,
+      basic,
+      missing:false,
+      full:true,
+      sameColorGroupCount:0,
+      groupSuits:body.groupSuits,
+    };
+  };
+  if (jokers.length === 2){
+    return finish(jokers.slice(), true, assignGroups(nonJokers));
+  }
+  for (let i = 0; i < nonJokers.length - 1; i++){
+    for (let j = i + 1; j < nonJokers.length; j++){
+      const pair = [nonJokers[i], nonJokers[j]];
+      if (pair[0].rank !== 14 || pair[1].rank !== 14) continue;
+      if (!validYakuPair(pair)) continue;
+      const used = new Set([pair[0].id, pair[1].id]);
+      const rest = nonJokers.filter(t => !used.has(t.id));
+      const info = finish(pair.slice(), false, assignGroups(rest));
+      if (info) return info;
+    }
+  }
+  return null;
+}
+function shisanbukaoScorePattern(tiles, melds, winTile){
+  const info = shisanbukaoInfo(tiles, melds, winTile);
+  return info ? { id:'shisanbukao', name:'十三不靠', bonus:72, info } : null;
+}
 const LONG_GROUP_DEFS = [
   { key:'246', ranks:[2,4,6] },
   { key:'357', ranks:[3,5,7] },
@@ -5848,6 +5940,7 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   const threeSameTriplet = threeSameTripletScorePattern(tiles, melds);
   const yuanyang = yuanyangScorePattern(tiles, melds, winTile);
   const longDragon = longDragonScorePattern(tiles, melds, winTile);
+  const shisan = shisanbukaoScorePattern(tiles, melds, winTile);
   const threeFanTriplet = threeFanTripletScorePattern(tiles, melds, seat, dealer);
   const smallHonors = smallThreeHonorsScorePattern(tiles, melds);
   const fourHonor = fourHonorScorePattern(tiles, melds);
@@ -5881,6 +5974,7 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   if (threeSameTriplet && (!base || threeSameTriplet.bonus >= base.bonus)) base = threeSameTriplet;
   if (yuanyang && (!base || yuanyang.bonus >= base.bonus)) base = yuanyang;
   if (longDragon && (!base || longDragon.bonus >= base.bonus)) base = longDragon;
+  if (shisan && (!base || shisan.bonus >= base.bonus)) base = shisan;
   if (threeFanTriplet && (!base || threeFanTriplet.bonus >= base.bonus)) base = threeFanTriplet;
   if (smallHonors && (!base || smallHonors.bonus >= base.bonus)) base = smallHonors;
   if (fourHonor && (!base || fourHonor.bonus >= base.bonus)) base = fourHonor;
@@ -6116,6 +6210,7 @@ function canWin(hand, numMelds, allowFaceSeq, allowColorPair, melds, excludeSpec
   if (isBroadwayWinningTiles(hand, melds)) return true;
   if (hand.length === 14 - 3 * numMelds && yuanyangInfo(hand, melds, null)) return true;
   if (hand.length === 14 - 3 * numMelds && longDragonInfo(hand, melds, null)) return true;
+  if (hand.length === 14 - 3 * numMelds && shisanbukaoInfo(hand, melds, null)) return true;
   if (hand.length === 14 - 3 * numMelds && luoyanInfo(hand, melds)) return true;
   if (hand.length === 14 - 3 * numMelds && pureTerminalTripletInfo(hand, melds)) return true;
   if (hand.length === 14 - 3 * numMelds && specialScorePattern(hand, melds)){
@@ -8467,7 +8562,7 @@ function orderWinHandForDisplay(hand, melds, basePattern, special, seat, dealerS
   const isRoyal = id === 'royalflush';
   const isBroadway = id === 'broadway' || isRoyal;
   const isSevenPairs = id && ['duiduilian','wenqijiang','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(id);
-  const isYuanyang = id && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(id);
+  const isYuanyang = id && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao'].includes(id);
   if (isPi){
     const out = winDisplayPiOrder(tiles);
     if (out) return out;
@@ -10002,7 +10097,7 @@ function categoryOverrideForBase(p, winHand, basePattern, special, seat, dealerS
   const isPi = id === 'pi';
   const isBroadway = id === 'broadway' || isRoyal;
   const isSevenPairs = ['duiduilian','wenqijiang','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(id);
-  const isYuanyang = ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(id);
+  const isYuanyang = ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao'].includes(id);
   if (isPi || isBroadway || isSevenPairs || isYuanyang) return null;
   if (basePattern.info && basePattern.info.groups
       && (DIRECT_INFO_IDS.has(id) || !baseCategoryKind(basePattern))){
@@ -10193,7 +10288,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const isRoyal = !!(basePattern && basePattern.id === 'royalflush');
   const isBroadway = !!(basePattern && (basePattern.id === 'broadway' || isRoyal));
   const isSevenPairs = !!(basePattern && ['duiduilian','wenqijiang','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
-  const isYuanyang = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
+  const isYuanyang = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao'].includes(basePattern.id));
   const isLongDragon = !!(basePattern && ['zuhelong','wuzhuanglong'].includes(basePattern.id));
   const categoryOverride = categoryOverrideForBase(p, winHand, basePattern, special, seat, dealerSeat, winTile, seat === 0);
   const doraGroupsOverride = (categoryOverride && categoryOverride.groups)
@@ -10201,7 +10296,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     : (basePattern && basePattern.info && basePattern.info.groups ? basePattern.info : null);
   // 和牌张是否靠同色替代完成（也是同色和牌惩罚 -25% 的判定）
   const handBeforeWin = p.hand.filter(t => !(winTile && t.id === winTile.id));
-  const yyGroupPattern = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
+  const yyGroupPattern = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao'].includes(basePattern.id));
   const specialWinSameColor = yyGroupPattern ? isWinTileSameColorInInfo(basePattern, winTile) : null;
   const winTileGroupInfo = doraGroupsOverride;
   const groupWinSameColor = specialWinSameColor != null
@@ -13372,7 +13467,7 @@ function calcPtWinScore(tsumo, ctx){
   const isRoyal = !!(basePattern && basePattern.id === 'royalflush');
   const isBroadway = !!(basePattern && (basePattern.id === 'broadway' || isRoyal));
   const isSevenPairs = !!(basePattern && ['duiduilian','wenqijiang','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
-  const isYuanyang = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong'].includes(basePattern.id));
+  const isYuanyang = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao'].includes(basePattern.id));
   const isLongDragon = !!(basePattern && ['zuhelong','wuzhuanglong'].includes(basePattern.id));
   const sevenInfo = isSevenPairs ? basePattern.info : null;
   const yyInfo = isYuanyang ? basePattern.info : null;
@@ -14005,7 +14100,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, threeFanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, smallThreeHonorsScorePattern, pureTerminalTripletInfo, pureTerminalTripletScorePattern, feifengInfo, feifengScorePattern, threeKongScorePattern, threeSameTripletScorePattern, fourHonorScorePattern, fourFanScorePattern, haolongScorePattern, guoseScorePattern, xiuhuaScorePattern, tianxiangScorePattern, luoyanInfo, luoyanScorePattern, fourSameSequenceScorePattern, oneColorFourStepScorePattern, oneColorFourTripleStepScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, sevenPairsWenInfo, sevenPairsDuilianInfo, sevenPairsWenQijiangInfo, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, detectSevenPairsYi, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, qingQuanYaoScorePattern, YUANYANG_GROUP_DEFS, yuanyangGroupCandidates, yuanyangSuitsPossible, yuanyangInfo, yuanyangScorePattern, LONG_GROUP_DEFS, longDragonInfo, longDragonScorePattern, detectYuanyangYi, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, isRoyalWinningTiles, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, threeFanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, smallThreeHonorsScorePattern, pureTerminalTripletInfo, pureTerminalTripletScorePattern, feifengInfo, feifengScorePattern, threeKongScorePattern, threeSameTripletScorePattern, fourHonorScorePattern, fourFanScorePattern, haolongScorePattern, guoseScorePattern, xiuhuaScorePattern, tianxiangScorePattern, luoyanInfo, luoyanScorePattern, shisanbukaoInfo, shisanbukaoScorePattern, fourSameSequenceScorePattern, oneColorFourStepScorePattern, oneColorFourTripleStepScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, sevenPairsWenInfo, sevenPairsDuilianInfo, sevenPairsWenQijiangInfo, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, detectSevenPairsYi, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, qingQuanYaoScorePattern, YUANYANG_GROUP_DEFS, yuanyangGroupCandidates, yuanyangSuitsPossible, yuanyangInfo, yuanyangScorePattern, LONG_GROUP_DEFS, longDragonInfo, longDragonScorePattern, detectYuanyangYi, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, isRoyalWinningTiles, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
