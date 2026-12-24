@@ -3481,7 +3481,24 @@
             </details>
             <details class="acc acc-sub2 acc-star5">
               <summary>★★★★★</summary>
-              <div class="acc-body"></div>
+              <div class="acc-body">
+                <details class="acc acc-sub2">
+                  <summary>筋三条 +88</summary>
+                  <div class="acc-body">
+                    <p>三副点数相连的杠子 + 其他牌型 + 将牌：+88。A 的杠子可作 1 与 2、3 相连，但仍按字牌杠子计。</p>
+                    <p class="acc-example">示例1：♣2222 + ♦3333 + ♥4444 + 牌型 + 将牌。</p>
+                    <p class="acc-example">示例2：♣AAAA + ♦2222 + ♥3333 + 牌型 + 将牌。</p>
+                    <details class="acc acc-sub2">
+                      <summary>三筋一色 +128</summary>
+                      <div class="acc-body">
+                        <p>三副相连的杠子颜色相同（同为红色或同为黑色）+ 其他牌型 + 将牌：+128。</p>
+                        <p class="acc-example">示例1：♦6666 + ♦7777 + ♥8888 + 牌型 + 将牌。</p>
+                        <p class="acc-example">示例2：♦AAAA + ♦2222 + ♦3333 + 牌型 + 将牌。</p>
+                      </div>
+                    </details>
+                  </div>
+                </details>
+              </div>
             </details>
           </div>
         </details>
@@ -4415,16 +4432,34 @@ function threeKongScorePattern(tiles, melds){
   let best = null;
   for (const d of patternGroupDecomps(tiles, melds)){
     if (!d.groups || d.groups.length !== 4) continue;
-    const kongs = d.groups.filter(g => g.length === 4);
+    const kongs = [];
+    for (const g of d.groups){
+      const info = xingTripletInfo(g);
+      if (!info || !info.kong) continue;
+      kongs.push({
+        rank: info.rank === 14 ? 1 : info.rank,
+        color: classifyYakuGroup(g).color,
+      });
+    }
     if (kongs.length !== 3) continue;
-    const colors = kongs.map(g => classifyYakuGroup(g).color);
+    const colors = kongs.map(k => k.color);
     const sameColor = colors.every(c => c) && colors.every(c => c === colors[0]);
-    const id = sameColor ? 'sanyise' : 'sangangzi';
-    const bonus = sameColor ? 88 : 64;
+    const ranks = kongs.map(k => k.rank).sort((a,b) => a-b);
+    const connected = ranks[1] === ranks[0] + 1 && ranks[2] === ranks[1] + 1;
+    let id, name, bonus;
+    if (connected && sameColor){
+      id = 'sanjinyise'; name = '三筋一色'; bonus = 128;
+    } else if (connected){
+      id = 'jinsantiao'; name = '筋三条'; bonus = 88;
+    } else if (sameColor){
+      id = 'sanyise'; name = '三一色'; bonus = 88;
+    } else {
+      id = 'sangangzi'; name = '三杠子'; bonus = 64;
+    }
     if (!best || bonus > best.bonus){
       best = {
         id,
-        name: sameColor ? '三一色' : '三杠子',
+        name,
         bonus,
         info: {
           groups: d.groups.map(g => g.slice()),
@@ -9980,7 +10015,7 @@ const BASE_TRIPLET_GROUP_IDS = new Set([
   'yisemunke','siyaomunke','munyaoke',
   'xiaosanyuan','xiaosanxing','xiaosanqing',
   'qingyaoke','qingquanyaoqike','yiseqingke','jinianjiuyi',
-  'sangangzi','sanyise',
+  'sangangzi','sanyise','jinsantiao','sanjinyise',
   'santongke','santonggang',
   'xiaosixi','xiaosiji','sitongxi',
   'sifanke','sihuafansike','qingsefansike',
@@ -9993,7 +10028,7 @@ const DIRECT_INFO_IDS = new Set([
   'huajieyitiaolong','xingyunyitiaolong',
   'huayiseluoyan',
 ]);
-const THREE_KONG_IDS = new Set(['sangangzi','sanyise']);
+const THREE_KONG_IDS = new Set(['sangangzi','sanyise','jinsantiao','sanjinyise']);
 const THREE_SAME_IDS = new Set(['santongke','santonggang']);
 const FOUR_HONOR_IDS = new Set(['xiaosixi','xiaosiji','sitongxi']);
 const FOUR_FAN_IDS = new Set(['sifanke','sihuafansike','qingsefansike']);
