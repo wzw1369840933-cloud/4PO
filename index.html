@@ -3469,7 +3469,7 @@
                 <details class="acc acc-sub2">
                   <summary>十三不靠 +72</summary>
                   <div class="acc-body">
-                    <p>由三种花色分别严格组成 258、369、4710 三个固定序列（每种花色只使用其中一个序列的牌张），剩下的那一种花色组成 JQK；将牌为同花色的 AA 或两张王牌（不能使用同色 AA）：+72。特殊牌型，计分与同色惩罚参考鸳鸯。</p>
+                    <p>三组固定序列 258、369、4710 与 JQK 各占一个不同的归属花色，JQK 使用剩下的归属花色；允许使用同色替代形成同色牌组，并按鸳鸯规则计同色惩罚。将牌为 AA（可同花或同色将）或两张王牌：+72。</p>
                     <p class="acc-example">示例：♣258 + ♦369 + ♥4710 + ♠JQK + ♣AA。</p>
                   </div>
                 </details>
@@ -4810,66 +4810,67 @@ function shisanbukaoInfo(tiles, melds, winTile){
   const jokers = all.filter(isJoker);
   if (jokers.length !== 0 && jokers.length !== 2) return null;
   const nonJokers = all.filter(t => !isJoker(t));
-  const assignGroups = (rest) => {
+  const chooseGroups = (rest, pair, pairJoker) => {
     if (rest.length !== 12) return null;
-    for (const s1 of SUITS){
-      for (const s2 of SUITS){
-        if (s2 === s1) continue;
-        for (const s3 of SUITS){
-          if (s3 === s1 || s3 === s2) continue;
-          const s4 = SUITS.find(s => s !== s1 && s !== s2 && s !== s3);
-          const suits = [s1,s2,s3,s4];
-          const used = new Set();
-          const groups = [];
-          let ok = true;
-          for (let gi = 0; gi < SHISAN_GROUPS.length; gi++){
-            const g = [];
-            for (const r of SHISAN_GROUPS[gi].ranks){
-              const t = rest.find(x => !used.has(x.id) && x.suit === suits[gi] && x.rank === r);
-              if (!t){ ok = false; break; }
-              used.add(t.id); g.push(t);
-            }
-            if (!ok) break;
-            groups.push(g);
-          }
-          if (ok && used.size === rest.length){
-            return { groups, groupSuits:suits };
-          }
-        }
+    const cands = SHISAN_GROUPS.map(def => yuanyangGroupCandidates(rest, def.ranks));
+    if (cands.some(xs => !xs.length)) return null;
+    let best = null;
+    const used = new Set();
+    const chosen = [];
+    const evaluate = () => {
+      if (used.size !== rest.length) return;
+      const possible = chosen.map(yuanyangSuitsPossible);
+      if (!yuanyangCanAssignDistinct(possible, 0, new Set())) return;
+      const groups = chosen.map(g => g.slice());
+      const sameColorGroupCount = groups.filter(g => new Set(g.map(t => t.suit)).size > 1).length;
+      const pairExact = !pairJoker && pair[0].suit === pair[1].suit;
+      const basic = !!(winTile && pairExact && pair.some(t => t.id === winTile.id));
+      const rank = (basic ? 100 : 0) - sameColorGroupCount;
+      if (!best || rank > best.rank){
+        best = {
+          rank, groups, pair, pairJoker, pairExact, basic,
+          sameColorGroupCount, groupSuits:possible.map(s => [...s]),
+        };
       }
-    }
-    return null;
-  };
-  const finish = (pair, pairJoker, body) => {
-    if (!body) return null;
-    const pairExact = !pairJoker && pair[0].suit === pair[1].suit;
-    const basic = !!(winTile && pairExact && pair.some(t => t.id === winTile.id));
-    return {
-      kind:'十三不靠',
-      groups: body.groups,
-      pair,
-      pairJoker,
-      pairExact,
-      basic,
-      missing:false,
-      full:true,
-      sameColorGroupCount:0,
-      groupSuits:body.groupSuits,
     };
+    const dfs = (idx) => {
+      if (idx === SHISAN_GROUPS.length){ evaluate(); return; }
+      for (const g of cands[idx]){
+        if (g.some(t => used.has(t.id))) continue;
+        for (const t of g) used.add(t.id);
+        chosen.push(g);
+        dfs(idx + 1);
+        chosen.pop();
+        for (const t of g) used.delete(t.id);
+      }
+    };
+    dfs(0);
+    return best;
   };
   if (jokers.length === 2){
-    return finish(jokers.slice(), true, assignGroups(nonJokers));
+    const body = chooseGroups(nonJokers, jokers.slice(), true);
+    if (!body) return null;
+    return {
+      kind:'十三不靠', groups:body.groups, pair:body.pair, pairJoker:true,
+      pairExact:false, basic:false, missing:false, full:true,
+      sameColorGroupCount:body.sameColorGroupCount, groupSuits:body.groupSuits,
+    };
   }
   for (let i = 0; i < nonJokers.length - 1; i++){
     for (let j = i + 1; j < nonJokers.length; j++){
       const pair = [nonJokers[i], nonJokers[j]];
       if (pair[0].rank !== 14 || pair[1].rank !== 14) continue;
-      // 十三不靠不能使用同色将牌，AA 必须是同花色。
-      if (pair[0].suit !== pair[1].suit) continue;
+      if (!validYakuPair(pair)) continue;
       const used = new Set([pair[0].id, pair[1].id]);
       const rest = nonJokers.filter(t => !used.has(t.id));
-      const info = finish(pair.slice(), false, assignGroups(rest));
-      if (info) return info;
+      const body = chooseGroups(rest, pair.slice(), false);
+      if (body){
+        return {
+          kind:'十三不靠', groups:body.groups, pair:body.pair, pairJoker:false,
+          pairExact:body.pairExact, basic:body.basic, missing:false, full:true,
+          sameColorGroupCount:body.sameColorGroupCount, groupSuits:body.groupSuits,
+        };
+      }
     }
   }
   return null;
