@@ -3469,7 +3469,7 @@
                 <details class="acc acc-sub2">
                   <summary>十三不靠 +72</summary>
                   <div class="acc-body">
-                    <p>由三种花色分别严格组成 258、369、4710 三个固定序列（每种花色只使用其中一个序列的牌张），剩下的那一种花色组成 JQK；将牌为 AA 或两张王牌：+72。特殊牌型，计分与同色惩罚参考鸳鸯。</p>
+                    <p>由三种花色分别严格组成 258、369、4710 三个固定序列（每种花色只使用其中一个序列的牌张），剩下的那一种花色组成 JQK；将牌为同花色的 AA 或两张王牌（不能使用同色 AA）：+72。特殊牌型，计分与同色惩罚参考鸳鸯。</p>
                     <p class="acc-example">示例：♣258 + ♦369 + ♥4710 + ♠JQK + ♣AA。</p>
                   </div>
                 </details>
@@ -4864,7 +4864,8 @@ function shisanbukaoInfo(tiles, melds, winTile){
     for (let j = i + 1; j < nonJokers.length; j++){
       const pair = [nonJokers[i], nonJokers[j]];
       if (pair[0].rank !== 14 || pair[1].rank !== 14) continue;
-      if (!validYakuPair(pair)) continue;
+      // 十三不靠不能使用同色将牌，AA 必须是同花色。
+      if (pair[0].suit !== pair[1].suit) continue;
       const used = new Set([pair[0].id, pair[1].id]);
       const rest = nonJokers.filter(t => !used.has(t.id));
       const info = finish(pair.slice(), false, assignGroups(rest));
