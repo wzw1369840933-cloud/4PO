@@ -3522,6 +3522,28 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2">
+                  <summary>大三元 +88</summary>
+                  <div class="acc-body">
+                    <p>三副由字牌 J、Q、K 各一副组成的杠子 + 其他牌型 + 将牌：+88。三副花色各不相同时优先按福禄寿结算，三副同颜色时优先按化三清结算。</p>
+                    <p class="acc-example">示例1：♦JJJJ + ♦QQQQ + ♣KKKK + 牌型 + 将牌。</p>
+                    <details class="acc acc-sub2">
+                      <summary>福禄寿 +128</summary>
+                      <div class="acc-body">
+                        <p>三副花色各不相同的 J、Q、K 字牌杠子 + 其他牌型 + 将牌：+128。</p>
+                        <p class="acc-example">示例1：♣JJJJ + ♦QQQQ + ♥KKKK + 牌型 + 将牌。</p>
+                      </div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>化三清 +160</summary>
+                      <div class="acc-body">
+                        <p>一种颜色的三副 J、Q、K 字牌杠子 + 其他牌型 + 将牌：+160。</p>
+                        <p class="acc-example">示例1：♦JJJJ + ♦QQQQ + ♥KKKK + 牌型 + 将牌。</p>
+                        <p class="acc-example">示例2：♦JJJJ + ♦QQQQ + ♦KKKK + 牌型 + 将牌。</p>
+                      </div>
+                    </details>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -5473,11 +5495,21 @@ function smallThreeHonorsScorePattern(tiles, melds){
     const ranks = honors.map(x => x.rank).sort((a,b) => a-b);
     if (ranks[0] !== 11 || ranks[1] !== 12 || ranks[2] !== 13) continue;
     const suits = new Set(honors.map(x => x.suit));
-    const cand = suits.size === 1
-      ? { id:'xiaosanqing', name:'小三清', bonus:72 }
-      : (suits.size === 3
-        ? { id:'xiaosanxing', name:'小三星', bonus:64 }
-        : { id:'xiaosanyuan', name:'小三元', bonus:48 });
+    let cand;
+    if (honors.every(h => h.kong)){
+      const colors = new Set(honors.map(h => suitColor(h.suit)));
+      cand = colors.size === 1
+        ? { id:'huasanqing', name:'化三清', bonus:160 }
+        : (suits.size === 3
+          ? { id:'fulushou', name:'福禄寿', bonus:128 }
+          : { id:'dasanyuan', name:'大三元', bonus:88 });
+    } else {
+      cand = suits.size === 1
+        ? { id:'xiaosanqing', name:'小三清', bonus:72 }
+        : (suits.size === 3
+          ? { id:'xiaosanxing', name:'小三星', bonus:64 }
+          : { id:'xiaosanyuan', name:'小三元', bonus:48 });
+    }
     if (!best || cand.bonus > best.bonus) best = patternWithInfo(cand, d);
   }
   return best;
@@ -10064,7 +10096,7 @@ const BASE_TRIPLET_GROUP_IDS = new Set([
   'yisemunke','siyaomunke','munyaoke',
   'xiaosanyuan','xiaosanxing','xiaosanqing',
   'qingyaoke','qingquanyaoqike','yiseqingke','jinianjiuyi',
-  'sangangzi','sanyise','jinsantiao','sanjinyise','gangsanfan','sanfansanhuagang','sanfangangyise',
+  'sangangzi','sanyise','jinsantiao','sanjinyise','gangsanfan','sanfansanhuagang','sanfangangyise','dasanyuan','fulushou','huasanqing',
   'santongke','santonggang',
   'xiaosixi','xiaosiji','sitongxi',
   'sifanke','sihuafansike','qingsefansike',
