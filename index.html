@@ -3596,6 +3596,33 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2">
+                  <summary>百家乐 +88</summary>
+                  <div class="acc-body">
+                    <p>四组3张组，每组点数取个位后为9点（如17计7、19计9；10/J/Q/K为0点，A为1点）；四组花色必须全部相同或全部不同；四组可为特殊牌型（组内同色，可用同色替换）或正常牌型。将牌为同花色点数合计9点的两张牌或两张王牌：+88。</p>
+                    <p class="acc-example">示例1：♠234（2+3+4=9）+ ♣10109（0+0+9=9）+ ♦478（4+7+8=19，取个位9）+ ♥Q54（0+5+4=9）+ ♣27（7+2=9）。</p>
+                    <p class="acc-example">示例2：♠99A（9+9+1=19，取个位9）+ ♠577（5+7+7=19，取个位9）+ ♠234（2+3+4=9）+ ♠10K9（0+0+9=9）+ ♦9Q（9+0=9）。</p>
+                    <p>正常牌型分支按正常牌型的加成计算；特殊组分支按鸳鸯逻辑计加成，但可计混一色、四归一、全都带。同色牌组按组数依次触发 -24 / -48 / ÷2 / ÷4（负分反向）；同色和牌张照常 -25%。分支选择与同色牌组取舍参考黑杰克。</p>
+                    <details class="acc acc-sub2">
+                      <summary>自然九 +128</summary>
+                      <div class="acc-body">
+                        <p>四组花色全部相同或全部不同，且每组点数没有超过个位数、恰好为9点的特殊牌型或正常牌型 + 同花色点数合计9点的将牌或两张王牌：+128。</p>
+                        <p class="acc-example">示例1：♠234（9）+ ♣333（9）+ ♦A35（1+3+5=9）+ ♥10K9（0+0+9=9）+ RR。</p>
+                        <p class="acc-example">示例2：♠JJ9（0+0+9=9）+ ♠QQ9（0+0+9=9）+ ♠KK9（0+0+9=9）+ ♠AA7（1+1+7=9）+ ♠36（6+3=9）。</p>
+                        <p>加成、分支与同色惩罚参考黑杰克与百家乐。</p>
+                      </div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>龙与虎 +160</summary>
+                      <div class="acc-body">
+                        <p>四组花色全部相同或全部不同的特殊牌型或正常牌型。四组四花色时，黑、红两种颜色各需一组不超过个位且恰好为7点、一组不超过个位且恰好为8点；四组一花色时，需两组恰好7点和两组恰好8点。另加同花色点数合计9点的将牌或两张王牌：+160。</p>
+                        <p class="acc-example">示例1：♠JJ7（0+0+7=7）+ ♣224（2+2+4=8）+ ♦223（2+2+3=7）+ ♥AA6（1+1+6=8）+ ♣54（5+4=9）。</p>
+                        <p class="acc-example">示例2：♠JJ7（0+0+7=7）+ ♠10Q7（0+0+7=7）+ ♠KK8（0+0+8=8）+ ♠10K8（0+0+8=8）+ RY。</p>
+                        <p>加成、分支与同色惩罚参考黑杰克与百家乐。</p>
+                      </div>
+                    </details>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -5057,7 +5084,8 @@ function shisanbukaoScorePattern(tiles, melds, winTile){
 }
 // 黑杰克 / 硬汉 / 十四张：四副3张组（特殊组或正常面子的同色替换） + 特殊将牌。
 // 组内只允许同色替换；将牌必须同花色（黑杰克/硬汉须为21点）或两张王牌。
-const BLACKJACK_FAMILY_IDS = new Set(['heijieke', 'yinghan', 'shisizhang']);
+// 黑杰克系与百家乐系共用：3张组可特殊/正常、同色替换、-24/-48/÷2/÷4 同色档位。
+const BLACKJACK_FAMILY_IDS = new Set(['heijieke', 'yinghan', 'shisizhang', 'baijiale', 'ziranjiu', 'longyuhu']);
 function isBlackjackFamilyId(id){ return BLACKJACK_FAMILY_IDS.has(id); }
 function blackjackBasePoint(t){
   if (!t || isJoker(t)) return 0;
@@ -5133,7 +5161,7 @@ function collectFamilyTiles(tiles, melds){
   }
   return all;
 }
-function findFamilyDecomposition(all, pairPred, groupPred, winTile){
+function findFamilyDecomposition(all, pairPred, groupPred, winTile, groupsCheck){
   let best = null;
   for (let a = 0; a < all.length - 1; a++){
     for (let b = a + 1; b < all.length; b++){
@@ -5147,6 +5175,7 @@ function findFamilyDecomposition(all, pairPred, groupPred, winTile){
       const dfs = (remaining, groups) => {
         if (remaining.length === 0){
           if (groups.length !== 4) return;
+          if (groupsCheck && !groupsCheck(groups)) return;
           const sameColorGroupCount = groups.filter(g => analyzeSameColorGroup(g).sameColor).length;
           const rank = (basic ? 100 : 0) - sameColorGroupCount * 1000;
           if (!best || rank > best.rank){
@@ -5186,6 +5215,16 @@ function makeBlackjackFamilyInfo(kind, mode, dec){
     sameColorGroupCount: dec.sameColorGroupCount,
   };
 }
+function chooseFamilyMode(normalDec, specialDec){
+  if (!normalDec && !specialDec) return null;
+  if (!normalDec) return { mode:'special', dec:specialDec };
+  if (!specialDec) return { mode:'normal', dec:normalDec };
+  // 以较少的同色牌组为优先（避免为了“正常分支”反而引入同色惩罚）；
+  // 同组数相同时优先正常面子分支。
+  return specialDec.sameColorGroupCount < normalDec.sameColorGroupCount
+    ? { mode:'special', dec:specialDec }
+    : { mode:'normal', dec:normalDec };
+}
 function blackjackFamilyInfo(tiles, melds, winTile, family){
   const all = collectFamilyTiles(tiles, melds);
   if (all.length !== 14) return null;
@@ -5202,16 +5241,8 @@ function blackjackFamilyInfo(tiles, melds, winTile, family){
   const groupPred = family === 'yinghan' ? isHardGuyGroup
     : (family === 'heijieke' ? isBlackjackSpecialGroup : isFourteenSpecialGroup);
   specialDec = findFamilyDecomposition(all, pairPred, groupPred, winTile);
-  if (!normalDec && !specialDec) return null;
-  // 以较少的同色牌组为优先（避免为了“正常分支”反而引入同色惩罚）；
-  // 同组数相同时优先正常面子分支，再考虑和牌张落在将牌上的基本功。
-  let useNormal = !!normalDec;
-  if (normalDec && specialDec){
-    if (specialDec.sameColorGroupCount < normalDec.sameColorGroupCount) useNormal = false;
-  }
-  return useNormal
-    ? makeBlackjackFamilyInfo(family, 'normal', normalDec)
-    : makeBlackjackFamilyInfo(family, 'special', specialDec);
+  const picked = chooseFamilyMode(normalDec, specialDec);
+  return picked ? makeBlackjackFamilyInfo(family, picked.mode, picked.dec) : null;
 }
 function blackjackFamilyGroupSuitOptions(g){
   const non = (g || []).filter(t => !isJoker(t));
@@ -5325,9 +5356,9 @@ function canReachBlackjackPoint(stats, target){
   const diff = target - stats.min;
   return diff >= 0 && diff % 10 === 0 && (diff / 10) <= stats.aces;
 }
-function hasFamilySpecialPartition(all, pairPred, groupPred){
-  const findGroups = (remaining, groups) => {
-    if (groups === 4) return remaining.length === 0;
+function hasFamilySpecialPartition(all, pairPred, groupPred, groupsCheck){
+  const findGroups = (remaining, groups, picked) => {
+    if (groups === 4) return remaining.length === 0 && (!groupsCheck || groupsCheck(picked));
     if (remaining.length !== (4 - groups) * 3) return false;
     const first = remaining[0];
     for (let i = 1; i < remaining.length - 1; i++){
@@ -5335,7 +5366,7 @@ function hasFamilySpecialPartition(all, pairPred, groupPred){
         const group = [first, remaining[i], remaining[j]];
         if (!groupPred(group)) continue;
         const used = new Set(group.map(t => t.id));
-        if (findGroups(remaining.filter(t => !used.has(t.id)), groups + 1)) return true;
+        if (findGroups(remaining.filter(t => !used.has(t.id)), groups + 1, picked.concat([group]))) return true;
       }
     }
     return false;
@@ -5345,7 +5376,7 @@ function hasFamilySpecialPartition(all, pairPred, groupPred){
       const pair = [all[a], all[b]];
       if (!pairPred(pair)) continue;
       const used = new Set(pair.map(t => t.id));
-      if (findGroups(all.filter(t => !used.has(t.id)), 0)) return true;
+      if (findGroups(all.filter(t => !used.has(t.id)), 0, [])) return true;
     }
   }
   return false;
@@ -5363,6 +5394,152 @@ function isBlackjackFamilyWinEligible(hand, melds){
   if (!canJokerPair && !canNumberPair) return false;
   // 黑杰克 / 硬汉的每个3张组都是同色且合计21点；硬汉组是黑杰克特殊组的子集。
   return hasFamilySpecialPartition(all, isBlackjackPair, isBlackjackSpecialGroup);
+}
+// 百家乐 / 自然九 / 龙与虎：10/J/Q/K 为0点，A为1点。
+const BACCARAT_TARGETS = {
+  baijiale: { joker:[36,46,56,66,76], number:[45,55,65,75,85] },
+  ziranjiu: { joker:[36], number:[45] },
+  longyuhu: { joker:[30], number:[39] },
+};
+function baccaratCardValue(t){
+  if (!t || isJoker(t)) return 0;
+  if (t.rank === 14) return 1;
+  if (t.rank >= 10) return 0;
+  return t.rank;
+}
+function baccaratGroupSum(g){
+  let sum = 0;
+  for (const t of g || []) sum += baccaratCardValue(t);
+  return sum;
+}
+function baccaratGroupPointOk(g, family){
+  if (!Array.isArray(g) || g.length !== 3 || g.some(isJoker)) return false;
+  const sum = baccaratGroupSum(g);
+  if (family === 'baijiale') return sum % 10 === 9;
+  if (family === 'ziranjiu') return sum === 9;
+  return sum === 7 || sum === 8;
+}
+function isBaccaratSpecialGroup(g, family){
+  if (!blackjackGroupSameColor(g) || g.some(isJoker)) return false;
+  return baccaratGroupPointOk(g, family);
+}
+function isBaccaratNormalGroup(g, family){
+  if (g.some(isJoker) || !isFamilyNormalGroup(g)) return false;
+  return baccaratGroupPointOk(g, family);
+}
+function isBaccaratJokerPair(pair){
+  return Array.isArray(pair) && pair.length === 2 && pair.every(isJoker);
+}
+function isBaccaratNumberPair(pair){
+  if (!Array.isArray(pair) || pair.length !== 2 || pair.some(isJoker)) return false;
+  if (pair[0].suit !== pair[1].suit) return false;
+  return baccaratCardValue(pair[0]) + baccaratCardValue(pair[1]) === 9;
+}
+function isBaccaratPair(pair){
+  return isBaccaratJokerPair(pair) || isBaccaratNumberPair(pair);
+}
+function hasBaccaratNinePair(all){
+  for (let i = 0; i < all.length - 1; i++){
+    for (let j = i + 1; j < all.length; j++){
+      if (isBaccaratPair([all[i], all[j]])) return true;
+    }
+  }
+  return false;
+}
+function baccaratPointStats(all){
+  let total = 0, jokers = 0;
+  for (const t of all || []){
+    if (isJoker(t)){ jokers++; continue; }
+    total += baccaratCardValue(t);
+  }
+  return { total, jokers };
+}
+function baccaratGroupBaseSuit(g){
+  const opts = blackjackFamilyGroupSuitOptions(g);
+  return opts.size === 1 ? [...opts][0] : null;
+}
+function baccaratGroupSuitCheck(groups, family){
+  const suits = groups.map(baccaratGroupBaseSuit);
+  if (suits.some(s => !s)) return false;
+  const suitSet = new Set(suits);
+  if (suitSet.size === 4){
+    if (family !== 'longyuhu') return true;
+    // 四花色：黑、红各需一组7点和一组8点。
+    for (const color of ['black','red']){
+      const picked = groups.filter((g, i) => suitColor(suits[i]) === color);
+      if (picked.length !== 2) return false;
+      const vals = picked.map(baccaratGroupSum);
+      if (vals.filter(v => v === 7).length !== 1 || vals.filter(v => v === 8).length !== 1) return false;
+    }
+    return true;
+  }
+  if (suitSet.size !== 1) return false;
+  if (family !== 'longyuhu') return true;
+  const vals = groups.map(baccaratGroupSum);
+  return vals.filter(v => v === 7).length === 2 && vals.filter(v => v === 8).length === 2;
+}
+function baccaratTargetInfo(all, family){
+  const stats = baccaratPointStats(all);
+  const targets = BACCARAT_TARGETS[family];
+  const jokerOk = stats.jokers >= 2 && targets.joker.includes(stats.total);
+  if (jokerOk) return { pair:'joker', total:stats.total };
+  if (targets.number.includes(stats.total) && hasBaccaratNinePair(all)) return { pair:'number', total:stats.total };
+  return null;
+}
+function baccaratFamilyInfo(tiles, melds, winTile, family){
+  const all = collectFamilyTiles(tiles, melds);
+  if (all.length !== 14) return null;
+  if (!BACCARAT_TARGETS[family]) return null;
+  const target = baccaratTargetInfo(all, family);
+  if (!target) return null;
+  const pairPred = target.pair === 'joker' ? isBaccaratJokerPair : isBaccaratNumberPair;
+  const suitCheck = groups => baccaratGroupSuitCheck(groups, family);
+  const normalPred = g => isBaccaratNormalGroup(g, family);
+  const specialPred = g => isBaccaratSpecialGroup(g, family);
+  const normalDec = findFamilyDecomposition(all, pairPred, normalPred, winTile, suitCheck);
+  const specialDec = findFamilyDecomposition(all, pairPred, specialPred, winTile, suitCheck);
+  const picked = chooseFamilyMode(normalDec, specialDec);
+  return picked ? makeBlackjackFamilyInfo(family, picked.mode, picked.dec) : null;
+}
+function baijialeScorePattern(tiles, melds, winTile){
+  const info = baccaratFamilyInfo(tiles, melds, winTile, 'baijiale');
+  return info ? { id:'baijiale', name:'百家乐', bonus:88, info } : null;
+}
+function ziranjiuScorePattern(tiles, melds, winTile){
+  const info = baccaratFamilyInfo(tiles, melds, winTile, 'ziranjiu');
+  return info ? { id:'ziranjiu', name:'自然九', bonus:128, info } : null;
+}
+function longyuhuScorePattern(tiles, melds, winTile){
+  const info = baccaratFamilyInfo(tiles, melds, winTile, 'longyuhu');
+  return info ? { id:'longyuhu', name:'龙与虎', bonus:160, info } : null;
+}
+function isBaccaratFamilyWinEligible(hand, melds){
+  const all = collectFamilyTiles(hand, melds);
+  if (all.length !== 14) return false;
+  const stats = baccaratPointStats(all);
+  const total = stats.total;
+  let hasPair = null;
+  const hasNumberPair = () => {
+    if (hasPair == null) hasPair = hasBaccaratNinePair(all);
+    return hasPair;
+  };
+  const check = (family, pairJoker) => hasFamilySpecialPartition(
+    all,
+    pairJoker ? isBaccaratJokerPair : isBaccaratNumberPair,
+    g => isBaccaratSpecialGroup(g, family),
+    groups => baccaratGroupSuitCheck(groups, family),
+  );
+  if (total === 30) return stats.jokers >= 2 && check('longyuhu', true);
+  if (total === 39) return hasNumberPair() && check('longyuhu', false);
+  if (total === 36) return stats.jokers >= 2 && check('ziranjiu', true);
+  if (total === 45) return hasNumberPair() && check('ziranjiu', false);
+  if (total === 46 || total === 56 || total === 66 || total === 76){
+    return stats.jokers >= 2 && check('baijiale', true);
+  }
+  if (total === 55 || total === 65 || total === 75 || total === 85){
+    return hasNumberPair() && check('baijiale', false);
+  }
+  return false;
 }
 const LONG_GROUP_DEFS = [
   { key:'246', ranks:[2,4,6] },
@@ -6481,6 +6658,9 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   const heijieke = blackjackScorePattern(tiles, melds, winTile);
   const yinghan = yinghanScorePattern(tiles, melds, winTile);
   const shisizhang = shisizhangScorePattern(tiles, melds, winTile);
+  const baijiale = baijialeScorePattern(tiles, melds, winTile);
+  const ziranjiu = ziranjiuScorePattern(tiles, melds, winTile);
+  const longyuhu = longyuhuScorePattern(tiles, melds, winTile);
   const threeFanTriplet = threeFanTripletScorePattern(tiles, melds, seat, dealer);
   const smallHonors = smallThreeHonorsScorePattern(tiles, melds);
   const fourHonor = fourHonorScorePattern(tiles, melds);
@@ -6518,6 +6698,9 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   if (heijieke && (!base || heijieke.bonus >= base.bonus)) base = heijieke;
   if (yinghan && (!base || yinghan.bonus >= base.bonus)) base = yinghan;
   if (shisizhang && (!base || shisizhang.bonus >= base.bonus)) base = shisizhang;
+  if (baijiale && (!base || baijiale.bonus >= base.bonus)) base = baijiale;
+  if (ziranjiu && (!base || ziranjiu.bonus >= base.bonus)) base = ziranjiu;
+  if (longyuhu && (!base || longyuhu.bonus >= base.bonus)) base = longyuhu;
   if (threeFanTriplet && (!base || threeFanTriplet.bonus >= base.bonus)) base = threeFanTriplet;
   if (smallHonors && (!base || smallHonors.bonus >= base.bonus)) base = smallHonors;
   if (fourHonor && (!base || fourHonor.bonus >= base.bonus)) base = fourHonor;
@@ -6757,6 +6940,7 @@ function canWin(hand, numMelds, allowFaceSeq, allowColorPair, melds, excludeSpec
   if (hand.length === 14 - 3 * numMelds && luoyanInfo(hand, melds)) return true;
   if (hand.length === 14 - 3 * numMelds && pureTerminalTripletInfo(hand, melds)) return true;
   if (hand.length === 14 - 3 * numMelds && isBlackjackFamilyWinEligible(hand, melds)) return true;
+  if (hand.length === 14 - 3 * numMelds && isBaccaratFamilyWinEligible(hand, melds)) return true;
   if (hand.length === 14 - 3 * numMelds && specialScorePattern(hand, melds)){
     if (excludeSpecial){
       const resolved = resolveScorePattern(hand, melds, false);
@@ -9125,7 +9309,7 @@ function orderWinHandForDisplay(hand, melds, basePattern, special, seat, dealerS
   const isRoyal = id === 'royalflush';
   const isBroadway = id === 'broadway' || isRoyal;
   const isSevenPairs = id && ['duiduilian','wenqijiang','yangjiajiang','jiangxinglianzhu','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(id);
-  const isYuanyang = id && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao','heijieke','yinghan','shisizhang'].includes(id);
+  const isYuanyang = id && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao','heijieke','yinghan','shisizhang','baijiale','ziranjiu','longyuhu'].includes(id);
   if (isPi){
     const out = winDisplayPiOrder(tiles);
     if (out) return out;
@@ -10863,7 +11047,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     : (basePattern && basePattern.info && basePattern.info.groups ? basePattern.info : null);
   // 和牌张是否靠同色替代完成（街牌区与原有同色和牌判定）
   const handBeforeWin = p.hand.filter(t => !(winTile && t.id === winTile.id));
-  const yyGroupPattern = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao','heijieke','yinghan','shisizhang'].includes(basePattern.id));
+  const yyGroupPattern = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao','heijieke','yinghan','shisizhang','baijiale','ziranjiu','longyuhu'].includes(basePattern.id));
   const specialWinSameColor = yyGroupPattern ? isWinTileSameColorInInfo(basePattern, winTile) : null;
   const winTileGroupInfo = doraGroupsOverride;
   const groupWinSameColor = specialWinSameColor != null
@@ -14730,7 +14914,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, threeFanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, smallThreeHonorsScorePattern, pureTerminalTripletInfo, pureTerminalTripletScorePattern, feifengInfo, feifengScorePattern, threeKongScorePattern, threeSameTripletScorePattern, fourHonorScorePattern, fourFanScorePattern, haolongScorePattern, guoseScorePattern, xiuhuaScorePattern, tianxiangScorePattern, luoyanInfo, luoyanScorePattern, shisanbukaoInfo, shisanbukaoScorePattern, blackjackScorePattern, yinghanScorePattern, shisizhangScorePattern, blackjackFamilyInfo, detectBlackjackFamilyYi, detectBlackjackFamilyXing, BLACKJACK_SELF_COLOR_TIERS, fourSameSequenceScorePattern, oneColorFourStepScorePattern, oneColorFourTripleStepScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, sevenPairsWenInfo, sevenPairsDuilianInfo, sevenPairsWenQijiangInfo, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, detectSevenPairsYi, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, qingQuanYaoScorePattern, YUANYANG_GROUP_DEFS, yuanyangGroupCandidates, yuanyangSuitsPossible, yuanyangInfo, yuanyangScorePattern, LONG_GROUP_DEFS, longDragonInfo, longDragonScorePattern, detectYuanyangYi, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, isRoyalWinningTiles, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, threeFanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, smallThreeHonorsScorePattern, pureTerminalTripletInfo, pureTerminalTripletScorePattern, feifengInfo, feifengScorePattern, threeKongScorePattern, threeSameTripletScorePattern, fourHonorScorePattern, fourFanScorePattern, haolongScorePattern, guoseScorePattern, xiuhuaScorePattern, tianxiangScorePattern, luoyanInfo, luoyanScorePattern, shisanbukaoInfo, shisanbukaoScorePattern, blackjackScorePattern, yinghanScorePattern, shisizhangScorePattern, baijialeScorePattern, ziranjiuScorePattern, longyuhuScorePattern, blackjackFamilyInfo, baccaratFamilyInfo, isBaccaratFamilyWinEligible, detectBlackjackFamilyYi, detectBlackjackFamilyXing, BLACKJACK_SELF_COLOR_TIERS, fourSameSequenceScorePattern, oneColorFourStepScorePattern, oneColorFourTripleStepScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, sevenPairsWenInfo, sevenPairsDuilianInfo, sevenPairsWenQijiangInfo, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, detectSevenPairsYi, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, qingQuanYaoScorePattern, YUANYANG_GROUP_DEFS, yuanyangGroupCandidates, yuanyangSuitsPossible, yuanyangInfo, yuanyangScorePattern, LONG_GROUP_DEFS, longDragonInfo, longDragonScorePattern, detectYuanyangYi, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, isRoyalWinningTiles, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
