@@ -3179,7 +3179,7 @@
                 <details class="acc acc-sub2">
                   <summary>鸳鸯 +24</summary>
                   <div class="acc-body">
-                    <p>四副不同花色的对应牌型 AA4 / 5A4 / 35Q / 234（一种花色只对应一种牌型）+ 同色的 69 / 78 / J8 或两张王牌将牌：+24。同色将牌作为和牌张时照常计同色和牌惩罚并进入街牌区；单张王牌不能补将。特殊牌型；地利不计暗刻，意只计全齐、缺一、清一色、门前清、基本功，不计型。自己的同色牌型按 1 个 -12 / 2 个 -24 / 3 个 ÷2 / 4 个 ÷4（负分时 ×2）计算，并计他人同色惩罚。</p>
+                    <p>四副不同花色的对应牌型 AA4 / 5A4 / 35Q / 234（一种花色只对应一种牌型）+ 同色的 69 / 78 / J8 或两张王牌将牌：+24。同色将牌作为和牌张时照常计同色和牌惩罚并进入街牌区；单张王牌不能补将。特殊牌型；地利不计暗刻，意只计全齐、缺一、清一色、门前清、基本功，不计型。自己的同色牌组按组数依次触发：第 1 组 -12、第 2 组再 -24、第 3 组再 ÷2、第 4 组再 ÷4（负分时乘除反向），并计他人同色惩罚。</p>
                     <p class="acc-example">示例1：♠AA4 + ♦5A4 + ♣35Q + ♥234 + ♦6，听 ♦9 / ♥9。</p>
                     <p class="acc-example">示例2：♠AA4 + ♦5A4 + ♣35Q + 鸣牌 ♥234 + ♦8，听 ♦7 / ♥7 / ♦J / ♥J。</p>
                     <p class="acc-example">示例3：♠A♠A♣4 + ♦5A4 + ♣35Q + 鸣牌 ♥234 + ♦78。</p>
@@ -4391,6 +4391,10 @@ function isWinTileSameColorInInfo(basePattern, winTile){
   if (pair.some(t => t.id === winTile.id)){
     if (basePattern.id === 'zuhelong' || basePattern.id === 'wuzhuanglong') return false;
     if (pair.length !== 2 || pair.some(isJoker)) return false;
+    if (basePattern.id === 'yuanyang' || basePattern.id === 'kumingyuanyang'){
+      // 鸳鸯系列的 69 / 78 / J8 本身就是同色将牌，和牌张落在将牌上时照常计同色和牌。
+      return suitColor(pair[0].suit) === suitColor(pair[1].suit);
+    }
     return pair[0].suit !== pair[1].suit
       && suitColor(pair[0].suit) === suitColor(pair[1].suit);
   }
@@ -6099,7 +6103,10 @@ function detectYuanyangYi(p, info){
   const allConcealed = (p && p.melds ? p.melds : []).every(m => m.type === 'kong'
     && (m.how === 'ankan' || String(m.kind || '').includes('暗杠')));
   if (allConcealed) out.push({ id:'menzen', name:'门前清', score:8, cat:'yi' });
-  if (info.basic) out.push({ id:'basicSkill', name:'基本功', score:8, cat:'yi' });
+  if (info.basic && !(info.sameColorGroupCount > 0)
+      && !(p && p.sameColorCalled) && !(p && (p.repairCount || 0))){
+    out.push({ id:'basicSkill', name:'基本功', score:8, cat:'yi' });
+  }
   return out;
 }
 function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
@@ -7524,6 +7531,10 @@ const SAME_COLOR_OTHER_TIERS = {
   pattern: [{ int:8 }, { int:16 }, { mul:2 }, { mul:4 }],
   kong:    [{ int:16 }, { int:32 }, { mul:4 }, { mul:8 }],
 };
+// 鸳鸯 / 组合龙 / 十三不靠等特殊牌型的同色牌组惩罚：按组数依次触发。
+const CUSTOM_SELF_COLOR_TIERS = [
+  { int:-12 }, { int:-24 }, { div:2 }, { div:4 },
+];
 // 公式标签：后续接入新加分项时，直接往 calcSettlementScore 的对应字段加
 const SCORE_COMPONENT_LABELS = {
   baseScore: '基础分',
@@ -7666,12 +7677,21 @@ function calcSettlementScore(input){
   if (customSelfColorCount > 0){
     const count = Math.min(4, customSelfColorCount);
     const before = selfSettlementScore;
-    if (count === 1) selfSettlementScore -= 12;
-    else if (count === 2) selfSettlementScore -= 24;
-    else if (count === 3) selfSettlementScore = before < 0 ? before * 2 : before / 2;
-    else if (count === 4) selfSettlementScore = before < 0 ? before * 2 : before / 4;
-    selfSettlementScore = Math.round(selfSettlementScore);
-    customSelfColor = { count, before, after:selfSettlementScore };
+    const tiers = CUSTOM_SELF_COLOR_TIERS.slice(0, count);
+    let integerPenalty = 0;
+    for (const t of tiers) if (t.int) integerPenalty += t.int;
+    let after = before + integerPenalty;
+    const labels = [];
+    for (const t of tiers){
+      if (!t.div) continue;
+      if (after < 0){ after *= t.div; labels.push('×' + t.div); }
+      else { after /= t.div; labels.push('÷' + t.div); }
+    }
+    selfSettlementScore = Math.round(after);
+    customSelfColor = {
+      count, before, after:selfSettlementScore,
+      integerPenalty, multiplierLabel:labels.join(''),
+    };
   }
 
   const other = {
@@ -10623,7 +10643,10 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
     const parts = [];
     if (scoreSameColorWin) parts.push('同色和牌惩罚 -' + settlement.sameColorWinPenalty);
     if (!special && !isPi && !isBroadway && !isSevenPairs && !isYuanyang && selfGroups.total) parts.push('同色牌型 ' + selfGroups.patternCount + ' 组 / 同色杠 ' + selfGroups.kongCount + ' 组：整数 ' + settlement.sameColorIntegerPenalty + (settlement.sameColorMultiplierLabel ? '，' + settlement.sameColorMultiplierLabel : ''));
-    if (customSelfPenalty) parts.push('自己的同色惩罚 ' + customSelfPenalty.count + ' 个牌型：' + customSelfPenalty.before + ' → ' + customSelfPenalty.after);
+    if (customSelfPenalty) parts.push('自己的同色惩罚 ' + customSelfPenalty.count + ' 个牌型（'
+      + customSelfPenalty.integerPenalty
+      + (customSelfPenalty.multiplierLabel ? '，' + customSelfPenalty.multiplierLabel : '')
+      + '）：' + customSelfPenalty.before + ' → ' + customSelfPenalty.after);
     if (sevenPairPenalty) parts.push('七将同色惩罚 -' + sevenPairPenalty);
     if (otherGroups && otherGroups.total) parts.push('放铳方同色惩罚：+' + settlement.otherSameColor.integerBonus + (settlement.otherSameColor.multiplierLabel ? '，' + settlement.otherSameColor.multiplierLabel : ''));
     log('结算明细：' + parts.join('；') + '。', true);
@@ -13788,7 +13811,10 @@ function renderPtWinScore(tsumo, ctx){
     const dsc = document.createElement('div');
     dsc.className = 'pt-score-detail';
     dsc.style.color = '#ffb3a0';
-    dsc.textContent = '自己的同色惩罚：' + r.customSelfColor.count + ' 个牌型（' + r.customSelfColor.before + ' → ' + r.customSelfColor.after + '）';
+    dsc.textContent = '自己的同色惩罚：' + r.customSelfColor.count + ' 个牌型（'
+      + r.customSelfColor.integerPenalty
+      + (r.customSelfColor.multiplierLabel ? '，' + r.customSelfColor.multiplierLabel : '')
+      + '；' + r.customSelfColor.before + ' → ' + r.customSelfColor.after + '）';
     host.appendChild(dsc);
   }
   if (r.special){
