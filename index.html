@@ -3552,6 +3552,22 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2">
+                  <summary>杨家将 +88</summary>
+                  <div class="acc-body">
+                    <p>由一种颜色的数牌（A 可作 1，点数到 10）组成序数相连的 7 组将牌：+88。王牌可在本牌型与其分支中作将，并视作补齐连续点数；王牌将牌最多两组且不能重复或混搭：只能单用 RR、YY、RY，或同时使用 RR + YY；使用 RY 时不能再使用 RR 或 YY，使用 RR 时另一组只能是 YY。</p>
+                    <p class="acc-example">示例1：♦AA + ♦22 + ♥33 + ♦44 + ♥55 + ♦66 + ♥77。</p>
+                    <p class="acc-example">示例2：♦66 + ♦77 + ♥88 + ♦99 + ♥1010 + RR + YY。</p>
+                    <details class="acc acc-sub2">
+                      <summary>将星连珠 +128</summary>
+                      <div class="acc-body">
+                        <p>由一种花色的数字牌组成序数相连的 7 组将牌：+128。王牌将牌同样适用上述补齐与组合限制。</p>
+                        <p class="acc-example">示例1：♣AA + ♣22 + ♣33 + ♣44 + ♣55 + ♣66 + ♣77。</p>
+                        <p class="acc-example">示例2：♣44 + ♣55 + ♣66 + ♣77 + ♣88 + ♣99 + RY。</p>
+                      </div>
+                    </details>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -5951,6 +5967,41 @@ function sevenPairsWenQijiangInfo(info){
   }
   return new Set(outside).size === 3;
 }
+function sevenPairsJokerPairWords(info){
+  return (info && info.pairs ? info.pairs.filter(pr => pr.joker) : [])
+    .map(pr => pr.jokerWord || (pr.suit === 'R' ? 'RR' : pr.suit === 'Y' ? 'YY' : 'RY'));
+}
+function sevenPairsJokerComboAllowed(info){
+  const words = sevenPairsJokerPairWords(info);
+  if (words.length === 0) return true;
+  if (words.length === 1) return ['RR','YY','RY'].includes(words[0]);
+  if (words.length !== 2) return false;
+  return words.includes('RR') && words.includes('YY');
+}
+// 杨家将 / 将星连珠：数牌（A 作 1）连续七组将牌，王牌将牌补齐连续点数。
+function sevenPairsNumberRunInfo(info){
+  if (!info || !info.pairs || info.pairs.length !== 7) return null;
+  if (!sevenPairsJokerComboAllowed(info)) return null;
+  const jokerPairs = info.pairs.filter(pr => pr.joker).length;
+  if (jokerPairs > 2) return null;
+  const normals = info.pairs.filter(pr => !pr.joker);
+  if (normals.length !== 7 - jokerPairs) return null;
+  const ranks = normals.map(pr => pr.rank === 14 ? 1 : pr.rank);
+  if (ranks.some(r => r < 1 || r > 10)) return null;
+  if (new Set(ranks).size !== ranks.length) return null;
+  let inWindow = false;
+  for (let start = 1; start <= 4; start++){
+    if (ranks.every(r => r >= start && r <= start + 6)){ inWindow = true; break; }
+  }
+  if (!inWindow) return null;
+  const colors = new Set(normals.map(pr => suitColor(pr.suit)));
+  if (colors.size !== 1) return null;
+  const sameSuit = normals.every(pr => !pr.sameColor)
+    && new Set(normals.map(pr => pr.suit)).size === 1;
+  return sameSuit
+    ? { id:'jiangxinglianzhu', name:'将星连珠', bonus:128, info }
+    : { id:'yangjiajiang', name:'杨家将', bonus:88, info };
+}
 function sevenPairsScorePattern(tiles, melds, winTile){
   if (melds && melds.length) return null;
   const info = sevenPairsInfo(tiles, winTile, false);
@@ -5961,6 +6012,8 @@ function sevenPairsScorePattern(tiles, melds, winTile){
   if (sevenPairsDuilianInfo(info)){
     return { id:'duiduilian', name:'对对联', bonus:64, info };
   }
+  const numberRun = sevenPairsNumberRunInfo(info);
+  if (numberRun) return numberRun;
   const jokerPairs = info.pairs.filter(p => p.joker).length;
   const normalRanks = info.pairs.filter(p => !p.joker).map(p => p.rank === 14 ? 1 : p.rank).sort((a,b) => a-b);
   const normalDistinct = new Set(normalRanks).size === normalRanks.length;
@@ -8698,7 +8751,7 @@ function orderWinHandForDisplay(hand, melds, basePattern, special, seat, dealerS
   const isPi = id === 'pi';
   const isRoyal = id === 'royalflush';
   const isBroadway = id === 'broadway' || isRoyal;
-  const isSevenPairs = id && ['duiduilian','wenqijiang','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(id);
+  const isSevenPairs = id && ['duiduilian','wenqijiang','yangjiajiang','jiangxinglianzhu','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(id);
   const isYuanyang = id && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao'].includes(id);
   if (isPi){
     const out = winDisplayPiOrder(tiles);
@@ -10233,7 +10286,7 @@ function categoryOverrideForBase(p, winHand, basePattern, special, seat, dealerS
   const isRoyal = id === 'royalflush';
   const isPi = id === 'pi';
   const isBroadway = id === 'broadway' || isRoyal;
-  const isSevenPairs = ['duiduilian','wenqijiang','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(id);
+  const isSevenPairs = ['duiduilian','wenqijiang','yangjiajiang','jiangxinglianzhu','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(id);
   const isYuanyang = ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao'].includes(id);
   if (isPi || isBroadway || isSevenPairs || isYuanyang) return null;
   if (basePattern.info && basePattern.info.groups
@@ -10424,7 +10477,7 @@ function declareWin(seat, discarderSeat, isTsumo, winTile, fromOwnStreet, opts){
   const isPi = !!(basePattern && basePattern.id === 'pi');
   const isRoyal = !!(basePattern && basePattern.id === 'royalflush');
   const isBroadway = !!(basePattern && (basePattern.id === 'broadway' || isRoyal));
-  const isSevenPairs = !!(basePattern && ['duiduilian','wenqijiang','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
+  const isSevenPairs = !!(basePattern && ['duiduilian','wenqijiang','yangjiajiang','jiangxinglianzhu','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
   const isYuanyang = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao'].includes(basePattern.id));
   const isLongDragon = !!(basePattern && ['zuhelong','wuzhuanglong'].includes(basePattern.id));
   const categoryOverride = categoryOverrideForBase(p, winHand, basePattern, special, seat, dealerSeat, winTile, seat === 0);
@@ -13603,7 +13656,7 @@ function calcPtWinScore(tsumo, ctx){
   const isPi = !!(basePattern && basePattern.id === 'pi');
   const isRoyal = !!(basePattern && basePattern.id === 'royalflush');
   const isBroadway = !!(basePattern && (basePattern.id === 'broadway' || isRoyal));
-  const isSevenPairs = !!(basePattern && ['duiduilian','wenqijiang','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
+  const isSevenPairs = !!(basePattern && ['duiduilian','wenqijiang','yangjiajiang','jiangxinglianzhu','qijiang','huqijiang','longqijiang','jianggaosheng','xiaowenjiang','siwenjiang'].includes(basePattern.id));
   const isYuanyang = !!(basePattern && ['yuanyang','kumingyuanyang','zuhelong','wuzhuanglong','shisanbukao'].includes(basePattern.id));
   const isLongDragon = !!(basePattern && ['zuhelong','wuzhuanglong'].includes(basePattern.id));
   const sevenInfo = isSevenPairs ? basePattern.info : null;
