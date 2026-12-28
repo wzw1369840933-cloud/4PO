@@ -5304,6 +5304,66 @@ function shisizhangScorePattern(tiles, melds, winTile){
   const info = blackjackFamilyInfo(tiles, melds, winTile, 'shisizhang');
   return info ? { id:'shisizhang', name:'十四张', bonus:160, info } : null;
 }
+function hasBlackjack21Pair(all){
+  for (let i = 0; i < all.length - 1; i++){
+    for (let j = i + 1; j < all.length; j++){
+      if (isBlackjackPair([all[i], all[j]])) return true;
+    }
+  }
+  return false;
+}
+function blackjackPointStats(all){
+  let min = 0, aces = 0, jokers = 0;
+  for (const t of all || []){
+    if (isJoker(t)){ jokers++; continue; }
+    if (t.rank === 14) aces++;
+    min += blackjackBasePoint(t);
+  }
+  return { min, aces, jokers };
+}
+function canReachBlackjackPoint(stats, target){
+  const diff = target - stats.min;
+  return diff >= 0 && diff % 10 === 0 && (diff / 10) <= stats.aces;
+}
+function hasFamilySpecialPartition(all, pairPred, groupPred){
+  const findGroups = (remaining, groups) => {
+    if (groups === 4) return remaining.length === 0;
+    if (remaining.length !== (4 - groups) * 3) return false;
+    const first = remaining[0];
+    for (let i = 1; i < remaining.length - 1; i++){
+      for (let j = i + 1; j < remaining.length; j++){
+        const group = [first, remaining[i], remaining[j]];
+        if (!groupPred(group)) continue;
+        const used = new Set(group.map(t => t.id));
+        if (findGroups(remaining.filter(t => !used.has(t.id)), groups + 1)) return true;
+      }
+    }
+    return false;
+  };
+  for (let a = 0; a < all.length - 1; a++){
+    for (let b = a + 1; b < all.length; b++){
+      const pair = [all[a], all[b]];
+      if (!pairPred(pair)) continue;
+      const used = new Set(pair.map(t => t.id));
+      if (findGroups(all.filter(t => !used.has(t.id)), 0)) return true;
+    }
+  }
+  return false;
+}
+function isBlackjackFamilyWinEligible(hand, melds){
+  const all = collectFamilyTiles(hand, melds);
+  if (all.length !== 14) return false;
+  const stats = blackjackPointStats(all);
+  if (canReachBlackjackPoint(stats, 21)){
+    // 点数总和已经唯一落在十四张的21点档，不可能同时是黑杰克。
+    return hasFamilySpecialPartition(all, isFourteenPair, isFourteenSpecialGroup);
+  }
+  const canJokerPair = stats.jokers >= 2 && canReachBlackjackPoint(stats, 84);
+  const canNumberPair = canReachBlackjackPoint(stats, 105) && hasBlackjack21Pair(all);
+  if (!canJokerPair && !canNumberPair) return false;
+  // 黑杰克 / 硬汉的每个3张组都是同色且合计21点；硬汉组是黑杰克特殊组的子集。
+  return hasFamilySpecialPartition(all, isBlackjackPair, isBlackjackSpecialGroup);
+}
 const LONG_GROUP_DEFS = [
   { key:'246', ranks:[2,4,6] },
   { key:'357', ranks:[3,5,7] },
@@ -6696,6 +6756,7 @@ function canWin(hand, numMelds, allowFaceSeq, allowColorPair, melds, excludeSpec
   if (hand.length === 14 - 3 * numMelds && shisanbukaoInfo(hand, melds, null)) return true;
   if (hand.length === 14 - 3 * numMelds && luoyanInfo(hand, melds)) return true;
   if (hand.length === 14 - 3 * numMelds && pureTerminalTripletInfo(hand, melds)) return true;
+  if (hand.length === 14 - 3 * numMelds && isBlackjackFamilyWinEligible(hand, melds)) return true;
   if (hand.length === 14 - 3 * numMelds && specialScorePattern(hand, melds)){
     if (excludeSpecial){
       const resolved = resolveScorePattern(hand, melds, false);
