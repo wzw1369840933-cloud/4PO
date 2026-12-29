@@ -3645,8 +3645,9 @@
                 <details class="acc acc-sub2">
                   <summary>四同刻 +128</summary>
                   <div class="acc-body">
-                    <p>四副点数相同的刻子（每组3张）+ 将牌：+128。</p>
+                    <p>四副点数相同的刻子/杠子 + 将牌：+128。</p>
                     <p class="acc-example">示例：♠222 + ♣222 + ♥222 + ♦222 + 将牌。</p>
+                    <p class="acc-example">杠子示例：♠2222 + ♣222 + ♥222 + ♦2222 + 将牌。</p>
                   </div>
                 </details>
               </div>
@@ -4700,13 +4701,13 @@ function threeSameTripletScorePattern(tiles, melds){
   }
   return best;
 }
-// 四同刻：四副点数相同的刻子（每组3张）+ 将牌
+// 四同刻：四副点数相同的刻子/杠子 + 将牌
 function fourSameTripletScorePattern(tiles, melds){
   let best = null;
   for (const d of patternGroupDecomps(tiles, melds)){
     if (!d.groups || d.groups.length !== 4) continue;
     const infos = d.groups.map(g => xingTripletInfo(g));
-    if (infos.some(info => !info || info.kong)) continue;
+    if (infos.some(info => !info)) continue;
     const rank = infos[0].rank;
     if (!infos.every(info => info.rank === rank)) continue;
     if (!best){
