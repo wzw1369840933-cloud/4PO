@@ -1407,10 +1407,22 @@
     background-image: url('items/bottom/GAME/听_点击与开启后.svg');
     filter: brightness(.8) saturate(.85) opacity(.85) drop-shadow(0 0 5px rgba(255,209,102,.55));
   }
-  #ready-btn.can-ready { animation: readyPulse 1.1s ease-in-out infinite; }
+  #ready-btn.can-ready { animation: readyPulse .85s ease-in-out infinite; transform-origin: 50% 60%; }
   @keyframes readyPulse {
-    0%, 100% { filter: brightness(0) invert(1) drop-shadow(0 0 3px rgba(255,209,102,.65)); }
-    50% { filter: brightness(0) invert(1) drop-shadow(0 0 16px rgba(255,209,102,1)); }
+    0%, 100% {
+      transform: scale(1);
+      filter: brightness(0) invert(1)
+        drop-shadow(0 0 5px rgba(255,235,140,.95))
+        drop-shadow(0 0 18px rgba(255,196,0,.8))
+        drop-shadow(0 0 30px rgba(255,150,0,.35));
+    }
+    50% {
+      transform: scale(1.08);
+      filter: brightness(0) invert(1)
+        drop-shadow(0 0 14px #fff3a0)
+        drop-shadow(0 0 36px #ffcf33)
+        drop-shadow(0 0 64px rgba(255,140,0,.95));
+    }
   }
   #ready-btn.hidden { display: none; }
   /* 虚空冠军：门清听牌时出现在听牌按钮左边 */
@@ -1632,6 +1644,25 @@
   #p-left .hand-row.side-hand .tile.selected { transform: rotate(270deg); }
   .tile.selected { outline: 2px solid var(--gold); transform: translateY(-6px); }
   .tile.swap-picked { outline: 3px solid #ffd166; transform: translateY(-9px); box-shadow: 0 0 16px rgba(255,209,102,.95); }
+  .tile.ready-discard {
+    outline: 3px solid #ffe066;
+    outline-offset: 2px;
+    box-shadow: 0 0 12px rgba(255,209,102,.95), 0 0 24px rgba(255,170,0,.55);
+    animation: readyDiscardPulse .9s ease-in-out infinite;
+    z-index: 3;
+  }
+  @keyframes readyDiscardPulse {
+    0%, 100% {
+      outline-color: rgba(255,224,102,.88);
+      box-shadow: 0 0 8px rgba(255,209,102,.8), 0 0 18px rgba(255,170,0,.45);
+      filter: brightness(1);
+    }
+    50% {
+      outline-color: #fff7c2;
+      box-shadow: 0 0 18px #ffe066, 0 0 36px rgba(255,170,0,.95), 0 0 54px rgba(255,100,0,.55);
+      filter: brightness(1.12) saturate(1.15);
+    }
+  }
   .tile.selected:hover { transform: translateY(-6px); }
   .tile[draggable="true"] { cursor: grab; }
   .tile[draggable="true"]:active { cursor: grabbing; }
@@ -7542,6 +7573,17 @@ function tenpaiTiles(hand, numMelds, melds, excludeSpecial){
   }
   return [];
 }
+// 当前手牌中，打出后仍能听牌的候选牌（用于报听按钮脉冲提示）
+function tenpaiDiscardCandidates(hand, numMelds, melds, excludeSpecial){
+  const waiting = 13 - 3 * numMelds;
+  if (!Array.isArray(hand) || hand.length !== waiting + 1) return [];
+  const out = [];
+  for (let i = 0; i < hand.length; i++){
+    const rest = hand.slice(0, i).concat(hand.slice(i + 1));
+    if (winningTiles(rest, numMelds, melds, excludeSpecial).length > 0) out.push(hand[i]);
+  }
+  return out;
+}
 // 该牌在牌堆中剩余的可能数量（4 减去所有可见数量）
 function remainingCount(suit, rank){
   let visible = 0;
@@ -7781,8 +7823,11 @@ function stopRiichiMusic(){
     riichiAudio = null;
   }
 }
+function isRiichiAnnounced(p){
+  return !!(p && p.riichi && !p.riichiAnnouncePending);
+}
 function hasRiichiPlayers(){
-  return Array.isArray(players) && players.some(p => !!(p && p.riichi));
+  return Array.isArray(players) && players.some(isRiichiAnnounced);
 }
 function endRiichiMusic(){
   const wasActive = riichiMusicActive;
@@ -7873,6 +7918,13 @@ function playRiichiMusic(forceSwitch){
 function notifyRiichiMusic(){
   playRiichiMusic(true);
 }
+function announcePendingRiichi(p){
+  if (!p || !p.riichi || !p.riichiAnnouncePending) return false;
+  p.riichiAnnouncePending = false;
+  log(p.name + ' 报听。', true);
+  notifyRiichiMusic();
+  return true;
+}
 // ---- 一圈（庄家轮转）状态 ----
 let roundActive = false;      // 是否处于「一圈」流程（单人游戏）
 let roundNo = 0;              // 第几圈
@@ -7953,7 +8005,7 @@ function updateRoundBadge(){
 }
 
 function newPlayer(name, seat, isHuman){
-  return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null, lastStreetDrawId:null, lastStreetWasLast:false, discardStreetSource:null, discardTileId:null, discardStreetWasLast:false, sameColorCalled:false, yangTing:false, yinTing:false, readyGaveUp:false, readyNonTenpai:false };
+ return { name, seat, isHuman, hand: [], melds: [], discards: [], street: [], riichi:false, riichiAnnouncePending:false, revealed:false, furiten:0, daPenalty:0, daInPenalty:false, sameColorFuriten:null, lastWallDraw:null, repairAllowed:false, repairUsed:false, voidPending:false, voidChampion:false, openHand:false, openHandPct:0, openHandColor:null, openHandPending:null, openHandMeldOffered:false, openHandReadyOffered:false, openHandVoidOffered:false, draws:0, swapped:false, calledBy:new Set(), usedDa:false, ippatsuAt:null, ippatsuDeclared:false, repairCount:0, wallDrawnAfterSetup:false, justCalled:false, justCalledFromSeat:null, discardAfterCallFrom:null, justKong:false, discardAfterKong:false, kongDrawPending:false, kongRepeatCount:0, wallEndDraw:false, lastStreetSource:null, lastStreetDrawId:null, lastStreetWasLast:false, discardStreetSource:null, discardTileId:null, discardStreetWasLast:false, sameColorCalled:false, yangTing:false, yinTing:false, readyGaveUp:false, readyNonTenpai:false };
 }
 function enterFuriten(seat){
   players[seat].furiten = 4;
@@ -8975,16 +9027,17 @@ function toggleReady(){
   const wasOn = !!p.riichi;
   p.riichi = !p.riichi;
   if (p.riichi){
+    p.riichiAnnouncePending = true;
     if (!p.ippatsuDeclared){ p.ippatsuDeclared = true; p.ippatsuAt = discardCount; }
     markYinTing(p);
-    notifyRiichiMusic();
   } else {
+    p.riichiAnnouncePending = false;
     p.ippatsuAt = null;
     p.readyGaveUp = true;
     p.yinTing = false;
     refreshRiichiMusic();
   }
-  log(p.name + (p.riichi ? ' 报听。' : ' 弃听。'), true);
+  if (!p.riichi) log(p.name + ' 弃听。', true);
   if (!wasOn && p.riichi && !p.openHandReadyOffered){
     p.openHandReadyOffered = true;
     offerOpenHand('ready', false);
@@ -8998,7 +9051,7 @@ function declareVoidChampion(){
   if (hasOpenMeld(p)){ log('虚空冠军需要鸣牌区没有明牌（暗杠视为手牌）。', true); return; }
   if (tenpaiTiles(p.hand, p.melds.length, p.melds).length === 0){ log('虚空冠军需要手牌处于听牌。', true); return; }
   p.voidPending = true;
-  log('你 报听·虚空冠军：本回合打出后仍听牌即可发动。', true);
+  log('你 虚空冠军待发动：本回合打出后仍听牌即可发动。', true);
   if (!p.openHandVoidOffered){
     p.openHandVoidOffered = true;
     offerOpenHand('void', false);
@@ -9009,12 +9062,14 @@ function maybeActivateVoidChampion(p){
   if (!p || !p.voidPending || p.voidChampion) return false;
   p.voidPending = false;
   if (!hasOpenMeld(p) && tenpaiTiles(p.hand, p.melds.length, p.melds).length > 0){
+    const wasAnnounced = isRiichiAnnounced(p);
     p.voidChampion = true;
     p.riichi = true;
+    p.riichiAnnouncePending = false;
     p.yinTing = false;
     p.yangTing = discardCount < PLAYER_COUNT && !p.swapped && !handHasSameColorPattern(p.hand, p.melds);
     notifyRiichiMusic();
-    log(p.name + ' 进入虚空冠军：不能取消、不能鸣牌/搭、不能改手牌，之后自动摸打。', true);
+    log(p.name + (wasAnnounced ? ' 进入虚空冠军' : ' 报听并进入虚空冠军') + '：不能取消、不能鸣牌/搭、不能改手牌，之后自动摸打。', true);
     return true;
   }
   log(p.name + ' 打出后未保持听牌，虚空冠军未发动。', true);
@@ -10000,6 +10055,7 @@ function playerDiscard(seat, tileId){
     p.street.push(tile);
     pendingDiscard = tile;
     rlog(p.name + ' 将 ' + tileText(tile) + ' 置入了街牌区' + (p.daInPenalty ? '（搭惩罚）' : ''));
+    announcePendingRiichi(p);
     sortHands();
     render();
     resolveClaims(seat, tile, false); // 街牌区置牌不可被搭
@@ -10015,6 +10071,7 @@ function playerDiscard(seat, tileId){
   const isTsumogiri = p.lastWallDraw != null && tile.id === p.lastWallDraw;
   p.lastWallDraw = null;
   rlog(p.name + (isTsumogiri ? ' 摸切了 ' : ' 手切了 ') + tileText(tile));
+  announcePendingRiichi(p);
   sortHands();
   render();
   // 结算其他玩家的鸣牌/和牌
@@ -11913,13 +11970,13 @@ function aiUpdateReady(p){
   const able = tenpaiTiles(p.hand, p.melds.length, p.melds, true).length > 0;
   if (!p.riichi && able){
     p.riichi = true;
+    p.riichiAnnouncePending = true;
     if (!p.ippatsuDeclared){ p.ippatsuDeclared = true; p.ippatsuAt = discardCount; }
     markYinTing(p);
-    notifyRiichiMusic();
-    log(p.name + ' 报听。', true);
   }
   else if (p.riichi && !able){
     p.riichi = false;
+    p.riichiAnnouncePending = false;
     p.ippatsuAt = null;
     p.readyGaveUp = true;
     p.yinTing = false;
@@ -12374,7 +12431,7 @@ function meldTileSpecs(m){
   return specs;
 }
 
-function renderHandTile(handRow, t, isDrawn){
+function renderHandTile(handRow, t, isDrawn, isReadyDiscard){
   // 禁置提示只对「自己回合」有效：别人同色鸣牌 / 从街牌区拿牌时不能影响我的手牌
   const myTurn = currentSeat === 0 && (phase === 'discarding' || daGivePending);
   const banned = myTurn && bannedStreetKey === tileKey(t) && (drawFromStreet || daGivePending);
@@ -12387,6 +12444,7 @@ function renderHandTile(handRow, t, isDrawn){
   } else {
     el.addEventListener('click', () => humanClickTile(t.id));
   }
+  if (isReadyDiscard && !banned) el.classList.add('ready-discard');
   // 拖拽排序（手牌可在手里自由移动）
   el.draggable = true;
   el.addEventListener('dragstart', (ev) => {
@@ -12451,6 +12509,27 @@ function playerAreaHTML(seat){
 function render(){
   const seatToEl = { 0:'p-self', 1:'p-right', 2:'p-top', 3:'p-left' };
   const sideRefs = { 1: null, 3: null };
+  // 报听提示共用一次听牌计算：既给按钮/提示用，也给候选舍牌高亮用。
+  let humanTenpaiPreview = null;
+  {
+    const hp = players[0];
+    if (hp && hp.isHuman && phase === 'discarding' && currentSeat === 0 && !daGivePending
+        && !hp.voidChampion){
+      const waiting = 13 - 3 * hp.melds.length;
+      if (hp.hand.length === waiting + 1){
+        const candidates = tenpaiDiscardCandidates(hp.hand, hp.melds.length, hp.melds);
+        humanTenpaiPreview = {
+          available: candidates.length > 0,
+          candidates: new Set(candidates.map(t => t.id)),
+        };
+      } else if (hp.hand.length === waiting){
+        humanTenpaiPreview = {
+          available: winningTiles(hp.hand, hp.melds.length, hp.melds).length > 0,
+          candidates: new Set(),
+        };
+      }
+    }
+  }
   for (let seat = 0; seat < PLAYER_COUNT; seat++){
     const root = document.getElementById(seatToEl[seat]);
     root.innerHTML = '';
@@ -12465,8 +12544,14 @@ function render(){
     if (isSelf){
       // 手牌按数组顺序渲染（可拖拽排序）；刚摸到的牌 / 和牌张用金边高亮
       const p = players[seat];
+      const previewCandidates = humanTenpaiPreview ? humanTenpaiPreview.candidates : null;
       for (const t of p.hand){
-        renderHandTile(handRow, t, t.id === drawnTileId || (p.winTileId && t.id === p.winTileId));
+        renderHandTile(
+          handRow,
+          t,
+          t.id === drawnTileId || (p.winTileId && t.id === p.winTileId),
+          !!(previewCandidates && previewCandidates.has(t.id))
+        );
       }
     } else if (players[seat].revealed){
       // 和牌方：亮出手牌（和牌张高亮）
@@ -12615,7 +12700,7 @@ function render(){
   }
   const readyInfoEl = document.getElementById('ready-info');
   if (readyInfoEl){
-    const readyNames = players.filter(p => p.riichi).map(p => p.name);
+    const readyNames = players.filter(isRiichiAnnounced).map(p => p.name);
     readyInfoEl.textContent = readyNames.length ? readyNames.join('、') : '—';
   }
   const streetTitleEl = document.getElementById('street-title');  if (streetTitleEl){
@@ -12667,7 +12752,8 @@ function render(){
   }
   // 自己回合且手上已能听牌时，额外提示按「听」报听
   if (phase === 'discarding' && currentSeat === 0 && players[0] && !players[0].riichi
-      && tenpaiTiles(players[0].hand, players[0].melds.length, players[0].melds).length > 0){
+      && (humanTenpaiPreview ? humanTenpaiPreview.available
+        : tenpaiTiles(players[0].hand, players[0].melds.length, players[0].melds).length > 0)){
     hint += '（已可听牌，点「听」报听）';
   }
   document.getElementById('hint').textContent = hint;
@@ -12707,7 +12793,9 @@ function render(){
       if (p0 && p0.riichi) readyBtn.classList.add('on'); else readyBtn.classList.remove('on');
       const canToggle = phase === 'discarding' && currentSeat === 0 && !daGivePending && p0 && p0.isHuman && !p0.voidPending;
       if (canToggle) readyBtn.classList.remove('disabled'); else readyBtn.classList.add('disabled');
-      const canReadyNow = canToggle && !p0.riichi && tenpaiTiles(p0.hand, p0.melds.length, p0.melds).length > 0;
+      const canReadyNow = canToggle && !p0.riichi
+        && (humanTenpaiPreview ? humanTenpaiPreview.available
+          : tenpaiTiles(p0.hand, p0.melds.length, p0.melds).length > 0);
       if (canReadyNow) readyBtn.classList.add('can-ready'); else readyBtn.classList.remove('can-ready');
     }
   }
@@ -12715,7 +12803,9 @@ function render(){
     const p0 = players[0];
     const canVoid = !!p0 && p0.isHuman && !p0.voidChampion
       && phase === 'discarding' && currentSeat === 0 && !daGivePending
-      && !hasOpenMeld(p0) && tenpaiTiles(p0.hand, p0.melds.length, p0.melds).length > 0;
+      && !hasOpenMeld(p0)
+      && (humanTenpaiPreview ? humanTenpaiPreview.available
+        : tenpaiTiles(p0.hand, p0.melds.length, p0.melds).length > 0);
     if (!p0 || p0.voidChampion || !canVoid){
       voidBtn.classList.add('hidden');
     } else {
@@ -15292,7 +15382,7 @@ ptUpdateSeatUI();
 
 // 暴露给自动化测试 / 调试（不影响正常游玩）
 window.__game = {
-  startGame, humanClickTile, humanClaim, humanClaimOption, humanDraw, advanceTurn, streetPickFrom, canWin, canWinStrict, isNormalTile, winningTiles, winningTilesStrict, canRonAgainst, playerDraw, declareWin, onDeclineRon, applySortToSelf, patternSortTiles, doKakan, doAnkan, kongDraw, collectClaimOptions, repairCandidates, doRepair, meldMajorSuit, render, aiDoTurn, calcJokerBonus, jokerMeldBonus, isJoker, canWinWithJokers,
+  startGame, humanClickTile, humanClaim, humanClaimOption, humanDraw, advanceTurn, streetPickFrom, canWin, canWinStrict, isNormalTile, winningTiles, winningTilesStrict, tenpaiDiscardCandidates, isRiichiAnnounced, announcePendingRiichi, canRonAgainst, playerDraw, declareWin, onDeclineRon, applySortToSelf, patternSortTiles, doKakan, doAnkan, kongDraw, collectClaimOptions, repairCandidates, doRepair, meldMajorSuit, render, aiDoTurn, calcJokerBonus, jokerMeldBonus, isJoker, canWinWithJokers,
   startRound, nextHand, dealerAdvance, handEndsRound, recordHandResult, wallStreetDiscard, wallStreetSources, wallEndPickFrom, tileEl, meldTileSpecs, restartAction, restartCurrentHand,
   toggleSwapPick, confirmSwap, finishSwapForHuman, aiSwap, finishSwapPhase, tickSwap,
   toggleReady, inspectReady, declareVoidChampion, maybeActivateVoidChampion, voidChampionTurn, handHasSameColorPattern, markYinTing, playerDiscard,
