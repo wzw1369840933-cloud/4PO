@@ -7623,8 +7623,14 @@ function remainingCount(suit, rank){
   return Math.max(0, 4 - visible);
 }
 
-// 和牌张提示分组：同点数同颜色的同色变体合并为一张图；组合龙等特殊将牌无法正常化时仍分开展示。
-function tenpaiWaitDisplayGroups(hand, numMelds, wins){
+// 特殊牌型/特殊同色将牌适合显示同色和牌张；普通和牌只把它作为正常和牌张下的文字计数。
+function isTenpaiHintSpecialWin(hand, melds, w){
+  const wt = { suit:w.suit, rank:w.rank };
+  const res = resolveScorePattern(hand.concat([wt]), melds || [], true, 0, 0, wt);
+  return !!(res && (res.special || (res.basePattern && res.basePattern.id !== 'he')));
+}
+// 和牌张提示分组：同点数同颜色的同色变体合并为一张图；组合龙等特殊牌型仍单独展示同色和牌张。
+function tenpaiWaitDisplayGroups(hand, numMelds, wins, melds){
   if (!Array.isArray(wins) || !wins.length) return [];
   const groups = new Map();
   for (const w of wins){
@@ -7637,7 +7643,7 @@ function tenpaiWaitDisplayGroups(hand, numMelds, wins){
   const suitOrder = (suit) => { const i = SUITS.indexOf(suit); return i < 0 ? 99 : i; };
   const items = [];
   for (const g of groups.values()){
-    if (g.joker || g.variants.length === 1){
+    if (g.joker){
       const v = g.variants[0];
       items.push({ image:v, parts:[{ ...v, normal:true }], exception:false });
       continue;
@@ -7654,47 +7660,18 @@ function tenpaiWaitDisplayGroups(hand, numMelds, wins){
     if (parts.some(p => p.normal)){
       items.push({ image:parts[0], parts, exception:false });
     } else {
-      for (const p of parts) items.push({ image:p, parts:[p], exception:true });
+      const special = parts.filter(p => isTenpaiHintSpecialWin(hand, melds, p));
+      for (const p of special) items.push({ image:p, parts:[p], exception:true });
     }
   }
   return items;
 }
+let tenpaiHintMode = null;       // 'arrow' = 箭头总览；'discard' = 指定舍牌后的准确和牌张
+let tenpaiHintTileId = null;
 
-function renderTenpai(){
-  const tab = document.getElementById('tenpai-tab');
-  const tip = document.getElementById('tenpai-tip');
-  // 排序开关面板：游戏中常驻，结束后隐藏
-  const sortToggle = document.getElementById('sort-toggle');
-  const sortPanel = document.getElementById('sort-panel');
-  const callBtn = document.getElementById('call-skip-btn');
-  if (phase === 'over'){
-    tab.classList.add('hidden');
-    tip.classList.add('hidden');
-    sortToggle.classList.add('hidden');
-    sortPanel.classList.add('hidden');
-    callBtn.classList.add('hidden');
-    return;
-  }
-  sortToggle.classList.remove('hidden');
-  callBtn.classList.remove('hidden');
-  if (autoSkipClaims) callBtn.classList.add('on'); else callBtn.classList.remove('on');
-  if (sortPanelOpen) sortPanel.classList.remove('hidden'); else sortPanel.classList.add('hidden');
-  const modeBtns = [['sort-btn-suit','suit'], ['sort-btn-color','color'], ['sort-btn-pattern','pattern']];
-  for (const [bid, mode] of modeBtns){
-    const b = document.getElementById(bid);
-    if (sortMode === mode) b.classList.add('on'); else b.classList.remove('on');
-  }
-  const p = players[0];
-  const wins = tenpaiTiles(p.hand, p.melds.length, p.melds);
-  if (wins.length === 0){
-    tab.classList.add('hidden');
-    tip.classList.add('hidden');
-    return;
-  }
-  // 显示箭头（悬停展开详情）
-  tab.classList.remove('hidden');
+function fillTenpaiHintContent(tip, hand, numMelds, wins, melds){
   tip.innerHTML = '';
-  const displayItems = tenpaiWaitDisplayGroups(p.hand, p.melds.length, wins);
+  const displayItems = tenpaiWaitDisplayGroups(hand, numMelds, wins, melds);
   const grid = document.createElement('div');
   grid.className = 'tenpai-grid';
   for (let start = 0; start < displayItems.length; start += 7){
@@ -7725,6 +7702,96 @@ function renderTenpai(){
     grid.appendChild(row);
   }
   tip.appendChild(grid);
+}
+function showTenpaiHintDefault(){
+  if (phase === 'over') return;
+  const p = players[0];
+  if (!p) return;
+  const wins = tenpaiTiles(p.hand, p.melds.length, p.melds);
+  if (!wins.length){ hideTenpaiHint(); return; }
+  tenpaiHintMode = 'arrow';
+  tenpaiHintTileId = null;
+  const tip = document.getElementById('tenpai-tip');
+  if (!tip) return;
+  fillTenpaiHintContent(tip, p.hand, p.melds.length, wins, p.melds);
+  tip.classList.remove('hidden');
+}
+function showTenpaiHintForDiscard(tileId){
+  if (phase === 'over') return;
+  const p = players[0];
+  if (!p) return;
+  const idx = p.hand.findIndex(t => t.id === tileId);
+  if (idx < 0) return;
+  const rest = p.hand.slice(0, idx).concat(p.hand.slice(idx + 1));
+  const wins = winningTiles(rest, p.melds.length, p.melds);
+  if (!wins.length){ hideTenpaiHint(); return; }
+  tenpaiHintMode = 'discard';
+  tenpaiHintTileId = tileId;
+  const tip = document.getElementById('tenpai-tip');
+  if (!tip) return;
+  fillTenpaiHintContent(tip, rest, p.melds.length, wins, p.melds);
+  tip.classList.remove('hidden');
+}
+function hideTenpaiHint(mode, tileId){
+  if (mode && tenpaiHintMode !== mode) return;
+  if (mode === 'discard' && tileId != null && tenpaiHintTileId !== tileId) return;
+  tenpaiHintMode = null;
+  tenpaiHintTileId = null;
+  const tip = document.getElementById('tenpai-tip');
+  if (tip) tip.classList.add('hidden');
+}
+
+function renderTenpai(){
+  const tab = document.getElementById('tenpai-tab');
+  const tip = document.getElementById('tenpai-tip');
+  // 排序开关面板：游戏中常驻，结束后隐藏
+  const sortToggle = document.getElementById('sort-toggle');
+  const sortPanel = document.getElementById('sort-panel');
+  const callBtn = document.getElementById('call-skip-btn');
+  if (phase === 'over'){
+    tab.classList.add('hidden');
+    tip.classList.add('hidden');
+    tenpaiHintMode = null;
+    tenpaiHintTileId = null;
+    sortToggle.classList.add('hidden');
+    sortPanel.classList.add('hidden');
+    callBtn.classList.add('hidden');
+    return;
+  }
+  sortToggle.classList.remove('hidden');
+  callBtn.classList.remove('hidden');
+  if (autoSkipClaims) callBtn.classList.add('on'); else callBtn.classList.remove('on');
+  if (sortPanelOpen) sortPanel.classList.remove('hidden'); else sortPanel.classList.add('hidden');
+  const modeBtns = [['sort-btn-suit','suit'], ['sort-btn-color','color'], ['sort-btn-pattern','pattern']];
+  for (const [bid, mode] of modeBtns){
+    const b = document.getElementById(bid);
+    if (sortMode === mode) b.classList.add('on'); else b.classList.remove('on');
+  }
+  const p = players[0];
+  const wins = tenpaiTiles(p.hand, p.melds.length, p.melds);
+  if (wins.length === 0){
+    tab.classList.add('hidden');
+    hideTenpaiHint();
+    return;
+  }
+  // 显示箭头（悬停展开详情）
+  tab.classList.remove('hidden');
+  if (tenpaiHintMode === 'discard'){
+    const idx = p.hand.findIndex(t => t.id === tenpaiHintTileId);
+    if (idx >= 0){
+      const rest = p.hand.slice(0, idx).concat(p.hand.slice(idx + 1));
+      const discWins = winningTiles(rest, p.melds.length, p.melds);
+      if (discWins.length){
+        fillTenpaiHintContent(tip, rest, p.melds.length, discWins, p.melds);
+        tip.classList.remove('hidden');
+        return;
+      }
+    }
+    hideTenpaiHint();
+  }
+  fillTenpaiHintContent(tip, p.hand, p.melds.length, wins, p.melds);
+  if (tenpaiHintMode === 'arrow') tip.classList.remove('hidden');
+  else if (tenpaiHintMode === null) tip.classList.add('hidden');
 }
 function collectClaimOptions(seat, tile, discarderSeat){
   const p = players[seat];
@@ -12523,7 +12590,11 @@ function renderHandTile(handRow, t, isDrawn, isReadyDiscard){
   } else {
     el.addEventListener('click', () => humanClickTile(t.id));
   }
-  if (isReadyDiscard && !banned) el.classList.add('ready-discard');
+  if (isReadyDiscard && !banned){
+    el.classList.add('ready-discard');
+    el.addEventListener('mouseenter', () => showTenpaiHintForDiscard(t.id));
+    el.addEventListener('mouseleave', () => hideTenpaiHint('discard', t.id));
+  }
   // 拖拽排序（手牌可在手里自由移动）
   el.draggable = true;
   el.addEventListener('dragstart', (ev) => {
@@ -13777,12 +13848,8 @@ document.getElementById('win-pattern-overlay').addEventListener('click', (e) => 
 document.getElementById('rules-overlay').addEventListener('click', (e) => {
   if (e.target.id === 'rules-overlay') e.currentTarget.classList.add('hidden');
 });
-document.getElementById('tenpai-tab').addEventListener('mouseenter', () => {
-  document.getElementById('tenpai-tip').classList.remove('hidden');
-});
-document.getElementById('tenpai-tab').addEventListener('mouseleave', () => {
-  document.getElementById('tenpai-tip').classList.add('hidden');
-});
+document.getElementById('tenpai-tab').addEventListener('mouseenter', () => showTenpaiHintDefault());
+document.getElementById('tenpai-tab').addEventListener('mouseleave', () => hideTenpaiHint('arrow'));
 document.getElementById('sort-toggle').addEventListener('click', () => {
   sortPanelOpen = !sortPanelOpen;
   render();
