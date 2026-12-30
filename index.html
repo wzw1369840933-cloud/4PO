@@ -1306,26 +1306,32 @@
   }
   #tenpai-tab.hidden { display: none; }
   #tenpai-tip {
-    position: absolute; right: 46px; top: 82%; transform: translateY(-50%);
+    position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%);
     z-index: 90;
     background: #0d2f22; border: 1px solid #2f6b4f; border-radius: 10px;
-    padding: 10px 12px; max-width: 340px; max-height: 62vh; overflow-y: auto;
+    padding: 10px 12px;
+    width: max-content; max-width: 760px; max-height: 46vh; overflow-y: auto;
     box-shadow: 0 6px 18px rgba(0,0,0,.5);
   }
   #tenpai-tip.hidden { display: none; }
-  .tenpai-head { font-size: 13px; color: #ffe6a7; font-weight: 700; margin-bottom: 6px; }
-  .tenpai-item { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 13px; color: #d7ecdf; }
-  .tenpai-item .tile.small { width: 32px; height: 48px; }   /* 与鸣牌区同样大小 */
-  .tenpai-item .tile.small .rk { font-size: 15px; }
-  .tenpai-item .tile.small .st { font-size: 13px; }
-  .tenpai-count { color: #7fd4a4; font-weight: 700; }
-  .tenpai-item .tenpai-tile-name {
-    font-size: 13px; font-weight: 800; line-height: 1;
-    white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,.9);
+  .tenpai-grid { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .tenpai-row { display: flex; align-items: flex-start; justify-content: center; gap: 10px; }
+  .tenpai-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tenpai-item .tile.small { width: 42px; height: 63px; }
+  .tenpai-item .tile.small .rk { font-size: 19px; }
+  .tenpai-item .tile.small .st { font-size: 16px; }
+  .tenpai-wait-label {
+    display: flex; align-items: center; justify-content: center;
+    white-space: nowrap; font-size: 12px; font-weight: 800; line-height: 1.2;
+    color: #b7d6c5; text-shadow: 0 1px 3px rgba(0,0,0,.9);
   }
-  .tenpai-item .tenpai-tile-name.name-black { color: #FEFFCC; }
-  .tenpai-item .tenpai-tile-name.name-red { color: #ff6a5c; }
-  .tenpai-item .tenpai-tile-name.name-joker { color: #C373FF; }
+  .tenpai-wait-part { color: #9fc9b1; }
+  .tenpai-wait-part.normal { color: #fff; animation: tenpaiWhitePulse .9s ease-in-out infinite; }
+  .tenpai-wait-sep { color: #9fc9b1; }
+  @keyframes tenpaiWhitePulse {
+    0%, 100% { text-shadow: 0 0 3px rgba(255,255,255,.55), 0 0 6px rgba(255,255,255,.25); }
+    50% { text-shadow: 0 0 7px #fff, 0 0 14px rgba(255,255,255,.95), 0 0 22px rgba(255,255,255,.65); }
+  }
 
   #sort-toggle {
     position: absolute; left: 0; top: calc(82% + 62px); transform: translateY(-50%);
@@ -7596,6 +7602,43 @@ function remainingCount(suit, rank){
   return Math.max(0, 4 - visible);
 }
 
+// 和牌张提示分组：同点数同颜色的同色变体合并为一张图；组合龙等特殊将牌无法正常化时仍分开展示。
+function tenpaiWaitDisplayGroups(hand, numMelds, wins){
+  if (!Array.isArray(wins) || !wins.length) return [];
+  const groups = new Map();
+  for (const w of wins){
+    const joker = isJoker(w);
+    const key = joker ? ('joker:' + w.suit) : (w.rank + ':' + suitColor(w.suit));
+    let g = groups.get(key);
+    if (!g){ g = { joker, variants: [] }; groups.set(key, g); }
+    g.variants.push({ suit:w.suit, rank:w.rank });
+  }
+  const suitOrder = (suit) => { const i = SUITS.indexOf(suit); return i < 0 ? 99 : i; };
+  const items = [];
+  for (const g of groups.values()){
+    if (g.joker || g.variants.length === 1){
+      const v = g.variants[0];
+      items.push({ image:v, parts:[{ ...v, normal:true }], exception:false });
+      continue;
+    }
+    const inHand = (v) => hand.some(t => t.suit === v.suit && t.rank === v.rank);
+    const parts = g.variants.map(v => ({
+      ...v,
+      normal:isNormalTile(hand, numMelds, v),
+      inHand:inHand(v),
+    }));
+    parts.sort((a, b) => (Number(b.normal) - Number(a.normal))
+      || (Number(b.inHand) - Number(a.inHand))
+      || (suitOrder(a.suit) - suitOrder(b.suit)));
+    if (parts.some(p => p.normal)){
+      items.push({ image:parts[0], parts, exception:false });
+    } else {
+      for (const p of parts) items.push({ image:p, parts:[p], exception:true });
+    }
+  }
+  return items;
+}
+
 function renderTenpai(){
   const tab = document.getElementById('tenpai-tab');
   const tip = document.getElementById('tenpai-tip');
@@ -7630,22 +7673,37 @@ function renderTenpai(){
   // 显示箭头（悬停展开详情）
   tab.classList.remove('hidden');
   tip.innerHTML = '';
-  const head = document.createElement('div');
-  head.className = 'tenpai-head';
-  head.textContent = '听牌 · 可和 ' + wins.length + ' 种';
-  tip.appendChild(head);
-  for (const w of wins){
-    const item = document.createElement('div');
-    item.className = 'tenpai-item';
-    // 牌面左边加上对应颜色的小字（如 ♥Q）
-    item.appendChild(tileNameEl(w, 'tenpai-tile-name'));
-    item.appendChild(tileEl(w, { small:true }));
-    const cnt = document.createElement('span');
-    cnt.className = 'tenpai-count';
-    cnt.textContent = '×' + remainingCount(w.suit, w.rank);
-    item.appendChild(cnt);
-    tip.appendChild(item);
+  const displayItems = tenpaiWaitDisplayGroups(p.hand, p.melds.length, wins);
+  const grid = document.createElement('div');
+  grid.className = 'tenpai-grid';
+  for (let start = 0; start < displayItems.length; start += 7){
+    const row = document.createElement('div');
+    row.className = 'tenpai-row';
+    for (let i = start; i < Math.min(start + 7, displayItems.length); i++){
+      const group = displayItems[i];
+      const item = document.createElement('div');
+      item.className = 'tenpai-item';
+      item.appendChild(tileEl(group.image, { small:true }));
+      const label = document.createElement('div');
+      label.className = 'tenpai-wait-label';
+      group.parts.forEach((part, idx) => {
+        if (idx > 0){
+          const sep = document.createElement('span');
+          sep.className = 'tenpai-wait-sep';
+          sep.textContent = '/';
+          label.appendChild(sep);
+        }
+        const partEl = document.createElement('span');
+        partEl.className = 'tenpai-wait-part' + ((part.normal || group.exception) ? ' normal' : '');
+        partEl.textContent = tileText(part) + '×' + remainingCount(part.suit, part.rank);
+        label.appendChild(partEl);
+      });
+      item.appendChild(label);
+      row.appendChild(item);
+    }
+    grid.appendChild(row);
   }
+  tip.appendChild(grid);
 }
 function collectClaimOptions(seat, tile, discarderSeat){
   const p = players[seat];
@@ -15382,7 +15440,7 @@ ptUpdateSeatUI();
 
 // 暴露给自动化测试 / 调试（不影响正常游玩）
 window.__game = {
-  startGame, humanClickTile, humanClaim, humanClaimOption, humanDraw, advanceTurn, streetPickFrom, canWin, canWinStrict, isNormalTile, winningTiles, winningTilesStrict, tenpaiDiscardCandidates, isRiichiAnnounced, announcePendingRiichi, canRonAgainst, playerDraw, declareWin, onDeclineRon, applySortToSelf, patternSortTiles, doKakan, doAnkan, kongDraw, collectClaimOptions, repairCandidates, doRepair, meldMajorSuit, render, aiDoTurn, calcJokerBonus, jokerMeldBonus, isJoker, canWinWithJokers,
+  startGame, humanClickTile, humanClaim, humanClaimOption, humanDraw, advanceTurn, streetPickFrom, canWin, canWinStrict, isNormalTile, winningTiles, winningTilesStrict, tenpaiDiscardCandidates, tenpaiWaitDisplayGroups, isRiichiAnnounced, announcePendingRiichi, canRonAgainst, playerDraw, declareWin, onDeclineRon, applySortToSelf, patternSortTiles, doKakan, doAnkan, kongDraw, collectClaimOptions, repairCandidates, doRepair, meldMajorSuit, render, aiDoTurn, calcJokerBonus, jokerMeldBonus, isJoker, canWinWithJokers,
   startRound, nextHand, dealerAdvance, handEndsRound, recordHandResult, wallStreetDiscard, wallStreetSources, wallEndPickFrom, tileEl, meldTileSpecs, restartAction, restartCurrentHand,
   toggleSwapPick, confirmSwap, finishSwapForHuman, aiSwap, finishSwapPhase, tickSwap,
   toggleReady, inspectReady, declareVoidChampion, maybeActivateVoidChampion, voidChampionTurn, handHasSameColorPattern, markYinTing, playerDiscard,
