@@ -3368,6 +3368,13 @@
                     <p>三个杠子 + 其他牌型 + 将牌：+64。</p>
                     <p class="acc-example">示例1：♥2222 + ♣5555 + ♥KKKK + 牌型 + 将牌。</p>
                     <details class="acc acc-sub2">
+                      <summary>杠三花 +72</summary>
+                      <div class="acc-body">
+                        <p>三副花色各不相同（三种花色）的杠子 + 其他牌型 + 将牌：+72。</p>
+                        <p class="acc-example">示例1：♠7777 + ♥10101010 + ♣QQQQ + 牌型 + 将牌。</p>
+                      </div>
+                    </details>
+                    <details class="acc acc-sub2">
                       <summary>三一色 +88</summary>
                       <div class="acc-body">
                         <p>三副颜色相同的杠子 + 其他牌型 + 将牌：+88。</p>
@@ -4698,6 +4705,8 @@ function threeKongScorePattern(tiles, melds, seat, dealer){
       id = 'sanhuasanjin'; name = '三花三筋'; bonus = 128;
     } else if (connected){
       id = 'jinsantiao'; name = '筋三条'; bonus = 88;
+    } else if (suits.size === 3){
+      id = 'gangsanhua'; name = '杠三花'; bonus = 72;
     } else if (sameColor){
       id = 'sanyise'; name = '三一色'; bonus = 88;
     } else {
@@ -11320,7 +11329,7 @@ const BASE_TRIPLET_GROUP_IDS = new Set([
   'yisemunke','siyaomunke','munyaoke',
   'xiaosanyuan','xiaosanxing','xiaosanqing',
   'qingyaoke','qingquanyaoqike','yiseqingke','jinianjiuyi',
-  'sangangzi','sanyise','jinsantiao','sanjinyise','sanhuasanjin','gangsanfan','sanfansanhuagang','sanfangangyise','dasanyuan','fulushou','huasanqing',
+  'sangangzi','gangsanhua','sanyise','jinsantiao','sanjinyise','sanhuasanjin','gangsanfan','sanfansanhuagang','sanfangangyise','dasanyuan','fulushou','huasanqing',
   'santongke','santonggang',
   'xiaosixi','xiaosiji','sitongxi',
   'sifanke','sihuafansike','qingsefansike',
@@ -11333,7 +11342,7 @@ const DIRECT_INFO_IDS = new Set([
   'huajieyitiaolong','xingyunyitiaolong',
   'huayiseluoyan',
 ]);
-const THREE_KONG_IDS = new Set(['sangangzi','sanyise','jinsantiao','sanjinyise','sanhuasanjin','gangsanfan','sanfansanhuagang','sanfangangyise']);
+const THREE_KONG_IDS = new Set(['sangangzi','gangsanhua','sanyise','jinsantiao','sanjinyise','sanhuasanjin','gangsanfan','sanfansanhuagang','sanfangangyise']);
 const THREE_SAME_IDS = new Set(['santongke','santonggang']);
 const FOUR_HONOR_IDS = new Set(['xiaosixi','xiaosiji','sitongxi']);
 const FOUR_FAN_IDS = new Set(['sifanke','sihuafansike','qingsefansike']);
