@@ -3750,6 +3750,27 @@
                     </details>
                   </div>
                 </details>
+                <details class="acc acc-sub2">
+                  <summary>力拔山海 +198</summary>
+                  <div class="acc-body">
+                    <p>四副点数相连的杠子（若含 A，A 可作 1）+ 将牌：+198。</p>
+                    <p class="acc-example">示例1：♠AAAA + ♣2222 + ♣3333 + ♦4444 + 将牌。</p>
+                    <details class="acc acc-sub2">
+                      <summary>力搏天地 +328</summary>
+                      <div class="acc-body">
+                        <p>四副点数相连、花色各不相同的杠子 + 将牌：+328。</p>
+                        <p class="acc-example">示例1（庄家位）：♠3333 + ♣4444 + ♥5555 + ♦6666 + 将牌。</p>
+                      </div>
+                    </details>
+                    <details class="acc acc-sub2">
+                      <summary>力撼寰宇 +648</summary>
+                      <div class="acc-body">
+                        <p>四副点数相连、花色相同的杠子 + 将牌：+648。</p>
+                        <p class="acc-example">示例1（庄家位）：♦6666 + ♦7777 + ♦8888 + ♦9999 + 将牌。</p>
+                      </div>
+                    </details>
+                  </div>
+                </details>
               </div>
             </details>
           </div>
@@ -4834,6 +4855,49 @@ function fourKongScorePattern(tiles, melds, seat = 0, dealer = 0){
           pair: d.pair.slice(),
           kind: selected.id,
           sameColorGroupCount,
+        },
+      };
+    }
+  }
+  return best;
+}
+// 力拔山海 / 力搏天地 / 力撼寰宇：四副点数相连的杠子 + 将牌
+function fourConnectedKongScorePattern(tiles, melds){
+  let best = null;
+  for (const d of patternGroupDecomps(tiles, melds)){
+    if (!d.groups || d.groups.length !== 4) continue;
+    const kongs = [];
+    for (const g of d.groups){
+      const info = xingTripletInfo(g);
+      if (!info || !info.kong) continue;
+      const classified = classifyYakuGroup(g);
+      kongs.push({
+        rank: info.rank === 14 ? 1 : info.rank,
+        suit: info.suit,
+        sameColor: classified.sameColor,
+      });
+    }
+    if (kongs.length !== 4) continue;
+    const ranks = kongs.map(k => k.rank).sort((a, b) => a - b);
+    const connected = ranks[1] === ranks[0] + 1
+      && ranks[2] === ranks[1] + 1
+      && ranks[3] === ranks[2] + 1;
+    if (!connected) continue;
+    const suits = new Set(kongs.map(k => k.suit));
+    let selected;
+    if (suits.size === 1) selected = { id:'lihanhuanyu', name:'力撼寰宇', bonus:648 };
+    else if (suits.size === 4) selected = { id:'libotiandi', name:'力搏天地', bonus:328 };
+    else selected = { id:'libashanhai', name:'力拔山海', bonus:198 };
+    if (!best || selected.bonus > best.bonus){
+      best = {
+        id: selected.id,
+        name: selected.name,
+        bonus: selected.bonus,
+        info: {
+          groups: d.groups.map(g => g.slice()),
+          pair: d.pair.slice(),
+          kind: selected.id,
+          sameColorGroupCount: kongs.filter(k => k.sameColor).length,
         },
       };
     }
@@ -7171,6 +7235,7 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   const feifeng = feifengScorePattern(tiles, melds);
   const threeKong = threeKongScorePattern(tiles, melds, seat, dealer);
   const fourKong = fourKongScorePattern(tiles, melds, seat, dealer);
+  const fourConnectedKong = fourConnectedKongScorePattern(tiles, melds);
   const threeSameTriplet = threeSameTripletScorePattern(tiles, melds);
   const fourSameTriplet = fourSameTripletScorePattern(tiles, melds);
   const yuanyang = yuanyangScorePattern(tiles, melds, winTile);
@@ -7218,6 +7283,7 @@ function resolveScorePattern(tiles, melds, allowSpecial, seat, dealer, winTile){
   if (feifeng && (!base || feifeng.bonus >= base.bonus)) base = feifeng;
   if (threeKong && (!base || threeKong.bonus >= base.bonus)) base = threeKong;
   if (fourKong && (!base || fourKong.bonus >= base.bonus)) base = fourKong;
+  if (fourConnectedKong && (!base || fourConnectedKong.bonus >= base.bonus)) base = fourConnectedKong;
   if (threeSameTriplet && (!base || threeSameTriplet.bonus >= base.bonus)) base = threeSameTriplet;
   if (fourSameTriplet && (!base || fourSameTriplet.bonus >= base.bonus)) base = fourSameTriplet;
   if (yuanyang && (!base || yuanyang.bonus >= base.bonus)) base = yuanyang;
@@ -8769,7 +8835,10 @@ const ROYAL_DOUBLE_SELF_COLOR_TIERS = [
   { int:-48 }, { div:2 },
 ];
 // ★★★★★★（杠四番 / 四扇门 / 独霸一方）：自己的同色牌组按六星档位计惩罚。
-const SIX_STAR_BASE_IDS = new Set(['gangsifan','sishanmen','dubayifang']);
+const SIX_STAR_BASE_IDS = new Set([
+  'gangsifan','sishanmen','dubayifang',
+  'libashanhai','libotiandi','lihanhuanyu',
+]);
 const SIX_STAR_SELF_COLOR_TIERS = [
   { int:-24 }, { int:-48 }, { div:2 }, { div:4 },
 ];
@@ -15702,7 +15771,7 @@ window.__game = {
   getDora(){ return { enabled: doraEnabled, tiles: doraState.tiles.map(d => ({ tile: d.tile, yang: d.yang, faceUp: d.faceUp })), additions: doraState.additions, revealed: doraState.revealed }; },
   calcDoraPct, initDora, addKongDora, revealDoraYin, renderDora,
   goldWaitFor, useGoldWin, gameDraw, startPublicPhase, pressPublicGold, splitPublicPayments, hasOpenMeld, detectDiliYaku, detectRenheYaku,
-  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, threeFanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, smallThreeHonorsScorePattern, pureTerminalTripletInfo, pureTerminalTripletScorePattern, feifengInfo, feifengScorePattern, threeKongScorePattern, fourKongScorePattern, threeSameTripletScorePattern, fourSameTripletScorePattern, fourHonorScorePattern, fourFanScorePattern, haolongScorePattern, guoseScorePattern, xiuhuaScorePattern, tianxiangScorePattern, luoyanInfo, luoyanScorePattern, shisanbukaoInfo, shisanbukaoScorePattern, blackjackScorePattern, yinghanScorePattern, shisizhangScorePattern, baijialeScorePattern, ziranjiuScorePattern, longyuhuScorePattern, huangjiashuangshunScorePattern, huangjiatonghuashuangtongshunScorePattern, detectRoyalDoubleAll, isRoyalDoubleWinEligible, blackjackFamilyInfo, baccaratFamilyInfo, isBaccaratFamilyWinEligible, detectBlackjackFamilyYi, detectBlackjackFamilyXing, BLACKJACK_SELF_COLOR_TIERS, ROYAL_DOUBLE_SELF_COLOR_TIERS, SIX_STAR_BASE_IDS, SIX_STAR_SELF_COLOR_TIERS, fourSameSequenceScorePattern, oneColorFourStepScorePattern, oneColorFourTripleStepScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, sevenPairsWenInfo, sevenPairsDuilianInfo, sevenPairsWenQijiangInfo, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, detectSevenPairsYi, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, qingQuanYaoScorePattern, YUANYANG_GROUP_DEFS, yuanyangGroupCandidates, yuanyangSuitsPossible, yuanyangInfo, yuanyangScorePattern, LONG_GROUP_DEFS, longDragonInfo, longDragonScorePattern, detectYuanyangYi, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, isRoyalWinningTiles, resolveScorePattern,
+  meldCountsAsTriplet, meldTripletCount, WinPatternUtil, buildPatternContext, detectYiYaku, detectXingYaku, detectRenheShapeYaku, specialScorePattern, starScorePattern, dragonScorePattern, doubleSequenceScorePattern, tripletScorePattern, fanTripletScorePattern, threeFanTripletScorePattern, twoFanKongScorePattern, connectedKongScorePattern, smallThreeHonorsScorePattern, pureTerminalTripletInfo, pureTerminalTripletScorePattern, feifengInfo, feifengScorePattern, threeKongScorePattern, fourKongScorePattern, fourConnectedKongScorePattern, threeSameTripletScorePattern, fourSameTripletScorePattern, fourHonorScorePattern, fourFanScorePattern, haolongScorePattern, guoseScorePattern, xiuhuaScorePattern, tianxiangScorePattern, luoyanInfo, luoyanScorePattern, shisanbukaoInfo, shisanbukaoScorePattern, blackjackScorePattern, yinghanScorePattern, shisizhangScorePattern, baijialeScorePattern, ziranjiuScorePattern, longyuhuScorePattern, huangjiashuangshunScorePattern, huangjiatonghuashuangtongshunScorePattern, detectRoyalDoubleAll, isRoyalDoubleWinEligible, blackjackFamilyInfo, baccaratFamilyInfo, isBaccaratFamilyWinEligible, detectBlackjackFamilyYi, detectBlackjackFamilyXing, BLACKJACK_SELF_COLOR_TIERS, ROYAL_DOUBLE_SELF_COLOR_TIERS, SIX_STAR_BASE_IDS, SIX_STAR_SELF_COLOR_TIERS, fourSameSequenceScorePattern, oneColorFourStepScorePattern, oneColorFourTripleStepScorePattern, doubleDragonScorePattern, sevenPairsScorePattern, sevenPairsWenInfo, sevenPairsDuilianInfo, sevenPairsWenQijiangInfo, isSevenPairsHand, sevenPairsInfo, sevenPairsJokerBonus, detectSevenPairsYi, dragonStreetScorePattern, mixedTerminalTripletScorePattern, oneColorTripleStepScorePattern, sameRankKongScorePattern, qingQuanYaoScorePattern, YUANYANG_GROUP_DEFS, yuanyangGroupCandidates, yuanyangSuitsPossible, yuanyangInfo, yuanyangScorePattern, LONG_GROUP_DEFS, longDragonInfo, longDragonScorePattern, detectYuanyangYi, tripleSequenceScorePattern, tripleStepScorePattern, threeFlowerTripleStepScorePattern, fourStepScorePattern, mixedTerminalScorePattern, doublePairScorePattern, isPiWinningTiles, isBroadwayWinningTiles, isRoyalWinningTiles, resolveScorePattern,
   getPublicPhase(){ return { active: publicPhase.active, deadline: publicPhase.deadline, pressed: [...publicPhase.pressed], picks: [...publicPhase.picks.entries()], revealedYin: publicPhase.revealedYin, yangDisabled: doraState.yangDisabled }; },
   getRound(){ return { active: roundActive, no: roundNo, handNo, passed: roundPassed.slice(), wins: roundWins.slice(), draws: roundDraws, ended: roundEnded, summaryOpen: roundSummaryOpen, result: handResult, title: streetTitle(), tenure: dealerTenureHands }; },
   getKongState(){ return { lastKongAt, kongChain }; },
